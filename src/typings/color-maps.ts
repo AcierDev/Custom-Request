@@ -230,6 +230,50 @@ export const AMETHYST_COLORS: Record<number, { hex: string; name: string }> = {
   8: { hex: "#413D6D", name: "Mulled Wine" },
 };
 
+export const BRISKET_COLORS: Record<number, { hex: string; name: string }> = {
+  1: { hex: "#F5E0BE", name: "Brisket 1" },
+  2: { hex: "#E7BF95", name: "Brisket 2" },
+  3: { hex: "#D99D6B", name: "Brisket 3" },
+  4: { hex: "#CE8C68", name: "Brisket 4" },
+  5: { hex: "#C37A65", name: "Brisket 5" },
+  6: { hex: "#A46D67", name: "Brisket 6" },
+  7: { hex: "#855F69", name: "Brisket 7" },
+  8: { hex: "#76636F", name: "Brisket 8" },
+  9: { hex: "#666775", name: "Brisket 9" },
+  10: { hex: "#525E6D", name: "Brisket 10" },
+  12: { hex: "#304758", name: "Brisket 12" },
+  13: { hex: "#21394B", name: "Brisket 13" },
+};
+
+export const NEVADA_COLORS: Record<number, { hex: string; name: string }> = {
+  1: { hex: "#F6EEDD", name: "Nevada 1" },
+  2: { hex: "#EDD3B1", name: "Nevada 2" },
+  3: { hex: "#E2A573", name: "Nevada 3" },
+  4: { hex: "#D4743B", name: "Nevada 4" },
+  5: { hex: "#BA5D32", name: "Nevada 5" },
+  6: { hex: "#8D4628", name: "Nevada 6" },
+  7: { hex: "#723B24", name: "Nevada 7" },
+  8: { hex: "#573020", name: "Nevada 8" },
+  9: { hex: "#41281B", name: "Nevada 9" },
+  10: { hex: "#2B1F16", name: "Nevada 10" },
+};
+
+export const MINT_COLORS: Record<number, { hex: string; name: string }> = {
+  1: { hex: "#0C6170", name: "Mint 1" },
+  2: { hex: "#1D9497", name: "Blue Chill" },
+  3: { hex: "#37BEB0", name: "Mint 3" },
+  4: { hex: "#5ACDC4", name: "Downy" },
+  5: { hex: "#81D9D4", name: "Bermuda" },
+  6: { hex: "#ACE6E2", name: "Powder Blue" },
+  7: { hex: "#DBF5F0", name: "Mint 7" },
+  8: { hex: "#ACE6E2", name: "Powder Blue" },
+  9: { hex: "#81D9D4", name: "Bermuda" },
+  10: { hex: "#5ACDC4", name: "Downy" },
+  11: { hex: "#37BEB0", name: "Mint 3" },
+  12: { hex: "#1D9497", name: "Blue Chill" },
+  13: { hex: "#0C6170", name: "Mint 1" },
+};
+
 export const DESIGN_COLORS: Record<
   ItemDesigns,
   Record<number, { hex: string; name: string }>
@@ -250,6 +294,9 @@ export const DESIGN_COLORS: Record<
   [ItemDesigns.Mirage]: MIRAGE_COLORS,
   [ItemDesigns.Spectrum]: SPECTRUM_COLORS,
   [ItemDesigns.Abyss]: ABYSS_COLORS,
+  [ItemDesigns.Brisket]: BRISKET_COLORS,
+  [ItemDesigns.Nevada]: NEVADA_COLORS,
+  [ItemDesigns.Mint]: MINT_COLORS,
 };
 
 export const DESIGN_IMAGES: Record<ItemDesigns, string> = {
@@ -269,4 +316,7 @@ export const DESIGN_IMAGES: Record<ItemDesigns, string> = {
   [ItemDesigns.Tidal]: appPath("/images/designs/tidal.webp"),
   [ItemDesigns.Timberline]: appPath("/images/designs/timberline.webp"),
   [ItemDesigns.Winter]: appPath("/images/designs/winter.webp"),
+  [ItemDesigns.Brisket]: appPath("/images/designs/brisket.webp"),
+  [ItemDesigns.Nevada]: appPath("/images/designs/nevada.webp"),
+  [ItemDesigns.Mint]: appPath("/images/designs/mint.webp"),
 };

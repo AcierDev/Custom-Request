@@ -31,6 +31,9 @@ export enum ItemDesigns {
   Spectrum = "Spectrum",
   Aloe = "Aloe",
   Mirage = "Mirage",
+  Brisket = "Brisket",
+  Nevada = "Nevada",
+  Mint = "Mint",
 }
 
 export type Dimensions = {
