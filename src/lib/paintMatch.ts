@@ -2,7 +2,9 @@ import {
   ANY_PAINT_BRAND,
   LOWES_MATCHES,
   LOWES_WITH_FALLBACK,
-  VERIFIED_BRANDS,
+  inPaintPool,
+  isVerifiedPaint,
+  brandDisplayName,
   VERIFIED_PAINT_COLORS,
   isLowesMatchColor,
   purchaseLabel,
@@ -77,6 +79,7 @@ export type PaintMatchSelection = {
   primaryMatch?: PaintMatch;
   backupMatch?: PaintMatch;
   lowesMatchIsPoor: boolean;
+  hasBetterAlternative: boolean;
 };
 
 export type GroundedPaintMatches = PaintMatchSelection & {
@@ -122,7 +125,7 @@ export function paintPoolLabel(brand: BrandOption): string {
   if (brand === LOWES_WITH_FALLBACK) {
     return "Lowe's first + other-brand fallback";
   }
-  return brand;
+  return brandDisplayName(brand);
 }
 
 export function paintSourceNameOf(
@@ -142,23 +145,14 @@ export function getGroundablePaintColors(
   brand: BrandOption = DEFAULT_PAINT_MATCH_BRAND,
   verified = false,
 ): PaintColor[] {
-  return allPaintColors.filter((color) => {
-    if (color.available === false) return false;
-    if (brand === LOWES_MATCHES || brand === LOWES_WITH_FALLBACK) {
-      return isLowesMatchColor(color);
-    }
-    if (brand === VERIFIED_PAINT_COLORS) {
-      return VERIFIED_BRANDS.has(color.brand);
-    }
-    if (verified && !VERIFIED_BRANDS.has(color.brand)) return false;
-    if (brand === ANY_PAINT_BRAND) return true;
-    return color.brand === brand;
-  });
+  return allPaintColors.filter((color) =>
+    inPaintPool(color, brand) && (!verified || isVerifiedPaint(color))
+  );
 }
 
 export function getLowesFallbackPaintColors(
   allPaintColors: PaintColor[],
-  verified = false,
+  verified = true,
 ): PaintColor[] {
   return getGroundablePaintColors(
     allPaintColors,
@@ -187,13 +181,23 @@ export function selectPaintMatchResults(
       )
     : undefined;
 
+  const alternative = fallbackMatches[MATCH_LIST_START_INDEX];
+  const preferAlternative = Boolean(
+    lowesMatchIsPoor && alternative && alternative.distance < primaryMatch.distance,
+  );
   return {
     primaryMatch,
-    backupMatch: lowesMatchIsPoor
-      ? fallbackMatches[MATCH_LIST_START_INDEX]
-      : samePoolBackup,
+    backupMatch: preferAlternative ? alternative : samePoolBackup,
     lowesMatchIsPoor,
+    hasBetterAlternative: preferAlternative,
   };
+}
+
+// Saved palettes used "Sherwin-Williams" for both SW and HGSW. The
+// manufacturer code remains definitive when two paints have identical RGB.
+function matchesPreferredLabel(color: PaintColor, label: string): boolean {
+  return purchaseLabel(color) === label ||
+    (!!color.code && label.split(" — ")[1] === color.code);
 }
 
 export function findClosestPaintMatches(
@@ -228,9 +232,8 @@ export function findClosestPaintMatches(
       if (distanceDifference !== EQUAL_DISTANCE) return distanceDifference;
       if (!preferredLabel) return EQUAL_DISTANCE;
 
-      const firstIsPreferred = purchaseLabel(first.paintColor) === preferredLabel;
-      const secondIsPreferred =
-        purchaseLabel(second.paintColor) === preferredLabel;
+      const firstIsPreferred = matchesPreferredLabel(first.paintColor, preferredLabel);
+      const secondIsPreferred = matchesPreferredLabel(second.paintColor, preferredLabel);
       if (firstIsPreferred === secondIsPreferred) return EQUAL_DISTANCE;
       return firstIsPreferred ? SORT_BEFORE : SORT_AFTER;
     })

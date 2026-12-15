@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { HexColorPicker } from "react-colorful";
 import { Check, RefreshCw, Copy, Plus } from "lucide-react";
@@ -17,24 +17,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import {
   ANY_PAINT_BRAND,
-  VERIFIED_BRANDS,
+  isVerifiedPaint,
   purchaseLabel,
   type PaintColor,
 } from "@/lib/paint";
 import { AddColorButtonProps } from "./types";
 import { PaintColorSearch } from "./PaintColorSearch";
-import { appPath } from "@/lib/appPaths";
-
-// Search spans the same current paint catalogs as the viewer. The Suggestions
-// tab further narrows these to verified, code-bearing brands.
-const ADD_COLOR_PAINT_SOURCES = [
-  "/paints/sherwin/colors.json",
-  "/paints/valspar/colors.json",
-  "/paints/benjamin_moore/colors.json",
-  "/paints/behr/colors.json",
-  "/paints/ppg/colors.json",
-  "/paints/hgtv_home/colors.json",
-] as const;
+import { usePaintCatalog } from "@/hooks/usePaintCatalog";
+import { parsePaintCodes } from "@/lib/paintSearch";
 
 type SuggestionColor = PaintColor;
 type AddColorTab = "picker" | "search" | "suggestions" | "codes";
@@ -102,21 +92,6 @@ const sampleEvenly = <T,>(items: T[], count: number): T[] => {
   return Array.from({ length: count }, (_, i) => items[Math.round(i * step)]);
 };
 
-const isValidHex = (hex: string): boolean => /^#[0-9a-fA-F]{6}$/.test(hex);
-
-// Sherwin-Williams codes are always "SW " + a 4-digit number. We pull
-// every SW#### out of arbitrary pasted text, so a bare "SW 6910, SW 6903"
-// list and a full "SW 6910 Daisy (mustard), SW 6903 Cheerful …" both work,
-// preserving order. A match must start with "SW", so list numbering like
-// "1." is ignored.
-const SW_CODE_DIGITS = 4;
-const SW_CODE_REGEX = /sw[\s-]*?(\d{1,4})/gi;
-
-// Normalize any "SW 6910" / "sw6910" / "6910" to its 4-digit key so the
-// pasted text and the dataset codes index the same way.
-const swDigitsKey = (raw: string): string =>
-  raw.replace(/\D/g, "").padStart(SW_CODE_DIGITS, "0");
-
 export function AddColorButton({
   onColorAdd,
   onColorsAdd,
@@ -131,42 +106,7 @@ export function AddColorButton({
   const [searchBrand, setSearchBrand] = useState<string>(ANY_PAINT_BRAND);
   const [selectedPaint, setSelectedPaint] = useState<PaintColor>();
   const [copiedToClipboard, setCopiedToClipboard] = useState(false);
-  const [paintColors, setPaintColors] = useState<SuggestionColor[]>([]);
-  const [paintLoaded, setPaintLoaded] = useState(false);
-
-  // Load orderable paint colors once the dialog is first opened (deferred so
-  // the full catalog doesn't cost anything until search/suggestions need it).
-  useEffect(() => {
-    if (!isOpen || paintLoaded) return;
-    let cancelled = false;
-    (async () => {
-      try {
-        const datasets = await Promise.all(
-          ADD_COLOR_PAINT_SOURCES.map((url) =>
-            fetch(appPath(url)).then((r) => (r.ok ? r.json() : []))
-          )
-        );
-        if (cancelled) return;
-        const valid = datasets
-          .flat()
-          .filter(
-            (c: { hex?: string; available?: boolean }) =>
-              c?.hex && isValidHex(c.hex) && c.available !== false
-          )
-          .map((c: SuggestionColor) => ({
-            ...c,
-            hex: c.hex.toUpperCase(),
-          }));
-        setPaintColors(valid);
-        setPaintLoaded(true);
-      } catch {
-        if (!cancelled) setPaintLoaded(true);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [isOpen, paintLoaded]);
+  const { colors: paintColors, loaded: paintLoaded, error, retry } = usePaintCatalog(isOpen);
 
   // Group the orderable paints into hue families, deduped by hex and
   // sampled to a manageable spread per family.
@@ -174,7 +114,7 @@ export function AddColorButton({
     const buckets = new Map<string, SuggestionColor[]>();
     const seen = new Set<string>();
     for (const c of paintColors) {
-      if (!VERIFIED_BRANDS.has(c.brand)) continue;
+      if (!isVerifiedPaint(c)) continue;
       if (seen.has(c.hex)) continue;
       seen.add(c.hex);
       const family = categorizeColor(c.hex);
@@ -192,27 +132,10 @@ export function AddColorButton({
     }).filter((group) => group.colors.length > 0);
   }, [paintColors]);
 
-  // Index the loaded Sherwin-Williams colors by their numeric code so a
-  // pasted "SW 6910" resolves straight to its hex + name.
-  const sherwinByCode = useMemo(() => {
-    const map = new Map<string, SuggestionColor>();
-    for (const c of paintColors) {
-      if (!c.code || !/^sherwin/i.test(c.brand)) continue;
-      map.set(swDigitsKey(c.code), c);
-    }
-    return map;
-  }, [paintColors]);
-
-  // Parse the pasted text into ordered { code, color? } entries — color
-  // is undefined when that code isn't in the (loaded) Sherwin dataset.
-  const parsedCodes = useMemo(() => {
-    const entries: { code: string; color?: SuggestionColor }[] = [];
-    for (const match of codeInput.matchAll(SW_CODE_REGEX)) {
-      const key = swDigitsKey(match[1]);
-      entries.push({ code: `SW ${key}`, color: sherwinByCode.get(key) });
-    }
-    return entries;
-  }, [codeInput, sherwinByCode]);
+  const parsedCodes = useMemo(
+    () => parsePaintCodes(codeInput, paintColors),
+    [codeInput, paintColors],
+  );
 
   const matchedCodes = parsedCodes.filter(
     (e): e is { code: string; color: SuggestionColor } => Boolean(e.color)
@@ -488,21 +411,27 @@ export function AddColorButton({
                 </div>
               </TabsContent>
 
+              {error && activeTab !== "picker" && (
+                <button type="button" className="text-sm text-amber-200" onClick={retry}>
+                  Couldn’t load the paint catalog. Retry
+                </button>
+              )}
               <TabsContent value="search" className="space-y-4">
                 <PaintColorSearch
                   colors={paintColors}
-                  loading={!paintLoaded}
+                  loading={!paintLoaded && !error}
                   query={searchQuery}
                   brand={searchBrand}
                   selectedHex={selectedPaint?.hex}
-                  onQueryChange={setSearchQuery}
-                  onBrandChange={setSearchBrand}
+                  selectedPaint={selectedPaint}
+                  onQueryChange={(value) => { setSearchQuery(value); setSelectedPaint(undefined); }}
+                  onBrandChange={(value) => { setSearchBrand(value); setSelectedPaint(undefined); }}
                   onSelect={handleSearchSelect}
                 />
               </TabsContent>
 
               <TabsContent value="suggestions" className="space-y-4">
-                {!paintLoaded && (
+                {!paintLoaded && !error && (
                   <p className="py-8 text-center text-sm text-slate-400">
                     Loading paint colors…
                   </p>
@@ -538,14 +467,11 @@ export function AddColorButton({
                                 whileTap={{ scale: 0.92 }}
                                 className={cn(
                                   "w-full aspect-square rounded-md shadow-sm hover:shadow-lg",
-                                  color === colorOption.hex &&
+                                  color.toLowerCase() === colorOption.hex.toLowerCase() &&
                                     "ring-2 ring-blue-400/60 shadow-md"
                                 )}
                                 style={{ backgroundColor: colorOption.hex }}
-                                onClick={() => {
-                                  setColor(colorOption.hex);
-                                  setSelectedPaint(undefined);
-                                }}
+                                onClick={() => handleSearchSelect(colorOption)}
                               />
                             </TooltipTrigger>
                             <TooltipContent side="bottom">
@@ -572,26 +498,26 @@ export function AddColorButton({
 
               <TabsContent value="codes" className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="sw-codes" className="text-xs">
-                    Sherwin-Williams codes
+                  <Label htmlFor="paint-codes" className="text-xs">
+                    Valspar, HGTV Home and Sherwin-Williams codes
                   </Label>
                   <p className="text-xs text-slate-400">
                     Paste codes separated by commas or new lines — e.g.{" "}
                     <span className="font-mono text-slate-300">
-                      SW 6910, SW 6903, SW 7588
+                      HGSW6348, 8004-38E, SW 6910
                     </span>
-                    . They&apos;re added in the order pasted.
+                    . Former HGTV codes resolve to current ones.
                   </p>
                   <textarea
-                    id="sw-codes"
+                    id="paint-codes"
                     value={codeInput}
                     onChange={(e) => setCodeInput(e.target.value)}
-                    placeholder="SW 6910, SW 6903, SW 7588, SW 6868 …"
+                    placeholder="HGSW6348, 8004-38E, SW 6910 …"
                     className="h-28 w-full rounded-md border border-white/10 bg-gray-800/40 p-3 font-mono text-sm text-white focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
 
-                {!paintLoaded && codeInput.trim() !== "" && (
+                {!paintLoaded && !error && codeInput.trim() !== "" && (
                   <p className="text-xs text-slate-400">
                     Loading paint colors…
                   </p>
@@ -633,7 +559,7 @@ export function AddColorButton({
 
                 {paintLoaded && unmatchedCodes.length > 0 && (
                   <p className="text-xs text-amber-400/90">
-                    Couldn&apos;t find: {unmatchedCodes.join(", ")}
+                    No active code for {unmatchedCodes.join(", ")}
                   </p>
                 )}
               </TabsContent>
@@ -645,7 +571,8 @@ export function AddColorButton({
               </Button>
               <Button
                 onClick={activeTab === "codes" ? handleAddCodes : handleAddColor}
-                disabled={activeTab === "codes" && matchedCodes.length === 0}
+                disabled={(activeTab === "codes" && matchedCodes.length === 0) ||
+                  (activeTab === "search" && !selectedPaint)}
                 className="bg-blue-600 hover:bg-blue-500 ring-1 ring-blue-400/40 text-white disabled:opacity-50"
               >
                 {activeTab === "codes"

@@ -3,6 +3,8 @@
 // and caches them. Lookups are exact: unknown or ambiguous codes throw.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { normalizePaintCode } from "../paintSearch.ts";
+export { normalizePaintCode };
 
 export const PAINT_BRANDS = {
   sherwin: { dir: "sherwin", label: "Sherwin-Williams", codePrefix: "SW" },
@@ -43,11 +45,9 @@ export class PaintLookupError extends Error {
 const NUMERIC_CODE_PATTERN = /^\d+$/;
 const HEX_PATTERN = /^#[0-9a-fA-F]{6}$/;
 
-/** Canonical comparison key: uppercase with all whitespace removed. */
-export const normalizePaintCode = (code: string): string =>
-  code.toUpperCase().replace(/\s+/g, "");
-
-type RawPaint = { name?: unknown; code?: unknown; hex?: unknown };
+type RawPaint = {
+  name?: unknown; code?: unknown; hex?: unknown; available?: boolean; previousCode?: string;
+};
 type BrandIndex = Map<string, PaintRecord[]>;
 
 export type PaintDatasetLoader = (brand: PaintBrandKey) => RawPaint[];
@@ -61,7 +61,7 @@ const defaultLoader: PaintDatasetLoader = (brand) =>
   );
 
 export const isPaintBrandKey = (value: unknown): value is PaintBrandKey =>
-  typeof value === "string" && value in PAINT_BRANDS;
+  typeof value === "string" && Object.hasOwn(PAINT_BRANDS, value);
 
 export function createPaintLookup(loader: PaintDatasetLoader = defaultLoader) {
   const cache = new Map<PaintBrandKey, BrandIndex>();
@@ -71,6 +71,7 @@ export function createPaintLookup(loader: PaintDatasetLoader = defaultLoader) {
     if (cached) return cached;
     const index: BrandIndex = new Map();
     for (const raw of loader(brand)) {
+      if (raw.available === false) continue;
       if (typeof raw.code !== "string" || typeof raw.hex !== "string") continue;
       if (typeof raw.name !== "string" || !HEX_PATTERN.test(raw.hex)) continue;
       const key = normalizePaintCode(raw.code);
@@ -82,6 +83,10 @@ export function createPaintLookup(loader: PaintDatasetLoader = defaultLoader) {
         hex: raw.hex.toLowerCase(),
       };
       index.set(key, [...(index.get(key) ?? []), record]);
+      if (raw.previousCode) {
+        const previous = normalizePaintCode(raw.previousCode);
+        index.set(previous, [...(index.get(previous) ?? []), record]);
+      }
     }
     cache.set(brand, index);
     return index;

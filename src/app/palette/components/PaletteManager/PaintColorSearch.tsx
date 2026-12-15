@@ -12,25 +12,24 @@ import {
 } from "@/components/ui/select";
 import {
   ANY_PAINT_BRAND,
-  BRAND_OPTIONS,
+  PAINT_SEARCH_BRANDS,
   LOWES_MATCHES,
-  LOWES_WITH_FALLBACK,
   brandDisplayName,
   isLowesMatchColor,
   type PaintColor,
 } from "@/lib/paint";
 import { cn } from "@/lib/utils";
 
-const MAX_PAINT_SEARCH_RESULTS = 48;
-const PAINT_SEARCH_BRANDS = BRAND_OPTIONS.filter(
-  (brand) => brand !== LOWES_WITH_FALLBACK,
-);
+import { paintSearchLabel, previousPaintLabel, searchPaints } from "@/lib/paintSearch";
+import { findClosestPaintMatches, formatPaintMatchDeltaE } from "@/lib/paintMatch";
+import { hexToLab } from "@/lib/paintMixSimulator";
 
 type PaintColorSearchProps = {
   colors: PaintColor[];
   loading: boolean;
   query: string;
   brand: string;
+  selectedPaint?: PaintColor;
   selectedHex?: string;
   onQueryChange: (query: string) => void;
   onBrandChange: (brand: string) => void;
@@ -43,31 +42,19 @@ export function PaintColorSearch({
   query,
   brand,
   selectedHex,
+  selectedPaint,
   onQueryChange,
   onBrandChange,
   onSelect,
 }: PaintColorSearchProps) {
-  const results = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
-    if (!normalizedQuery && brand === ANY_PAINT_BRAND) return [];
-
-    let filtered = colors;
-    if (brand === LOWES_MATCHES) {
-      filtered = filtered.filter(isLowesMatchColor);
-    } else if (brand !== ANY_PAINT_BRAND) {
-      filtered = filtered.filter((color) => color.brand === brand);
-    }
-
-    if (normalizedQuery) {
-      filtered = filtered.filter(
-        (color) =>
-          color.name.toLowerCase().includes(normalizedQuery) ||
-          color.code?.toLowerCase().includes(normalizedQuery),
-      );
-    }
-
-    return filtered.slice(0, MAX_PAINT_SEARCH_RESULTS);
-  }, [brand, colors, query]);
+  const results = useMemo(() => searchPaints(colors, brand, query), [brand, colors, query]);
+  const nearest = useMemo(() => {
+    if (!selectedPaint || isLowesMatchColor(selectedPaint)) return;
+    const labs = colors.filter(isLowesMatchColor).map((paintColor) => ({
+      paintColor, lab: hexToLab(paintColor.hex),
+    }));
+    return findClosestPaintMatches(selectedPaint.hex, labs, 1)[0];
+  }, [colors, selectedPaint]);
 
   return (
     <div className="space-y-2">
@@ -87,20 +74,35 @@ export function PaintColorSearch({
         <Select value={brand} onValueChange={onBrandChange}>
           <SelectTrigger
             aria-label="Paint brand"
-            className="h-10 w-full border-white/10 bg-gray-800/60 text-slate-200 sm:w-36"
+            className="h-10 w-full border-white/10 bg-gray-800/60 text-slate-200 sm:w-40"
           >
             <SelectValue />
           </SelectTrigger>
           <SelectContent className="border-white/10 bg-gray-950 text-slate-100">
             {PAINT_SEARCH_BRANDS.map((brandOption) => (
               <SelectItem key={brandOption} value={brandOption}>
-                {brandOption === ANY_PAINT_BRAND ? "Any brand" : brandOption}
+                {brandOption === ANY_PAINT_BRAND ? "Any brand" : brandDisplayName(brandOption)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       </div>
 
+      {selectedPaint && (
+        <div className="rounded-xl border border-white/10 bg-white/5 p-2.5 text-xs text-slate-300">
+          <p className="font-medium text-white">{selectedPaint.name} · {paintSearchLabel(selectedPaint)}</p>
+          {nearest && (
+            <button type="button" className="mt-2 flex w-full items-center gap-2 text-left text-sky-200 hover:underline"
+              onClick={() => onSelect(nearest.paintColor)}>
+              <span className="h-5 w-5 shrink-0 rounded" style={{ backgroundColor: nearest.paintColor.hex }} />
+              Use closest Lowe’s color · {nearest.paintColor.name} {nearest.paintColor.code} · ΔE {formatPaintMatchDeltaE(nearest.distance)}
+            </button>
+          )}
+          {selectedPaint.available === false && (
+            <p className="mt-1">This code is off the current wall. Bring a physical sample for a custom match.</p>
+          )}
+        </div>
+      )}
       {loading ? (
         <div className="flex items-center gap-2 px-1 py-4 text-sm text-slate-400">
           <Loader2 className="h-4 w-4 animate-spin" />
@@ -108,7 +110,10 @@ export function PaintColorSearch({
         </div>
       ) : !query.trim() && brand === ANY_PAINT_BRAND ? (
         <p className="px-1 py-3 text-xs text-slate-400">
-          Search paints by name or code, or choose a brand to browse.
+          Search by name, code or former HGTV code.{" "}
+          <button type="button" className="font-medium text-sky-200 hover:underline" onClick={() => onBrandChange(LOWES_MATCHES)}>
+            Browse Lowe’s colors
+          </button>
         </p>
       ) : results.length === 0 ? (
         <p className="px-1 py-3 text-xs text-slate-400">
@@ -117,8 +122,11 @@ export function PaintColorSearch({
       ) : (
         <ul className="max-h-64 space-y-1 overflow-y-auto pr-1">
           {results.map((paint) => {
-            const selected =
-              selectedHex?.toLowerCase() === paint.hex.toLowerCase();
+            const selected = selectedPaint
+              ? paint === selectedPaint
+              : selectedHex?.toLowerCase() === paint.hex.toLowerCase();
+            const former = previousPaintLabel(paint, query);
+            const year = paint.collections?.find((s) => s.endsWith(" Color of the Year"));
             return (
               <li key={`${paint.brand}-${paint.code ?? paint.name}-${paint.hex}`}>
                 <button
@@ -141,9 +149,13 @@ export function PaintColorSearch({
                       {paint.name}
                     </span>
                     <span className="block truncate text-xs text-slate-400">
-                      {brandDisplayName(paint.brand)}
-                      {paint.code ? ` · ${paint.code}` : ""}
+                      {paintSearchLabel(paint)}
                     </span>
+                    {(former || year) && (
+                      <span className="block truncate text-xs text-sky-200/80">
+                        {former ? "Formerly " + former : year}
+                      </span>
+                    )}
                   </span>
                   <span className="hidden shrink-0 font-mono text-[11px] text-slate-500 sm:inline">
                     {paint.hex.toUpperCase()}

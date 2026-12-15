@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, type ChangeEvent } from "react";
 import { motion } from "framer-motion";
 import { nanoid } from "nanoid";
 import { useCustomStore, type CustomColor } from "@/store/customStore";
+import { usePaintCatalog } from "@/hooks/usePaintCatalog";
 import { appPath } from "@/lib/appPaths";
 import { PaletteManager } from "./components/PaletteManager";
 import { PaletteList } from "./components/PaletteList";
@@ -86,6 +87,7 @@ import {
   getLowesFallbackPaintColors,
   paintPoolLabel,
   paintMatchPercent,
+  formatPaintMatchDeltaE,
   paintSourceHexOf,
   paintSourceNameOf,
   type PaintLab,
@@ -123,7 +125,6 @@ const STUDIO_MAX_WIDTH_PX = 2400;
 
 const MATCH_LIST_START_INDEX = 0;
 const PRIMARY_PAINT_MATCH_INDEX = 0;
-const BACKUP_PAINT_MATCH_INDEX = 1;
 const PAINT_MATCH_COUNT_WITH_BACKUP = 2;
 const PAINT_MATCH_CANDIDATE_COUNT = 12;
 
@@ -147,7 +148,7 @@ const SINGLE_COMPONENT_COUNT = 1;
 // every swatch on the same side of its source lightness so a gradient cannot
 // split into one unexpectedly lighter paint and one unexpectedly darker one.
 type PaintLightnessMode = "independent" | "auto" | "lighter" | "darker";
-const DEFAULT_PAINT_LIGHTNESS_MODE: PaintLightnessMode = "auto";
+const DEFAULT_PAINT_LIGHTNESS_MODE: PaintLightnessMode = "independent";
 // Digitally-mixed palette colors (a `mix` blend of two swatches) aren't a
 // can the user buys, so by default their nearest-can approximation is NOT
 // offered as a "palette" mix ingredient. Opt in to let blends contribute.
@@ -166,7 +167,7 @@ type GroundSelection = {
 const YIELD_DELAY_MS = 0;
 const VERIFIED_BRAND_BADGE_LABEL = "Verified";
 const PAINT_MATCH_HELP_TEXT =
-  "All verified colors preserve verified source paints. Lowe's choices translate every color into the Lowe's pool. Quality is shown as ΔE 2000.";
+  "Lowe’s matches use current Valspar and HGTV Home codes. Lower ΔE is closer. For amber scores, bring a physical sample for custom matching.";
 
 const paintMatchKey = (match: PaintMatch) => purchaseLabel(match.paintColor);
 const paintBrandPickerLabel = (brand: BrandOption) => paintPoolLabel(brand);
@@ -261,15 +262,13 @@ export default function PalettePage() {
   }, [activeTab]);
 
   // Paint color grounding
-  const [allPaintColors, setAllPaintColors] = useState<PaintColor[]>([]);
-  const [paintColorsLoaded, setPaintColorsLoaded] = useState(false);
+  const { colors: allPaintColors, loaded: paintColorsLoaded, error: paintError, retry: retryPaint } = usePaintCatalog();
   // Start with Lowe's-orderable matches and surface another brand when
   // Lowe's scores poorly. Choosing "Any brand" broadens the primary pool.
   const [groundBrand, setGroundBrand] = useState<BrandOption>(
     DEFAULT_PAINT_MATCH_BRAND
   );
-  // Keep neighboring swatches from snapping in opposite lightness
-  // directions. Auto chooses the lower-error shared direction per pass.
+  // Use the closest paint for each color by default. Auto coordinates lightness.
   const [paintLightnessMode, setPaintLightnessMode] =
     useState<PaintLightnessMode>(DEFAULT_PAINT_LIGHTNESS_MODE);
   // Default off: just buy the single nearest can. When on, also compute a
@@ -331,62 +330,6 @@ export default function PalettePage() {
     customPalette.length > 0 &&
     customPalette.every((color) => typeof color.paintMatch === "number");
 
-  useEffect(() => {
-     const loadPaintColors = async () => {
-      try {
-        const [
-          behrResponse,
-          sherwinResponse,
-          valsparResponse,
-          ppgResponse,
-          benjaminMooreResponse,
-          hgtvHomeResponse,
-        ] = await Promise.all([
-          fetch(appPath("/paints/behr/colors.json")),
-          fetch(appPath("/paints/sherwin/colors.json")),
-          fetch(appPath("/paints/valspar/colors.json")),
-          fetch(appPath("/paints/ppg/colors.json")),
-          fetch(appPath("/paints/benjamin_moore/colors.json")),
-          // HGTV Home by Sherwin-Williams — the second Lowe's-exclusive
-          // line, so "Lowe's matches" can draw from the whole Lowe's wall.
-          fetch(appPath("/paints/hgtv_home/colors.json")),
-        ]);
-
-        const [
-          behrColors,
-          sherwinColors,
-          valsparColors,
-          ppgColors,
-          benjaminMooreColors,
-          hgtvHomeColors,
-        ] = await Promise.all([
-          behrResponse.json(),
-          sherwinResponse.json(),
-          valsparResponse.json(),
-          ppgResponse.json(),
-          benjaminMooreResponse.json(),
-          hgtvHomeResponse.json(),
-        ]);
-
-        const combinedColors = [
-          ...behrColors,
-          ...sherwinColors,
-          ...valsparColors,
-          ...ppgColors,
-          ...benjaminMooreColors,
-          ...hgtvHomeColors,
-        ];
-
-        setAllPaintColors(combinedColors);
-        setPaintColorsLoaded(true);
-      } catch (error) {
-        console.error("Error loading paint colors:", error);
-      }
-    };
-
-    loadPaintColors();
-  }, []);
-
   const resolvePaintLightnessMode = (
     requestedMode: PaintLightnessMode,
     palette: CustomColor[],
@@ -409,6 +352,22 @@ export default function PalettePage() {
     return totalDistance("lighter") <= totalDistance("darker")
       ? "lighter"
       : "darker";
+  };
+
+  // Conversion and printing must use the same source swatches, lightness
+  // policy and current counter codes, even for previously saved palettes.
+  const preparePaintMatches = (
+    pool: PaintColor[], brand: BrandOption, mode: PaintLightnessMode, palette: CustomColor[],
+  ) => {
+    const toLab = (paintColor: PaintColor) => ({ paintColor, lab: hexToLab(paintColor.hex) });
+    const paintLabs = pool.map(toLab);
+    return {
+      paintLabs,
+      fallbackPaintLabs: brand === LOWES_WITH_FALLBACK
+        ? getLowesFallbackPaintColors(allPaintColors).map(toLab)
+        : [],
+      resolvedLightnessMode: resolvePaintLightnessMode(mode, palette, paintLabs),
+    };
   };
 
   // Ground every palette color to the chosen brand pool. Idempotent:
@@ -462,25 +421,8 @@ export default function PalettePage() {
     groundingInFlightRef.current = true;
     setIsGrounding(true);
     try {
-      // Convert every paint to LAB once up front instead of re-deriving
-      // it for every palette color (was O(palette × paints) conversions).
-      const paintLabs = pool.map((paintColor) => ({
-        paintColor,
-        lab: hexToLab(paintColor.hex),
-      }));
-      const fallbackPaintLabs =
-        brand === LOWES_WITH_FALLBACK
-          ? getLowesFallbackPaintColors(allPaintColors)
-              .map((paintColor) => ({
-                paintColor,
-                lab: hexToLab(paintColor.hex),
-              }))
-          : [];
-      const resolvedLightnessMode = resolvePaintLightnessMode(
-        lightnessMode,
-        palette,
-        paintLabs
-      );
+      const { paintLabs, fallbackPaintLabs, resolvedLightnessMode } =
+        preparePaintMatches(pool, brand, lightnessMode, palette);
 
       // Keep pool extremes as a fallback only. Normal recipes use the
       // physical anchors configured for this studio: SW 6258 Tricorn Black
@@ -495,6 +437,7 @@ export default function PalettePage() {
       const mixAnchors = configuredPaintMixAnchors(
         allPaintColors,
         poolExtremeAnchors,
+        brand,
       );
 
       // "Palette only" mix mode: the real paints the whole palette resolves
@@ -540,7 +483,7 @@ export default function PalettePage() {
         );
         // Ground to the nearest paint allowed by the shared lightness rule.
         // Independent mode keeps the original smallest-ΔE behavior.
-        const { matches, primaryMatch, backupMatch, lowesMatchIsPoor } =
+        const { matches, primaryMatch, backupMatch, hasBetterAlternative } =
           matchSelection;
         if (!primaryMatch) {
           groundedColors.push(customColor);
@@ -598,7 +541,7 @@ export default function PalettePage() {
             ? paintMatchPercent(backupMatch.distance)
             : undefined,
           paintBackupDeltaE: backupMatch?.distance,
-          paintLowesWarning: lowesMatchIsPoor || undefined,
+          paintLowesWarning: hasBetterAlternative || undefined,
           paintMixRecipe,
         });
         // Yield so the spinner can paint between colors — the spectral
@@ -606,6 +549,11 @@ export default function PalettePage() {
         await new Promise((resolve) => setTimeout(resolve, YIELD_DELAY_MS));
       }
 
+      if (useCustomStore.getState().customPalette !== palette) {
+        pendingGroundRef.current = null;
+        toast.info("Palette changed. Match again to include your edits.");
+        return;
+      }
       setCustomPalette(groundedColors);
       lastGroundedSelectionRef.current = selection;
       const where = ` (${paintPoolLabel(brand)})`;
@@ -732,64 +680,35 @@ export default function PalettePage() {
         .map((part) => part.trim())
         .filter(Boolean)
         .join(" · ");
-    const printPaintLabs = getGroundablePaintColors(
-      allPaintColors,
-      groundBrand,
-    ).map((paintColor) => ({
-      paintColor,
-      lab: hexToLab(paintColor.hex),
-    }));
-
+    const pool = getGroundablePaintColors(allPaintColors, groundBrand);
+    if (!pool.length) {
+      toast.error("Load the paint catalog before printing.");
+      return;
+    }
+    const { paintLabs, fallbackPaintLabs, resolvedLightnessMode } =
+      preparePaintMatches(pool, groundBrand, paintLightnessMode, customPalette);
     const rows = customPalette
       .map((c, i) => {
-        // After "Convert to paint" the name is "Brand — code — name".
-        // Keep the full purchase details on one bold line for the counter.
-        const raw = c.name && c.name.trim() ? c.name.trim() : "";
-        const primaryLabel = compactPaintLabel(raw || `Color ${i + 1}`);
-        const printBackupMatch = c.paintBackup
-          ? {
-              label: c.paintBackup,
-              deltaE: c.paintBackupDeltaE,
-              legacyMatch: c.paintBackupMatch,
-            }
-          : c.paintLowesWarning
-            ? null
-            : (() => {
-              const backupMatch = findClosestPaintMatches(
-                c.hex,
-                printPaintLabs,
-                PAINT_MATCH_COUNT_WITH_BACKUP
-              )[BACKUP_PAINT_MATCH_INDEX];
-              return backupMatch
-                ? {
-                    label: purchaseLabel(backupMatch.paintColor),
-                    deltaE: backupMatch.distance,
-                    legacyMatch: undefined,
-                  }
-                : null;
-              })();
-        // Only the "Backup:" tag is struck through (marks it as the
-        // fallback); the code + name + match stay clean so they're still
-        // readable at the counter.
-        const backupDetails = printBackupMatch
-          ? `${compactPaintLabel(printBackupMatch.label)}${
-              typeof printBackupMatch.deltaE === "number"
-                ? ` (${paintMatchPercent(printBackupMatch.deltaE)}% match)`
-                : typeof printBackupMatch.legacyMatch === "number"
-                  ? ` (${printBackupMatch.legacyMatch}% match)`
-                : ""
-            }`
+        const { primaryMatch, backupMatch, hasBetterAlternative } = findGroundedPaintMatches(
+          c, paintLabs, fallbackPaintLabs, groundBrand,
+          PAINT_MATCH_COUNT_WITH_BACKUP, resolvedLightnessMode,
+        );
+        if (!primaryMatch) throw new Error("Missing primary paint match");
+        const primaryLabel = compactPaintLabel(purchaseLabel(primaryMatch.paintColor));
+        const backupDetails = backupMatch
+          ? compactPaintLabel(purchaseLabel(backupMatch.paintColor)) +
+            " (ΔE " + formatPaintMatchDeltaE(backupMatch.distance) + ")"
           : "";
         return `<li class="row">
           <span class="num">${i + 1}.</span>
           <span class="meta">
-            <span class="name">${esc(primaryLabel)}</span>
+            <span class="name">${esc(primaryLabel)} <small>ΔE ${formatPaintMatchDeltaE(primaryMatch.distance)}</small></span>
             ${
               backupDetails
                 ? `<span class="backup"><span class="${
-                    c.paintLowesWarning ? "alternative-tag" : "backup-tag"
+                    hasBetterAlternative ? "alternative-tag" : "backup-tag"
                   }">${
-                    c.paintLowesWarning ? "Closest other brand:" : "Backup:"
+                    hasBetterAlternative ? "Outside Lowe’s:" : "Backup:"
                   }</span> ${esc(
                     backupDetails
                   )}</span>`
@@ -817,11 +736,12 @@ export default function PalettePage() {
         .num { font-size: 9pt; font-weight: 700; flex: none;
           min-width: 16pt; font-variant-numeric: tabular-nums; }
         .meta { display: flex; flex-direction: column; min-width: 0; }
+        .name small { font-weight: 400; font-size: 7pt; white-space: nowrap; }
         .name { font-size: 10pt; font-weight: 700; line-height: 1.25;
           word-break: break-word; }
         .backup { font-size: 7pt; color: #000; line-height: 1.2; }
-        .backup-tag { text-decoration: line-through;
-          text-decoration-thickness: 0.15pt; }
+        .backup-tag { font-weight: 600; }
+        .row { break-inside: avoid; }
         .alternative-tag { font-weight: 700; }
         .order { font-size: 9.5pt; font-weight: 700; margin: 0 0 8pt;
           padding: 4pt 6pt; border: 1pt solid #000; border-radius: 3pt; }
@@ -1797,7 +1717,11 @@ export default function PalettePage() {
                         Match to real paint
                       </h3>
                       <p className="mt-0.5 max-w-md text-xs text-slate-400">
-                        {PAINT_MATCH_HELP_TEXT}
+                        {paintError ? (
+                          <button type="button" className="text-amber-200" onClick={retryPaint}>
+                            Couldn’t load the paint catalog. Retry
+                          </button>
+                        ) : PAINT_MATCH_HELP_TEXT}
                       </p>
                     </div>
                   </div>
@@ -1848,10 +1772,10 @@ export default function PalettePage() {
                       </SelectTrigger>
                       <SelectContent className="border-white/10 bg-gray-950 text-slate-100">
                         <SelectItem value="independent">
-                          Lightness: independent
+                          Closest per color
                         </SelectItem>
                         <SelectItem value="auto">
-                          Lightness: same direction (auto)
+                          Same direction (auto)
                         </SelectItem>
                         <SelectItem value="lighter">
                           Lightness: all lighter
@@ -1899,6 +1823,11 @@ export default function PalettePage() {
                         Convert to paint
                       </Button>
                     )}
+                    {isPalettePaintConverted && !isGrounding && (
+                      <Button className={BTN_SECONDARY} disabled={!paintColorsLoaded} onClick={groundPalette}>
+                        Refresh matches
+                      </Button>
+                    )}
                     <Dialog
                       open={isPrintDialogOpen}
                       onOpenChange={setIsPrintDialogOpen}
@@ -1906,6 +1835,7 @@ export default function PalettePage() {
                       <DialogTrigger asChild>
                         <Button
                           className={BTN_SECONDARY}
+                          disabled={!paintColorsLoaded || isGrounding}
                           title="Print a 4×6 label of every color to take to the store"
                         >
                           <Printer className="w-4 h-4" />
@@ -1927,8 +1857,8 @@ export default function PalettePage() {
                             Print paint label
                           </DialogTitle>
                           <DialogDescription>
-                            Pick the sheen and can size to print on the 4×6
-                            label for all {customPalette.length} colors.
+                            Print current matches for {customPalette.length} colors using
+                            {" "}{paintPoolLabel(groundBrand)}. Confirm sheen and size at the counter.
                           </DialogDescription>
                         </DialogHeader>
                         <div className="grid gap-4 py-2">

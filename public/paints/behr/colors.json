@@ -29115,7 +29115,7 @@
     "lrv": 13
   },
   {
-    "name": "Midnight In Ny",
+    "name": "Midnight in NY",
     "code": "N440-7",
     "hex": "#4e5a59",
     "brand": "Behr",
@@ -29358,7 +29358,7 @@
     "lrv": 23
   },
   {
-    "name": "Nypd",
+    "name": "NYPD",
     "code": "N480-6",
     "hex": "#5f6e77",
     "brand": "Behr",
@@ -46001,11 +46001,11 @@
   {
     "name": "Grounded",
     "code": "T27-01",
-    "hex": "#615e50",
+    "hex": "#565344",
     "brand": "Behr",
     "retailer": "The Home Depot",
     "available": true,
-    "lrv": 11
+    "lrv": 9
   },
   {
     "name": "Tuscan Terra",

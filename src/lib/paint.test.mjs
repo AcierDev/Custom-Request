@@ -14,7 +14,7 @@ const TRICORN_BLACK_NAME = "Tricorn Black";
 const UNTINTED_WHITE_NAME = "Plain Untinted White";
 const UNTINTED_WHITE_HEX = "#FFFFFF";
 
-test("includes only Sherwin-Williams colors tagged Historic Interior", () => {
+test("historic collections do not prove Lowe’s counter availability", () => {
   const historicInterior = {
     brand: "Sherwin-Williams",
     retailer: "Sherwin-Williams",
@@ -39,17 +39,17 @@ test("includes only Sherwin-Williams colors tagged Historic Interior", () => {
     SHERWIN_HISTORIC_INTERIOR_COLLECTION,
     HISTORIC_INTERIOR_COLLECTION,
   );
-  assert.equal(isLowesMatchColor(historicInterior), true);
+  assert.equal(isLowesMatchColor(historicInterior), false);
   assert.equal(isLowesMatchColor(nonHistoric), false);
   assert.equal(isLowesMatchColor(historicExterior), false);
   assert.equal(isLowesMatchColor(collectionless), false);
 });
 
 test("preserves native Lowe's brands and excludes other retailers", () => {
-  assert.equal(isLowesMatchColor({ brand: "Valspar" }), true);
+  assert.equal(isLowesMatchColor({ brand: "Valspar", code: "4010-4" }), true);
   assert.equal(
     isLowesMatchColor({
-      brand: "HGTV Home by Sherwin-Williams",
+      brand: "HGTV Home by Sherwin-Williams", code: "HGSW6258",
       retailer: "Lowe's",
     }),
     true,

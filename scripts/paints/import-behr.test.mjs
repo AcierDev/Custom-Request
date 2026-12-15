@@ -12,8 +12,8 @@ const MINIMUM_OFFICIAL_COLOR_COUNT = 5_000;
 const ARCHIVED_COLOR_CODE = "100B-5";
 const CURRENT_COLOR_CODE = "M500-7";
 const GROUNDED_COLOR_CODE = "T27-01";
-const GROUNDED_OFFICIAL_HEX = "#615e50";
-const GROUNDED_OFFICIAL_LRV = 11;
+const GROUNDED_OFFICIAL_HEX = "#565344";
+const GROUNDED_OFFICIAL_LRV = 9;
 const BEHR_CATALOG_URL = new URL(
   "../../public/paints/behr/colors.json",
   import.meta.url,

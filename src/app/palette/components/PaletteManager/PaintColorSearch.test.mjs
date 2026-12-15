@@ -107,7 +107,7 @@ test("paint search finds a named color and marks the selected result", () => {
 
   assert.match(markup, /placeholder="Name or code/);
   assert.match(markup, />Indigo Streamer</);
-  assert.match(markup, />Valspar · 4010-4</);
+  assert.match(markup, />Valspar · 4010-4 · Lowe’s</);
   assert.match(markup, /aria-pressed="true"/);
   assert.doesNotMatch(markup, />Sea Salt</);
 });

@@ -1,13 +1,7 @@
 // Shared paint-color schema + brand/retailer mapping.
 //
-// The datasets under public/paints/<brand>/colors.json are normalized
-// by the importer scripts in scripts/paints/. Every record carries the
-// manufacturer color CODE (what a paint counter actually tints by), the
-// RETAILER that sells it, and an AVAILABLE flag (false = discontinued /
-// fan-deck-only, i.e. the colors that "don't show up" at the store).
-//
-// `code`, `retailer`, `available`, `lrv` are optional so brands whose
-// importer hasn't been built yet (only name/hex/brand) keep working.
+// A catalog code identifies a manufacturer's color, not local stock or a
+// guarantee that a particular base or finish can be tinted at a given store.
 
 export type Brand =
   | "Behr"
@@ -25,7 +19,10 @@ export interface PaintColor {
   code?: string;
   /** Where this brand is actually sold. */
   retailer?: string;
-  /** Currently orderable. false = discontinued / fan-deck only. */
+  /** A retired identifier that the manufacturer maps to this current one. */
+  previousCode?: string;
+  previousName?: string;
+  /** false = reference only, never recommended as a purchase. */
   available?: boolean;
   /** Light Reflectance Value (0–100), if the source provides it. */
   lrv?: number;
@@ -35,17 +32,12 @@ export interface PaintColor {
   distance?: number;
 }
 
-// The retailer whose paint desk actually mixes a color. Lowe's stocks
-// two lines of its own: Valspar (house brand) and HGTV Home by Sherwin-
-// Williams (Lowe's-exclusive).
+export const HGTV_HOME = "HGTV Home by Sherwin-Williams";
 export const LOWES_RETAILER = "Lowe's";
 export const SHERWIN_HISTORIC_INTERIOR_COLLECTION =
   "Historic Interior Color Wall";
 
-// Which store actually sells each brand. Behr is Home Depot–exclusive,
-// Valspar + HGTV Home are Lowe's–exclusive, Sherwin-Williams sells its
-// own line, Benjamin Moore goes through independent dealers, PPG is at
-// Home Depot.
+// Retailer defaults. A row's explicit retailer takes precedence.
 export const BRAND_RETAILER: Record<Brand, string> = {
   "Sherwin-Williams": "Sherwin-Williams",
   Behr: "The Home Depot",
@@ -55,9 +47,6 @@ export const BRAND_RETAILER: Record<Brand, string> = {
   "Benjamin Moore": "Benjamin Moore",
 };
 
-// Special grounding pool: Lowe's-native Valspar + HGTV Home colors,
-// plus the approved Sherwin-Williams Historic Interior collection.
-// This is a matching filter, not a brand.
 export const ANY_PAINT_BRAND = "Any";
 export const VERIFIED_PAINT_COLORS = "Verified colors";
 export const LOWES_MATCHES = "Lowe's matches";
@@ -72,17 +61,20 @@ export const BRAND_OPTIONS = [
   VERIFIED_PAINT_COLORS,
   LOWES_WITH_FALLBACK,
   LOWES_MATCHES,
-  "Sherwin-Williams",
+  HGTV_HOME,
   "Valspar",
+  "Sherwin-Williams",
   "Benjamin Moore",
   "Behr",
   "PPG",
 ] as const;
 export type BrandOption = (typeof BRAND_OPTIONS)[number];
 
-// Brands whose dataset carries verified manufacturer codes from an
-// authoritative source, so a grounded color is genuinely orderable at the
-// counter. PPG remains name/hex-only until an authoritative feed exists.
+export const PAINT_SEARCH_BRANDS = BRAND_OPTIONS.filter(
+  (brand) => brand !== LOWES_WITH_FALLBACK,
+);
+
+// Only verified brands with a code qualify. PPG is name/hex only.
 export const VERIFIED_BRANDS: ReadonlySet<string> = new Set([
   "Sherwin-Williams",
   "Valspar",
@@ -107,11 +99,15 @@ const FALLBACK_DARK_ANCHOR_INDEX = 0;
 export function configuredPaintMixAnchors(
   allPaintColors: PaintColor[],
   fallbackAnchors: PaintColor[],
+  pool?: BrandOption,
 ): PaintColor[] {
+  const lowes = pool === LOWES_MATCHES || pool === LOWES_WITH_FALLBACK || pool === HGTV_HOME;
   const tricornBlack = allPaintColors.find(
     (color) =>
-      color.brand === MIX_BLACK_PAINT_BRAND &&
-      color.code === MIX_BLACK_PAINT_CODE,
+      color.available !== false &&
+      (lowes
+        ? isLowesMatchColor(color) && color.code === "HGSW6258"
+        : color.brand === MIX_BLACK_PAINT_BRAND && color.code === MIX_BLACK_PAINT_CODE),
   );
   const darkAnchor =
     tricornBlack ?? fallbackAnchors[FALLBACK_DARK_ANCHOR_INDEX];
@@ -127,27 +123,29 @@ export function retailerFor(c: Pick<PaintColor, "brand" | "retailer">): string {
   return BRAND_RETAILER[c.brand as Brand] ?? "";
 }
 
-/**
- * True when this color belongs in the approved Lowe's matching pool:
- * Lowe's-native Valspar/HGTV Home colors, or an exact member of the
- * Sherwin-Williams Historic Interior collection.
- */
-export function isLowesMatchColor(
-  color: Pick<PaintColor, "brand" | "retailer" | "collections">
-): boolean {
-  const isHistoricInterior =
-    color.brand === "Sherwin-Williams" &&
-    color.collections?.includes(SHERWIN_HISTORIC_INTERIOR_COLLECTION) === true;
-
-  return retailerFor(color) === LOWES_RETAILER || isHistoricInterior;
+export function isVerifiedPaint(color: PaintColor): boolean {
+  return color.available !== false && !!color.code?.trim() && VERIFIED_BRANDS.has(color.brand);
 }
 
-// Shorter, friendlier brand text for display. HGTV Home is a Sherwin-
-// Williams line, and its full name ("HGTV Home by Sherwin-Williams") is
-// long and adds little on a swatch, so we show just the maker. The full
-// string stays the internal brand KEY (retailer/pool logic depends on it).
+/** Only active codes from the two Lowe's catalogs. A match by physical
+ * sample is a separate service, not evidence that a code is on the wall. */
+export function isLowesMatchColor(
+  color: Pick<PaintColor, "brand" | "retailer" | "code" | "available">
+): boolean {
+  return color.available !== false && !!color.code?.trim() &&
+    (color.brand === "Valspar" || color.brand === HGTV_HOME) &&
+    retailerFor(color) === LOWES_RETAILER;
+}
+
+export function inPaintPool(color: PaintColor, brand: string): boolean {
+  if (color.available === false) return false;
+  if (brand === LOWES_MATCHES || brand === LOWES_WITH_FALLBACK) return isLowesMatchColor(color);
+  if (brand === VERIFIED_PAINT_COLORS) return isVerifiedPaint(color);
+  return brand === ANY_PAINT_BRAND || color.brand === brand;
+}
+
 const BRAND_DISPLAY_OVERRIDES: Record<string, string> = {
-  "HGTV Home by Sherwin-Williams": "Sherwin-Williams",
+  [HGTV_HOME]: "HGTV Home",
 };
 
 /** How a brand should read to the user (see BRAND_DISPLAY_OVERRIDES). */
@@ -163,7 +161,9 @@ export function brandDisplayName(brand: string): string {
  * swatch can stack the brand/code above the name.
  */
 export function purchaseLabel(c: PaintColor): string {
-  const brand = brandDisplayName(c.brand as string);
+  const suffix = c.available === false ? " (reference only)"
+    : c.brand === "Valspar" && !isLowesMatchColor(c) ? " (dealer)" : "";
+  const brand = brandDisplayName(c.brand) + suffix;
   return c.code
     ? `${brand} — ${c.code} — ${c.name}`
     : `${brand} — ${c.name}`;

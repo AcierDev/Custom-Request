@@ -24,8 +24,8 @@ import {
 import { cn } from "@/lib/utils";
 import { toast } from "@/lib/toast";
 import {
-  paintMatchPercent,
   formatPaintMatchDeltaE,
+  LOWES_FALLBACK_MIN_DELTA_E,
 } from "@/lib/paintMatch";
 import { handMixMatchPercent } from "@/lib/paintMixSimulator";
 import type { ColorSwatchProps } from "./types";
@@ -146,7 +146,7 @@ export function ColorSwatch({
     typeof paintMatchDeltaE === "number" || typeof paintMatch === "number";
   const paintMatchSummary =
     typeof paintMatchDeltaE === "number"
-      ? `${paintMatchPercent(paintMatchDeltaE)}% match`
+      ? `ΔE ${formatPaintMatchDeltaE(paintMatchDeltaE)}`
       : typeof paintMatch === "number"
         ? `${paintMatch}% match`
         : undefined;
@@ -325,7 +325,12 @@ export function ColorSwatch({
           <div className="flex items-center justify-between gap-1" style={textColorStyle}>
             <span className="text-[10px] font-semibold opacity-80" aria-label={`Color ${index + COLOR_NUMBER_OFFSET}`}>#{index + COLOR_NUMBER_OFFSET}</span>
             {paintMatchSummary && (
-              <span className="whitespace-nowrap rounded-full bg-black/70 px-2 py-0.5 text-xs font-semibold tabular-nums text-white">
+              <span className={cn(
+                "whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums",
+                paintMatchDeltaE !== undefined && paintMatchDeltaE >= LOWES_FALLBACK_MIN_DELTA_E
+                  ? "bg-amber-950 text-amber-200 ring-1 ring-amber-300/60"
+                  : "bg-black/70 text-white"
+              )}>
                 {paintMatchSummary}
               </span>
             )}
@@ -422,17 +427,17 @@ export function ColorSwatch({
           {paintLowesWarning && paintBackup && (
             <details className="mt-2 rounded-md bg-black/70 p-2 text-[11px] text-white ring-1 ring-amber-300/50" onClick={(event) => event.stopPropagation()}>
               <summary className="cursor-pointer font-semibold text-amber-200">
-                Other brand{typeof paintBackupDeltaE === "number"
-                  ? ` · ${paintMatchPercent(paintBackupDeltaE)}%`
+                Outside Lowe’s{typeof paintBackupDeltaE === "number"
+                  ? ` · ΔE ${formatPaintMatchDeltaE(paintBackupDeltaE)}`
                   : typeof paintBackupMatch === "number" ? ` · ${paintBackupMatch}%` : ""}
               </summary>
               <div className="mt-2 whitespace-normal break-words leading-snug">
-                <span className="block font-semibold">Closest other brand:</span>
+                <span className="block font-semibold">Closer alternative</span>
                 {compactPaintLabel(paintBackup)}
               </div>
               <span className="tabular-nums">
                 {typeof paintBackupDeltaE === "number"
-                  ? `${paintMatchPercent(paintBackupDeltaE)}% match`
+                  ? `ΔE ${formatPaintMatchDeltaE(paintBackupDeltaE)}`
                   : typeof paintBackupMatch === "number" ? `${paintBackupMatch}% match` : ""}
               </span>
             </details>

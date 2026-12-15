@@ -152,12 +152,12 @@ const React = await import("react");
 const { renderToStaticMarkup } = await import("react-dom/server");
 const { default: PalettePage } = await import("./page.tsx");
 
-test("paint matching initially shows same-direction automatic lightness", () => {
+test("paint matching initially finds the nearest color without a lightness constraint", () => {
   const markup = renderToStaticMarkup(React.createElement(PalettePage));
   const trigger = markup.match(
     /<button[^>]*aria-label="How paint matches may shift in lightness"[^>]*>[\s\S]*?<\/button>/,
   )?.[0];
 
   assert.ok(trigger, "expected the paint-lightness control to render");
-  assert.match(trigger, /data-select-value="auto"/);
+  assert.match(trigger, /data-select-value="independent"/);
 });

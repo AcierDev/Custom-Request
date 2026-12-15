@@ -24,7 +24,8 @@ exact manufacturer number, and discontinued colors are flagged.
 | Brand | Script | Source | Codes |
 |-------|--------|--------|-------|
 | Sherwin-Williams | `import-sherwin.mjs` | SW Prism API `colors/sherwin` (keyless, authoritative) | ✅ current + `archived` flag |
-| Valspar | `import-valspar.mjs` | SW Prism API `colors/valspar` (SW owns Valspar; keyless) | ✅ all current |
+| Valspar | `import-valspar.mjs` | [Lowe’s wall](https://lowes.valspar.com/en/colors) and [US wall](https://www.valspar.com/en/colors/browse-colors) | 1,596 Lowe’s, 1,262 independent, 226 references |
+| HGTV Home | `import-hgtv-home.mjs` | [Lowe’s wall](https://lowes.hgtvhomebysherwinwilliams.com/en/colors) and Prism `lowes` and `hgtv` | 900 current, 855 previous codes, 30 references |
 | Benjamin Moore | `import-benjamin-moore.mjs` | Normalizes the existing local BM file — it already had correct, current fan-deck codes (verified). No fetch. | ✅ current |
 | Behr | `import-behr.mjs` | Behr first-party AEM color-detail index (production site source) | ✅ codes + RGB/hex + LRV + archive state |
 | PPG | `import-ppg.mjs` | ppgpaints.com is a Webflow SPA; no public color JSON found. | ⛔ stub (name/hex only) |
@@ -41,10 +42,31 @@ to provide authoritative codes and color values. Its existing
 `{name,hex,brand}` JSON stays untouched and the app falls back to the
 brand-prefixed name (see `purchaseLabel`).
 
+## Matching and purchasing
+
+The December 14, 2026 refresh checks 2,496 Lowe’s codes. The default finds
+the nearest current color per swatch by CIEDE2000. At ΔE 3 or higher, an
+outside alternative appears only if it has a manufacturer code and improves
+on the Lowe’s result. The strict Lowe’s option keeps both choices on that wall.
+Tricorn Black uses HGSW6258 in Lowe’s recipes. The white remains untinted.
+
+The dealer and Lowe’s versions of a color may use different numbers or RGB
+values. Never infer a counter code from a name, an SW prefix, or a collection.
+Former HGTV identifiers are aliases. An exact search for a reference-only
+color can recover its source swatch, but it cannot be an automatic match.
+The [in-store matching service](https://www.lowes.com/l/about/store-services)
+uses a physical sample. Screen matches do not verify local stock or formulas.
+
+When refreshing, check changed codes, review counts in the coverage tests
+and bump the version in `src/hooks/usePaintCatalog.ts` for returning visitors.
+
 ## Run
 
 ```bash
 npm run paints:sherwin     # rebuilds public/paints/sherwin/colors.json
+npm run paints:valspar     # checks retailer tags across both Valspar walls
+npm run paints:hgtv-home   # resolves previous numbers to current HGSW codes
+npm run test:paint         # import, matching, code search, card and metadata tests
 npm run paints:behr        # rebuilds public/paints/behr/colors.json
 ```
 
