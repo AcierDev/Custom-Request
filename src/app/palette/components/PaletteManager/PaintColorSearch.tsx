@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Check, Loader2, Search } from "lucide-react";
+import { Loader2, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -18,9 +18,8 @@ import {
   isLowesMatchColor,
   type PaintColor,
 } from "@/lib/paint";
-import { cn } from "@/lib/utils";
-
-import { paintSearchLabel, previousPaintLabel, searchPaints } from "@/lib/paintSearch";
+import { PaintSearchResults } from "@/components/preview/PaintColorPicker";
+import { paintSearchLabel } from "@/lib/paintSearch";
 import { findClosestPaintMatches, formatPaintMatchDeltaE } from "@/lib/paintMatch";
 import { hexToLab } from "@/lib/paintMixSimulator";
 
@@ -47,7 +46,6 @@ export function PaintColorSearch({
   onBrandChange,
   onSelect,
 }: PaintColorSearchProps) {
-  const results = useMemo(() => searchPaints(colors, brand, query), [brand, colors, query]);
   const nearest = useMemo(() => {
     if (!selectedPaint || isLowesMatchColor(selectedPaint)) return;
     const labs = colors.filter(isLowesMatchColor).map((paintColor) => ({
@@ -65,7 +63,7 @@ export function PaintColorSearch({
             type="search"
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
-            placeholder='Name or code, e.g. "Indigo Streamer"'
+            placeholder="Name or code, HEX or RGB"
             aria-label="Search paint colors"
             autoFocus
             className="h-10 border-white/10 bg-gray-800/60 pl-9 text-white placeholder:text-slate-500"
@@ -110,64 +108,21 @@ export function PaintColorSearch({
         </div>
       ) : !query.trim() && brand === ANY_PAINT_BRAND ? (
         <p className="px-1 py-3 text-xs text-slate-400">
-          Search by name, code or former HGTV code.{" "}
+          Try a name, current or former code, #7A8F97 or 122, 143, 151.{" "}
           <button type="button" className="font-medium text-sky-200 hover:underline" onClick={() => onBrandChange(LOWES_MATCHES)}>
             Browse Lowe’s colors
           </button>
         </p>
-      ) : results.length === 0 ? (
-        <p className="px-1 py-3 text-xs text-slate-400">
-          No paints match that search.
-        </p>
       ) : (
-        <ul className="max-h-64 space-y-1 overflow-y-auto pr-1">
-          {results.map((paint) => {
-            const selected = selectedPaint
-              ? paint === selectedPaint
-              : selectedHex?.toLowerCase() === paint.hex.toLowerCase();
-            const former = previousPaintLabel(paint, query);
-            const year = paint.collections?.find((s) => s.endsWith(" Color of the Year"));
-            return (
-              <li key={`${paint.brand}-${paint.code ?? paint.name}-${paint.hex}`}>
-                <button
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => onSelect(paint)}
-                  className={cn(
-                    "flex min-h-11 w-full items-center gap-2 rounded-xl border px-2.5 py-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-400/60",
-                    selected
-                      ? "border-blue-300/60 bg-blue-500/15"
-                      : "border-transparent hover:border-white/15 hover:bg-white/5",
-                  )}
-                >
-                  <span
-                    className="h-7 w-7 shrink-0 rounded-md ring-1 ring-black/30"
-                    style={{ backgroundColor: paint.hex }}
-                  />
-                  <span className="min-w-0 flex-1 leading-tight">
-                    <span className="block truncate text-sm text-slate-100">
-                      {paint.name}
-                    </span>
-                    <span className="block truncate text-xs text-slate-400">
-                      {paintSearchLabel(paint)}
-                    </span>
-                    {(former || year) && (
-                      <span className="block truncate text-xs text-sky-200/80">
-                        {former ? "Formerly " + former : year}
-                      </span>
-                    )}
-                  </span>
-                  <span className="hidden shrink-0 font-mono text-[11px] text-slate-500 sm:inline">
-                    {paint.hex.toUpperCase()}
-                  </span>
-                  {selected && (
-                    <Check className="h-4 w-4 shrink-0 text-blue-300" />
-                  )}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <PaintSearchResults
+          key={brand + "|" + query}
+          colors={colors}
+          brand={brand}
+          query={query}
+          selectedHex={selectedHex}
+          selectedPaint={selectedPaint}
+          onSelect={onSelect}
+        />
       )}
     </div>
   );

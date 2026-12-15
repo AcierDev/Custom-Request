@@ -10,7 +10,10 @@ import {
   findClosestPaintMatches,
 } from "./paintMatch.ts";
 import { hexToLab } from "./paintMixSimulator.ts";
-import { parsePaintCodes, previousPaintLabel, searchPaints } from "./paintSearch.ts";
+import {
+  MAX_PAINT_RESULTS, parsePaintCodes, parsePaintQuery, previousPaintLabel,
+  rankPaintSearch, searchPaints,
+} from "./paintSearch.ts";
 import { createPaintLookup } from "./agentDesign/paintLookup.ts";
 
 const paints = ["sherwin", "valspar", "hgtv_home", "behr", "benjamin_moore", "ppg"]
@@ -83,4 +86,49 @@ test("saved HGSW labels survive identical-hex ties and fallback never replaces a
     assert.equal(result.backupMatch, backup);
     assert.equal(result.hasBetterAlternative, false);
   }
+});
+
+test("only complete hex and RGB inputs turn on color matching", () => {
+  for (const input of ["#7a8f97", "7A8F97", " 122,143,151 ", "RGB(122, 143, 151)"]) {
+    assert.equal(parsePaintQuery(input), "#7A8F97");
+  }
+  assert.equal(parsePaintQuery("#AbC"), "#AABBCC");
+  assert.equal(parsePaintQuery("0, 255, 9"), "#00FF09");
+  for (const input of [
+    "", "M101", "CI93", "HGSW2093", "8004-38E", "ACE", "red", "#1234", "#12345678",
+    "rgb(20,21,22", "255,256,2", "0,-1,0", "12,3.5,0", "1,2,3,4", "rgb(11,12,13) text",
+  ]) {
+    assert.equal(parsePaintQuery(input), undefined, input);
+  }
+  assert.equal(search("M101")[0].name, "Raspberry Truffle");
+  assert.equal(search("HGSW2093")[0].code, "HGSW6348");
+  assert.equal(search("").length, 0);
+});
+
+test("screen colors rank by ΔE with codes from the selected wall and stable retailer ties", () => {
+  const { targetHex, results } = rankPaintSearch(paints, LOWES_MATCHES, "rgb(122,143,151)");
+  assert.equal(targetHex, "#7A8F97");
+  assert.equal(results.length, wall.length);
+  assert.equal(results[0].paintColor.code, "8004-38E");
+  assert.equal(results[0].distance, 0);
+  assert.ok(results.every(({ paintColor, distance }, i) =>
+    isLowesMatchColor(paintColor) && Number.isFinite(distance) &&
+    (i === 0 || distance >= results[i - 1].distance)
+  ));
+  assert.deepEqual(search("7a8f97", LOWES_MATCHES), results.slice(0, MAX_PAINT_RESULTS).map(r => r.paintColor));
+  const same = [dealer, results[0].paintColor, { ...dealer, available: false }];
+  assert.deepEqual(searchPaints(same, ANY_PAINT_BRAND, "#7a8f97"), [same[1], same[0]]);
+  assert.equal(search("#b46848")[0].code, "HGSW6348");
+  assert.equal(search("#b46848", "Sherwin-Williams")[0].code, "SW 6348");
+  assert.ok(paints.every(p => !Object.hasOwn(p, "distance")));
+});
+
+test("browsing exposes all pages while first-page lookup stays capped", () => {
+  const { results } = rankPaintSearch(paints, LOWES_MATCHES, "");
+  assert.equal(results.length, wall.length);
+  assert.equal(new Set(results.map(r => r.paintColor.code)).size, wall.length);
+  assert.equal(search("", LOWES_MATCHES).length, MAX_PAINT_RESULTS);
+  const matching = rankPaintSearch(paints, LOWES_MATCHES, "blue").results;
+  assert.ok(matching.length > MAX_PAINT_RESULTS);
+  assert.ok(matching.every(({ paintColor }) => isLowesMatchColor(paintColor)));
 });

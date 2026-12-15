@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { hexToLab } from "./paintMixSimulator.ts";
+import { deltaE2000, hexToLab } from "./paintMixSimulator.ts";
 import { BRAND_OPTIONS, LOWES_MATCHES, purchaseLabel } from "./paint.ts";
 import * as paintMatchModule from "./paintMatch.ts";
 import {
@@ -52,6 +52,72 @@ const toPaintLabs = (paints) =>
     paintColor,
     lab: hexToLab(paintColor.hex),
   }));
+
+// Independent reference for the full ranking prior to the shortlist optimization.
+function fullRanking(hex, labs, mode, preferredLabel) {
+  const target = hexToLab(hex);
+  const allowed = labs.filter(({ lab }) => {
+    if (mode === "independent") return true;
+    return mode === "lighter"
+      ? lab[0] >= target[0] - 0.25
+      : lab[0] <= target[0] + 0.25;
+  });
+  const preferred = preferredLabel?.trim();
+  const preferredCode = preferred?.split(" — ")[1];
+  const priority = (paint) =>
+    purchaseLabel(paint) === preferred || (preferredCode && paint.code === preferredCode)
+      ? 1
+      : 0;
+  return (allowed.length ? allowed : labs)
+    .map(({ paintColor, lab }) => ({
+      paintColor,
+      distance: deltaE2000(target, lab),
+    }))
+    .sort((a, b) =>
+      a.distance - b.distance || priority(b.paintColor) - priority(a.paintColor)
+    );
+}
+
+test("nearest matches equal a stable full ranking for all modes and result sizes", () => {
+  const catalog = toPaintLabs(
+    getGroundablePaintColors(loadPaints(), ANY_PAINT_BRAND),
+  );
+  const inputs = [
+    ["#b46848", "independent", "  Sherwin-Williams — HGSW6348 — Reynard  "],
+    ["#001527", "lighter"],
+    ["#75988a", "darker"],
+    ["#ffffff", "lighter"],
+    ["#000000", "darker"],
+    ["#ff00ff", "independent"],
+  ];
+  for (const [hex, mode, label] of inputs) {
+    const expected = fullRanking(hex, catalog, mode, label);
+    for (const count of [0, 1, 2, 12, 48, catalog.length]) {
+      const actual = findClosestPaintMatches(hex, catalog, count, mode, label);
+      assert.deepEqual(actual, expected.slice(0, count), [hex, mode, count].join(" "));
+    }
+  }
+});
+
+test("late preferred ties keep catalog order and a missing direction falls back to all paints", () => {
+  const labs = toPaintLabs(Array.from({ length: 105 }, (_, i) => ({
+    brand: "Test", code: "T" + i, hex: "#808080", name: "Gray " + i,
+  })));
+  const label = purchaseLabel(labs.at(-1).paintColor);
+  const inputs = [
+    ["#808080", "independent"],
+    ["#ffffff", "lighter"],
+    ["#000000", "darker"],
+  ];
+  for (const [hex, mode] of inputs) {
+    const expected = fullRanking(hex, labs, mode, label);
+    for (const count of [1, 2, 12, 48, labs.length + 1]) {
+      const actual = findClosestPaintMatches(hex, labs, count, mode, label);
+      assert.deepEqual(actual, expected.slice(0, count));
+    }
+  }
+  assert.deepEqual(findClosestPaintMatches("#808080", [], 1, "darker"), []);
+});
 
 test("paint source names survive grounding and editing", () => {
   const sourceNameOf = paintMatchModule.paintSourceNameOf;

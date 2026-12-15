@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useCustomStore } from "@/store/customStore";
 import { ItemDesigns } from "@/typings/types";
 import { DESIGN_COLORS, DESIGN_IMAGES } from "@/typings/color-maps";
+import { PaintListDialog } from "./PaintListDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -13,6 +14,7 @@ import {
   Copy,
   Eye,
   Download,
+  PaintBucket,
 } from "lucide-react";
 import {
   Card,
@@ -221,6 +223,7 @@ const OfficialPaletteCard = ({
                       <Button
                         variant="ghost"
                         size="icon"
+                        aria-label={"Export " + design}
                         className="h-7 w-7 text-slate-300 hover:text-green-600 dark:hover:text-green-400"
                       >
                         <Download className="h-3.5 w-3.5" />
@@ -346,13 +349,21 @@ const OfficialPaletteCard = ({
             </Dialog>
           </div>
 
+          <PaintListDialog title={design} palette={colors}>
+            <Button variant="ghost" size="sm" aria-label={design + " paint list"}
+              className="h-8 gap-1 px-1.5 text-xs text-teal-200 hover:bg-teal-300/10 hover:text-teal-100">
+              <PaintBucket className="h-3.5 w-3.5" />
+              Paint list
+            </Button>
+          </PaintListDialog>
+
           <Button
             variant="outline"
             size="sm"
-            className="h-7 text-xs font-medium text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-900/30 hover:bg-blue-50 dark:hover:bg-blue-900/20"
+            className="h-8 gap-1 px-2 text-xs font-medium text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-900/30 hover:bg-blue-50 dark:hover:bg-blue-900/20"
             onClick={() => onVisualize(design)}
           >
-            <Eye className="h-3.5 w-3.5 mr-1" />
+            <Eye className="h-3.5 w-3.5" />
             Viewer
           </Button>
         </CardFooter>

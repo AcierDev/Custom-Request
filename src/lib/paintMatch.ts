@@ -50,6 +50,9 @@ export const LOWES_FALLBACK_MIN_DELTA_E = 3;
 export const LOWES_FALLBACK_MATCH_COUNT = 1;
 
 const LIGHTNESS_DIRECTION_TOLERANCE = 0.25;
+// CIEDE2000's lightness divisor S_L is <= 1 + 0.015 * |mean L* - 50|
+// for k_L = 1. A conservative upper bound for sRGB colors is 2.
+const MAX_LIGHTNESS_DIVISOR = 2;
 const MATCH_LIST_START_INDEX = 0;
 const EQUAL_DISTANCE = 0;
 const SORT_BEFORE = -1;
@@ -208,36 +211,62 @@ export function findClosestPaintMatches(
   preferredPurchaseLabel?: string,
 ): PaintMatch[] {
   const targetLab = hexToLab(hex);
-  const directionalPaints = paintLabs.filter(({ lab }) => {
-    if (lightnessMode === "independent") return true;
-    const targetLightness = targetLab[LAB_LIGHTNESS_INDEX];
-    const paintLightness = lab[LAB_LIGHTNESS_INDEX];
-    return lightnessMode === "lighter"
-      ? paintLightness >= targetLightness - LIGHTNESS_DIRECTION_TOLERANCE
-      : paintLightness <= targetLightness + LIGHTNESS_DIRECTION_TOLERANCE;
-  });
-  const candidates =
-    directionalPaints.length > MATCH_LIST_START_INDEX
-      ? directionalPaints
-      : paintLabs;
+  if (!paintLabs.length || matchCount === 0) return [];
+  const targetLightness = targetLab[LAB_LIGHTNESS_INDEX];
+  const minLightness = lightnessMode === "lighter"
+    ? targetLightness - LIGHTNESS_DIRECTION_TOLERANCE
+    : -Infinity;
+  const maxLightness = lightnessMode === "darker"
+    ? targetLightness + LIGHTNESS_DIRECTION_TOLERANCE
+    : Infinity;
   const preferredLabel = preferredPurchaseLabel?.trim();
+  const compare = (first: PaintMatch, second: PaintMatch) => {
+    const difference = first.distance - second.distance;
+    if (difference !== EQUAL_DISTANCE || !preferredLabel) return difference;
+    const firstIsPreferred = matchesPreferredLabel(first.paintColor, preferredLabel);
+    const secondIsPreferred = matchesPreferredLabel(second.paintColor, preferredLabel);
+    if (firstIsPreferred === secondIsPreferred) return EQUAL_DISTANCE;
+    return firstIsPreferred ? SORT_BEFORE : SORT_AFTER;
+  };
 
-  return candidates
-    .map(({ paintColor, lab }) => ({
-      paintColor,
-      distance: deltaE2000(targetLab, lab),
-    }))
-    .sort((first, second) => {
-      const distanceDifference = first.distance - second.distance;
-      if (distanceDifference !== EQUAL_DISTANCE) return distanceDifference;
-      if (!preferredLabel) return EQUAL_DISTANCE;
+  // Keep the best K after every K new contenders. Stable sort preserves the
+  // original order across batches. Full-catalog searches sort only once.
+  const limit = matchCount >= 1 ? Math.trunc(matchCount) : paintLabs.length;
+  const matches: PaintMatch[] = [];
+  let cutoff = Infinity;
+  for (const { paintColor, lab } of paintLabs) {
+    const lightness = lab[LAB_LIGHTNESS_INDEX];
+    if (lightness < minLightness || lightness > maxLightness) continue;
 
-      const firstIsPreferred = matchesPreferredLabel(first.paintColor, preferredLabel);
-      const secondIsPreferred = matchesPreferredLabel(second.paintColor, preferredLabel);
-      if (firstIsPreferred === secondIsPreferred) return EQUAL_DISTANCE;
-      return firstIsPreferred ? SORT_BEFORE : SORT_AFTER;
-    })
-    .slice(MATCH_LIST_START_INDEX, matchCount);
+    // The chroma and hue terms together contribute a nonnegative amount
+    // to squared ΔE. Lightness alone can rule out a candidate, never a tie.
+    if (
+      Math.abs(lightness - targetLightness) > MAX_LIGHTNESS_DIVISOR * cutoff &&
+      lightness >= 0 && lightness <= 100
+    ) continue;
+    const distance = deltaE2000(targetLab, lab);
+    if (distance > cutoff) continue;
+    matches.push({ paintColor, distance });
+    if (matches.length === 2 * limit) {
+      matches.sort(compare);
+      matches.length = limit;
+      cutoff = matches[limit - 1].distance;
+    }
+  }
+
+  if (!matches.length && lightnessMode !== INDEPENDENT_LIGHTNESS_MODE) {
+    return findClosestPaintMatches(
+      hex,
+      paintLabs,
+      matchCount,
+      INDEPENDENT_LIGHTNESS_MODE,
+      preferredLabel,
+    );
+  }
+  matches.sort(compare);
+  return matchCount >= matches.length
+    ? matches
+    : matches.slice(MATCH_LIST_START_INDEX, matchCount);
 }
 
 export function findClosestLowesFallbackMatches(

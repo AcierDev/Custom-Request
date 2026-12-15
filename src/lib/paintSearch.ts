@@ -3,6 +3,8 @@ import {
   brandDisplayName, isLowesMatchColor, isVerifiedPaint,
   type PaintColor,
 } from "./paint.ts";
+import { findClosestPaintMatches, type PaintLab } from "./paintMatch.ts";
+import { hexToLab } from "./paintMixSimulator.ts";
 
 export const MAX_PAINT_RESULTS = 48;
 
@@ -24,13 +26,59 @@ export function previousPaintLabel(color: PaintColor, query: string): string | u
   return [color.previousCode, color.previousName].filter(Boolean).join(" · ");
 }
 
-// Filter before limiting the results. Current counter codes rank before
-// former names, partial matches and same-name dealer colors.
+/** A short hex needs # to avoid consuming names and codes like ACE. */
+export function parsePaintQuery(query: string): string | undefined {
+  const value = query.trim();
+  if (/^#[\da-f]{3}$/i.test(value)) {
+    return value.toUpperCase().replace(/[\dA-F]/g, "$&$&");
+  }
+  if (/^#?[\da-f]{6}$/i.test(value)) {
+    return "#" + value.replace(/^#/, "").toUpperCase();
+  }
+  const channels = value.match(/^rgb\s*\((.*)\)$/i)?.[1] ?? value;
+  if (!/^\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*$/.test(channels)) return;
+  const rgb = channels.split(",").map(Number);
+  if (rgb.some(channel => channel > 255)) return;
+  return "#" + rgb.map(channel => channel.toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+
+export interface PaintSearchResult {
+  paintColor: PaintColor;
+  distance?: number;
+}
+
+// A stable tie resolves to a Lowe’s code, then another coded paint, then
+// a name-only chip. The UI can page through all matches without re-sorting.
+export function rankPaintSearch(colors: PaintColor[], brand: string, query: string) {
+  const targetHex = parsePaintQuery(query);
+  if (!targetHex) return { targetHex, results: searchByNameOrCode(colors, brand, query) };
+
+  const direct: PaintLab[] = [];
+  const verified: PaintLab[] = [];
+  const remaining: PaintLab[] = [];
+  for (const paintColor of colors) {
+    if (!inPaintPool(paintColor, brand)) continue;
+    const group = isLowesMatchColor(paintColor)
+      ? direct
+      : isVerifiedPaint(paintColor) ? verified : remaining;
+    group.push({ paintColor, lab: hexToLab(paintColor.hex) });
+  }
+  const labs = direct.concat(verified, remaining);
+  return { targetHex, results: findClosestPaintMatches(targetHex, labs, labs.length) };
+}
+
+/** Compact first-page lookup for consumers that need only the swatches. */
 export function searchPaints(colors: PaintColor[], brand: string, query: string): PaintColor[] {
+  return rankPaintSearch(colors, brand, query).results
+    .slice(0, MAX_PAINT_RESULTS)
+    .map(({ paintColor }) => paintColor);
+}
+
+function searchByNameOrCode(colors: PaintColor[], brand: string, query: string): PaintSearchResult[] {
   const q = query.trim().toLowerCase();
   const code = normalizePaintCode(q);
   if (!q && brand === ANY_PAINT_BRAND) return [];
-  const hits: { color: PaintColor; rank: number }[] = [];
+  const hits: { paintColor: PaintColor; rank: number }[] = [];
   for (const color of colors) {
     const allowReference = color.available === false && !!q &&
       (brand === ANY_PAINT_BRAND || brand === color.brand);
@@ -54,10 +102,9 @@ export function searchPaints(colors: PaintColor[], brand: string, query: string)
     else if (!name.includes(q) && !current.includes(code) &&
              !color.previousCode?.includes(code) && !prior?.includes(q) &&
              !color.collections?.some((s) => s.toLowerCase().includes(q))) continue;
-    hits.push({ color, rank: rank * 3 + (lowes ? 0 : color.available === false ? 2 : 1) });
+    hits.push({ paintColor: color, rank: rank * 3 + (lowes ? 0 : color.available === false ? 2 : 1) });
   }
-  return hits.sort((a, b) => a.rank - b.rank)
-    .slice(0, MAX_PAINT_RESULTS).map(({ color }) => color);
+  return hits.sort((a, b) => a.rank - b.rank);
 }
 
 // Match full identifiers only. An HGSW number must never resolve to SW,

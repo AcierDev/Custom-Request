@@ -1,11 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search, Check, Loader2, ChevronDown } from "lucide-react";
+import { Search, Check, Loader2, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePaintCatalog } from "@/hooks/usePaintCatalog";
-import { PAINT_SEARCH_BRANDS, brandDisplayName, type PaintColor } from "@/lib/paint";
-import { paintSearchLabel, previousPaintLabel, searchPaints } from "@/lib/paintSearch";
+import { ANY_PAINT_BRAND, PAINT_SEARCH_BRANDS, brandDisplayName, type PaintColor } from "@/lib/paint";
+import {
+  MAX_PAINT_RESULTS,
+  paintSearchLabel,
+  previousPaintLabel,
+  rankPaintSearch,
+} from "@/lib/paintSearch";
+import { formatPaintMatchDeltaE, LOWES_FALLBACK_MIN_DELTA_E } from "@/lib/paintMatch";
 
 const NAMED_PAINT_SEARCH_ID = "named-paint-search";
 
@@ -22,7 +28,7 @@ export function PaintColorPicker({
   const { colors, loaded, error, retry } = usePaintCatalog(open);
   const [chosen, setChosen] = useState<PaintColor>();
   const [query, setQuery] = useState("");
-  const [brand, setBrand] = useState<string>("Any");
+  const [brand, setBrand] = useState<string>(ANY_PAINT_BRAND);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Focus the search as soon as the panel opens, so it's type-to-find.
@@ -30,7 +36,6 @@ export function PaintColorPicker({
     if (open) inputRef.current?.focus();
   }, [open]);
 
-  const results = useMemo(() => searchPaints(colors, brand, query), [colors, query, brand]);
   // Different catalog codes can share an RGB value. Retain the exact chip
   // the user chose and avoid assigning a random name to a custom wall.
   const activePaint = chosen?.hex.toLowerCase() === value.toLowerCase() ? chosen : undefined;
@@ -83,7 +88,8 @@ export function PaintColorPicker({
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder='Name or code, e.g. "Sea Salt"'
+                aria-label="Search paint colors"
+                placeholder="Name or code"
                 className="h-10 w-full rounded-xl border border-white/[0.09] bg-black/30 pl-8 pr-2 text-[12px] text-slate-200 placeholder:text-slate-600 outline-none transition-colors focus:border-amber-100/50 focus:ring-2 focus:ring-amber-100/10"
               />
             </div>
@@ -111,56 +117,152 @@ export function PaintColorPicker({
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
               Loading paint colors…
             </div>
-          ) : !query.trim() && brand === "Any" ? (
+          ) : !query.trim() && brand === ANY_PAINT_BRAND ? (
             <p className="px-1 py-2 text-[11px] text-slate-400">
-              Search by name or code, including former HGTV codes.
-            </p>
-          ) : results.length === 0 ? (
-            <p className="px-1 py-2 text-[11px] text-slate-400">
-              No paints match that.
+              Try a name, current or former code, HEX (#7A8F97) or RGB (122, 143, 151).
             </p>
           ) : (
-            <ul className="max-h-52 space-y-0.5 overflow-y-auto pr-0.5 no-scrollbar">
-              {results.map((c) => {
-                const selected = activePaint === c;
-                const previous = previousPaintLabel(c, query);
-                return (
-                  <li key={`${c.brand}-${c.code ?? c.name}-${c.hex}`}>
-                    <button
-                      type="button"
-                      onClick={() => { setChosen(c); onChange(c.hex); }}
-                      title={`${brandDisplayName(c.brand)}${c.code ? ` · ${c.code}` : ""} · ${c.hex.toUpperCase()}`}
-                      className={cn(
-                        "flex min-h-11 w-full items-center gap-2 rounded-xl border px-2 py-1.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-amber-100/50",
-                        selected
-                          ? "border-white/60 bg-white/[0.1]"
-                          : "border-transparent hover:border-white/20 hover:bg-white/5"
-                      )}
-                    >
-                      <span
-                        className="h-5 w-5 shrink-0 rounded-md ring-1 ring-black/30"
-                        style={{ backgroundColor: c.hex }}
-                      />
-                      <span className="min-w-0 flex-1 leading-tight">
-                        <span className="block truncate text-[12px] text-slate-100">
-                          {c.name}
-                        </span>
-                        <span className="block truncate text-[10px] text-slate-400">
-                          {paintSearchLabel(c)}
-                        </span>
-                        {previous && <span className="block text-[10px] text-amber-100">Formerly {previous}</span>}
-                      </span>
-                      {selected && (
-                        <Check className="h-3.5 w-3.5 shrink-0 text-amber-100" />
-                      )}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <PaintSearchResults
+              key={brand + "|" + query}
+              colors={colors}
+              brand={brand}
+              query={query}
+              selectedPaint={activePaint}
+              onSelect={(paint) => { setChosen(paint); onChange(paint.hex); }}
+              compact
+            />
           )}
         </div>
       )}
     </div>
+  );
+}
+
+type PaintSearchResultsProps = {
+  colors: PaintColor[];
+  brand: string;
+  query: string;
+  selectedPaint?: PaintColor;
+  selectedHex?: string;
+  onSelect: (paint: PaintColor) => void;
+  compact?: boolean;
+};
+
+// Palette, viewer and shared viewer use the same ordering, comparisons and
+// pagination. Callers key by query and brand to reset both page and scroll.
+export function PaintSearchResults({
+  colors,
+  brand,
+  query,
+  selectedPaint,
+  selectedHex,
+  onSelect,
+  compact = false,
+}: PaintSearchResultsProps) {
+  const [page, setPage] = useState(0);
+  const { results, targetHex } = useMemo(
+    () => rankPaintSearch(colors, brand, query),
+    [colors, brand, query],
+  );
+  const start = page * MAX_PAINT_RESULTS;
+  const end = Math.min(start + MAX_PAINT_RESULTS, results.length);
+  if (!results.length) {
+    return (
+      <p role="status" className="px-1 py-3 text-xs text-slate-400">
+        {/^(?:#|rgb|\d+\s*,)/i.test(query.trim()) && !targetHex
+          ? "Use #7A8F97 or RGB values from 0 to 255, like 122, 143, 151."
+          : "No paints match. Try another code or brand."}
+      </p>
+    );
+  }
+
+  const pageButton =
+    "inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-white/10 text-slate-200 hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-sky-300 disabled:opacity-35";
+  return (
+    <>
+      {targetHex && (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-300">
+          <span className="h-5 w-5 rounded-md ring-1 ring-white/25" style={{ backgroundColor: targetHex }} />
+          <span className="font-mono text-white">{targetHex}</span>
+          <span>Input left · Paint right</span>
+          <span>Lower ΔE is closer.</span>
+        </div>
+      )}
+      <ul
+        key={page}
+        className={cn(
+          "space-y-0.5 overflow-y-auto overscroll-contain pr-1",
+          compact ? "max-h-[min(13rem,34dvh)]" : "max-h-[min(16rem,34dvh)]",
+        )}
+      >
+        {results.slice(start, end).map(({ paintColor: paint, distance }) => {
+          const selected = selectedPaint
+            ? paint === selectedPaint
+            : selectedHex?.toLowerCase() === paint.hex.toLowerCase();
+          const former = previousPaintLabel(paint, query);
+          const year = paint.collections?.find((s) => s.endsWith(" Color of the Year"));
+          return (
+            <li key={[paint.brand, paint.code ?? paint.name, paint.hex].join("-")}>
+              <button
+                type="button"
+                aria-pressed={selected}
+                onClick={() => onSelect(paint)}
+                className={cn(
+                  "flex min-h-11 w-full items-center gap-2 rounded-xl border px-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-sky-300/60",
+                  compact ? "py-1.5 text-xs" : "py-2 text-sm",
+                  selected
+                    ? "border-sky-300/60 bg-sky-500/15"
+                    : "border-transparent hover:border-white/15 hover:bg-white/5",
+                )}
+              >
+                <span
+                  className={cn("shrink-0 overflow-hidden rounded-md ring-1 ring-white/10", compact ? "h-6 w-6" : "h-8 w-8")}
+                  style={{ backgroundColor: paint.hex }}
+                >
+                  {targetHex && <span className="block h-full w-1/2" style={{ backgroundColor: targetHex }} />}
+                </span>
+                <span className="min-w-0 flex-1 leading-tight">
+                  <span className="block break-words text-slate-100">{paint.name}</span>
+                  <span className={cn("block text-slate-400", compact ? "text-[10px]" : "text-xs")}>
+                    {paintSearchLabel(paint)}
+                  </span>
+                  {(former || year) && (
+                    <span className="block text-[11px] text-sky-200/80">
+                      {former ? "Formerly " + former : year}
+                    </span>
+                  )}
+                </span>
+                <span className="shrink-0 text-right text-[11px] tabular-nums">
+                  {distance !== undefined && (
+                    <span className={cn("block", distance >= LOWES_FALLBACK_MIN_DELTA_E ? "text-amber-200" : "text-emerald-200")}>
+                      ΔE {formatPaintMatchDeltaE(distance)}
+                    </span>
+                  )}
+                  {!compact && (
+                    <span className="hidden font-mono text-slate-400 sm:inline">{paint.hex.toUpperCase()}</span>
+                  )}
+                </span>
+                {selected && <Check className="h-4 w-4 shrink-0 text-sky-200" />}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {results.length > MAX_PAINT_RESULTS && (
+        <div className="flex items-center justify-between gap-2">
+          <button type="button" className={pageButton} aria-label="Previous paint results"
+            disabled={page === 0} onClick={() => setPage(page - 1)}>
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <span role="status" className="text-xs tabular-nums text-slate-300">
+            {start + 1}–{end} of {results.length.toLocaleString("en-US")}
+          </span>
+          <button type="button" className={pageButton} aria-label="Next paint results"
+            disabled={end >= results.length} onClick={() => setPage(page + 1)}>
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+    </>
   );
 }

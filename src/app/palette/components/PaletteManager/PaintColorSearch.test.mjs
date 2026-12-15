@@ -111,3 +111,40 @@ test("paint search finds a named color and marks the selected result", () => {
   assert.match(markup, /aria-pressed="true"/);
   assert.doesNotMatch(markup, />Sea Salt</);
 });
+
+const renderSearch = (query, colors) => renderToStaticMarkup(
+  React.createElement(searchModule.PaintColorSearch, {
+    colors,
+    loading: false,
+    query,
+    brand: "Any",
+    onQueryChange: DO_NOTHING,
+    onBrandChange: DO_NOTHING,
+    onSelect: DO_NOTHING,
+  }),
+);
+
+test("RGB chip, matching distance and nearest paint are shown together", () => {
+  const markup = renderSearch("33, 57, 75", [SEA_SALT, INDIGO_STREAMER]);
+  assert.match(markup, /Lower ΔE is closer/);
+  assert.match(markup, /ΔE 0[.]0/);
+  assert.match(markup, /background-color:#21394B/);
+  assert.ok(markup.indexOf(">Indigo Streamer<") < markup.indexOf(">Sea Salt<"));
+  assert.doesNotMatch(markup, /Next paint results/);
+});
+
+test("the palette and room control only mount the current page of search hits", async () => {
+  const { PaintSearchResults } = await import("@/components/preview/PaintColorPicker");
+  const colors = Array.from({ length: 105 }, (_, i) => ({
+    ...INDIGO_STREAMER, code: "Test-" + i, name: "Sample " + i,
+  }));
+  const roomMarkup = renderToStaticMarkup(React.createElement(PaintSearchResults, {
+    colors, compact: true, brand: "Any", query: "Sample", onSelect: DO_NOTHING,
+  }));
+  for (const markup of [renderSearch("Sample", colors), roomMarkup]) {
+    assert.equal((markup.match(/<li>/g) ?? []).length, 48);
+    assert.match(markup, /1–48 of 105/);
+    assert.match(markup, /aria-label="Next paint results"/);
+    assert.doesNotMatch(markup, />Sample 48</);
+  }
+});

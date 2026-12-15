@@ -4,6 +4,8 @@ import { useState, useEffect, useRef, type ChangeEvent } from "react";
 import { motion } from "framer-motion";
 import { nanoid } from "nanoid";
 import { useCustomStore, type CustomColor } from "@/store/customStore";
+import { PaintListDialog } from "./components/PaintListDialog";
+import { preparePaintMatches, type PaintLightnessMode } from "@/lib/paintList";
 import { usePaintCatalog } from "@/hooks/usePaintCatalog";
 import { appPath } from "@/lib/appPaths";
 import { PaletteManager } from "./components/PaletteManager";
@@ -74,7 +76,6 @@ import {
   VERIFIED_BRANDS,
   VERIFIED_PAINT_COLORS,
   LOWES_MATCHES,
-  LOWES_WITH_FALLBACK,
   configuredPaintMixAnchors,
   purchaseLabel,
 } from "@/lib/paint";
@@ -83,16 +84,11 @@ import {
   LAB_LIGHTNESS_INDEX,
   findClosestPaintMatches,
   findGroundedPaintMatches,
-  getGroundablePaintColors,
-  getLowesFallbackPaintColors,
   paintPoolLabel,
   paintMatchPercent,
-  formatPaintMatchDeltaE,
   paintSourceHexOf,
   paintSourceNameOf,
-  type PaintLab,
   type PaintMatch,
-  type ResolvedPaintLightnessMode,
 } from "@/lib/paintMatch";
 import { deltaE2000, hexToLab } from "@/lib/paintMixSimulator";
 import { findBestPaintMix, type PaintMixRecipe } from "@/lib/paintMixOptimizer";
@@ -147,7 +143,6 @@ const SINGLE_COMPONENT_COUNT = 1;
 // Independent keeps today's nearest-match behavior. The other modes keep
 // every swatch on the same side of its source lightness so a gradient cannot
 // split into one unexpectedly lighter paint and one unexpectedly darker one.
-type PaintLightnessMode = "independent" | "auto" | "lighter" | "darker";
 const DEFAULT_PAINT_LIGHTNESS_MODE: PaintLightnessMode = "independent";
 // Digitally-mixed palette colors (a `mix` blend of two swatches) aren't a
 // can the user buys, so by default their nearest-can approximation is NOT
@@ -302,73 +297,9 @@ export default function PalettePage() {
   // brand change doesn't fire a redundant re-ground.
   const suppressReGroundRef = useRef(false);
 
-  // 4×6 label print options — what to tell the paint counter. Printed in
-  // the header so every color on the sheet is ordered at one sheen/size.
-  const PAINT_SHEENS = [
-    "Flat",
-    "Matte",
-    "Eggshell",
-    "Satin",
-    "Semi-Gloss",
-    "High-Gloss",
-  ] as const;
-  const PAINT_SIZES = [
-    "Sample (8 oz)",
-    "Quart",
-    "Gallon",
-    "5 Gallon",
-  ] as const;
-  const DEFAULT_PRINT_SHEEN: (typeof PAINT_SHEENS)[number] = "Semi-Gloss";
-  const PROGRAMMATIC_FOCUS_TAB_INDEX = -1;
-  const [isPrintDialogOpen, setIsPrintDialogOpen] = useState(false);
-  const [printSheen, setPrintSheen] =
-    useState<(typeof PAINT_SHEENS)[number]>(DEFAULT_PRINT_SHEEN);
-  const [printSize, setPrintSize] =
-    useState<(typeof PAINT_SIZES)[number]>("Sample (8 oz)");
-  const printDialogTitleRef = useRef<HTMLHeadingElement>(null);
   const isPalettePaintConverted =
     customPalette.length > 0 &&
     customPalette.every((color) => typeof color.paintMatch === "number");
-
-  const resolvePaintLightnessMode = (
-    requestedMode: PaintLightnessMode,
-    palette: CustomColor[],
-    paintLabs: PaintLab[]
-  ): ResolvedPaintLightnessMode => {
-    if (requestedMode !== "auto") return requestedMode;
-
-    const totalDistance = (mode: "lighter" | "darker") =>
-      palette.reduce((sum, color) => {
-        const match = findClosestPaintMatches(
-          paintSourceHexOf(color),
-          paintLabs,
-          PAINT_MATCH_COUNT_WITH_BACKUP,
-          mode,
-          paintSourceNameOf(color)
-        )[PRIMARY_PAINT_MATCH_INDEX];
-        return sum + (match?.distance ?? Number.POSITIVE_INFINITY);
-      }, 0);
-
-    return totalDistance("lighter") <= totalDistance("darker")
-      ? "lighter"
-      : "darker";
-  };
-
-  // Conversion and printing must use the same source swatches, lightness
-  // policy and current counter codes, even for previously saved palettes.
-  const preparePaintMatches = (
-    pool: PaintColor[], brand: BrandOption, mode: PaintLightnessMode, palette: CustomColor[],
-  ) => {
-    const toLab = (paintColor: PaintColor) => ({ paintColor, lab: hexToLab(paintColor.hex) });
-    const paintLabs = pool.map(toLab);
-    return {
-      paintLabs,
-      fallbackPaintLabs: brand === LOWES_WITH_FALLBACK
-        ? getLowesFallbackPaintColors(allPaintColors).map(toLab)
-        : [],
-      resolvedLightnessMode: resolvePaintLightnessMode(mode, palette, paintLabs),
-    };
-  };
 
   // Ground every palette color to the chosen brand pool. Idempotent:
   // always works from each color's source hex, so it can be re-run when
@@ -399,12 +330,9 @@ export default function PalettePage() {
       return;
     }
 
-    // Only match colors the chosen store actually sells, and never
-    // ground onto a discontinued color (available === false). Records
-    // without an `available` flag (brands whose importer isn't built
-    // yet) are kept so those brands still work.
-    const pool = getGroundablePaintColors(allPaintColors, brand);
-    if (pool.length === 0) {
+    const { paintLabs, fallbackPaintLabs, resolvedLightnessMode } =
+      preparePaintMatches(allPaintColors, brand, lightnessMode, palette);
+    if (!paintLabs.length) {
       toast.error(
         `No purchasable ${paintPoolLabel(brand)} colors yet. Try "All colors".`,
       );
@@ -421,9 +349,6 @@ export default function PalettePage() {
     groundingInFlightRef.current = true;
     setIsGrounding(true);
     try {
-      const { paintLabs, fallbackPaintLabs, resolvedLightnessMode } =
-        preparePaintMatches(pool, brand, lightnessMode, palette);
-
       // Keep pool extremes as a fallback only. Normal recipes use the
       // physical anchors configured for this studio: SW 6258 Tricorn Black
       // and plain untinted white.
@@ -650,134 +575,6 @@ export default function PalettePage() {
 
     setCustomPalette(restoredColors);
     toast.success("Converted palette back to hex");
-  };
-
-  //╔═══╗ ════════════════════════════════════════════════════════════════ ╔═══╗
-  //║ 🖨️ 4×6 PAINT LABEL PRINTOUT                                          ║
-  //╚═══╝ ════════════════════════════════════════════════════════════════ ╚═══╝
-
-  // Standard 4"×6" label/photo stock — what you take to the paint counter.
-  const LABEL_W_IN = 4;
-  const LABEL_H_IN = 6;
-
-  // Opens a print-ready window sized to a single 4×6 label listing every
-  // palette color: swatch + purchase label (brand/code/name), so the
-  // counter can tint straight from the printout.
-  const printPaintLabels = () => {
-    if (customPalette.length === 0) {
-      toast.error("Palette is empty");
-      return;
-    }
-
-    const esc = (s: string) =>
-      s.replace(/[&<>"]/g, (c) =>
-        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string)
-      );
-
-    const compactPaintLabel = (label: string) =>
-      label
-        .split(" — ")
-        .map((part) => part.trim())
-        .filter(Boolean)
-        .join(" · ");
-    const pool = getGroundablePaintColors(allPaintColors, groundBrand);
-    if (!pool.length) {
-      toast.error("Load the paint catalog before printing.");
-      return;
-    }
-    const { paintLabs, fallbackPaintLabs, resolvedLightnessMode } =
-      preparePaintMatches(pool, groundBrand, paintLightnessMode, customPalette);
-    const rows = customPalette
-      .map((c, i) => {
-        const { primaryMatch, backupMatch, hasBetterAlternative } = findGroundedPaintMatches(
-          c, paintLabs, fallbackPaintLabs, groundBrand,
-          PAINT_MATCH_COUNT_WITH_BACKUP, resolvedLightnessMode,
-        );
-        if (!primaryMatch) throw new Error("Missing primary paint match");
-        const primaryLabel = compactPaintLabel(purchaseLabel(primaryMatch.paintColor));
-        const backupDetails = backupMatch
-          ? compactPaintLabel(purchaseLabel(backupMatch.paintColor)) +
-            " (ΔE " + formatPaintMatchDeltaE(backupMatch.distance) + ")"
-          : "";
-        return `<li class="row">
-          <span class="num">${i + 1}.</span>
-          <span class="meta">
-            <span class="name">${esc(primaryLabel)} <small>ΔE ${formatPaintMatchDeltaE(primaryMatch.distance)}</small></span>
-            ${
-              backupDetails
-                ? `<span class="backup"><span class="${
-                    hasBetterAlternative ? "alternative-tag" : "backup-tag"
-                  }">${
-                    hasBetterAlternative ? "Outside Lowe’s:" : "Backup:"
-                  }</span> ${esc(
-                    backupDetails
-                  )}</span>`
-                : ""
-            }
-          </span>
-        </li>`;
-      })
-      .join("");
-
-    const html = `<!doctype html><html><head><meta charset="utf-8">
-      <title>Paint shopping list</title>
-      <style>
-        @page { size: ${LABEL_W_IN}in ${LABEL_H_IN}in; margin: 0; }
-        * { box-sizing: border-box; }
-        html, body { margin: 0; padding: 0; }
-        body { width: ${LABEL_W_IN}in; height: ${LABEL_H_IN}in;
-          font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
-          color: #000; padding: 0.22in; }
-        h1 { font-size: 13pt; margin: 0 0 2pt; }
-        .sub { font-size: 8pt; color: #000; margin: 0 0 8pt; }
-        ul { list-style: none; margin: 0; padding: 0; }
-        .row { display: flex; align-items: baseline; gap: 6pt;
-          padding: 4pt 0; border-bottom: 0.75pt solid #000; }
-        .num { font-size: 9pt; font-weight: 700; flex: none;
-          min-width: 16pt; font-variant-numeric: tabular-nums; }
-        .meta { display: flex; flex-direction: column; min-width: 0; }
-        .name small { font-weight: 400; font-size: 7pt; white-space: nowrap; }
-        .name { font-size: 10pt; font-weight: 700; line-height: 1.25;
-          word-break: break-word; }
-        .backup { font-size: 7pt; color: #000; line-height: 1.2; }
-        .backup-tag { font-weight: 600; }
-        .row { break-inside: avoid; }
-        .alternative-tag { font-weight: 700; }
-        .order { font-size: 9.5pt; font-weight: 700; margin: 0 0 8pt;
-          padding: 4pt 6pt; border: 1pt solid #000; border-radius: 3pt; }
-      </style></head>
-      <body>
-        <h1>Paint shopping list</h1>
-        <p class="sub">${customPalette.length} colors &middot; ${esc(
-          new Date().toLocaleDateString()
-        )}</p>
-        <p class="order">Sheen: ${esc(printSheen)} &nbsp;|&nbsp; Size: ${esc(
-          printSize
-        )}</p>
-        <ul>${rows}</ul>
-      </body></html>`;
-
-    // Print from a hidden in-page iframe instead of opening a window —
-    // no pop-up/tab, the print dialog fires over the current page.
-    const frame = document.createElement("iframe");
-    frame.setAttribute("aria-hidden", "true");
-    frame.style.position = "fixed";
-    frame.style.right = "0";
-    frame.style.bottom = "0";
-    frame.style.width = "0";
-    frame.style.height = "0";
-    frame.style.border = "0";
-    frame.onload = () => {
-      const win = frame.contentWindow;
-      if (!win) return;
-      win.focus();
-      win.print();
-      // Leave the frame long enough for the print dialog to read it.
-      setTimeout(() => frame.remove(), 1000);
-    };
-    document.body.appendChild(frame);
-    frame.srcdoc = html;
-    setIsPrintDialogOpen(false);
   };
 
   // For import functionality
@@ -1828,100 +1625,17 @@ export default function PalettePage() {
                         Refresh matches
                       </Button>
                     )}
-                    <Dialog
-                      open={isPrintDialogOpen}
-                      onOpenChange={setIsPrintDialogOpen}
+                    <PaintListDialog
+                      title={paletteName.trim() || "Custom palette"}
+                      palette={customPalette}
+                      brand={groundBrand}
+                      mode={paintLightnessMode}
                     >
-                      <DialogTrigger asChild>
-                        <Button
-                          className={BTN_SECONDARY}
-                          disabled={!paintColorsLoaded || isGrounding}
-                          title="Print a 4×6 label of every color to take to the store"
-                        >
-                          <Printer className="w-4 h-4" />
-                          Print 4×6 label
-                        </Button>
-                      </DialogTrigger>
-                      <DialogContent
-                        className="sm:max-w-md"
-                        onOpenAutoFocus={(event) => {
-                          event.preventDefault();
-                          printDialogTitleRef.current?.focus();
-                        }}
-                      >
-                        <DialogHeader>
-                          <DialogTitle
-                            ref={printDialogTitleRef}
-                            tabIndex={PROGRAMMATIC_FOCUS_TAB_INDEX}
-                          >
-                            Print paint label
-                          </DialogTitle>
-                          <DialogDescription>
-                            Print current matches for {customPalette.length} colors using
-                            {" "}{paintPoolLabel(groundBrand)}. Confirm sheen and size at the counter.
-                          </DialogDescription>
-                        </DialogHeader>
-                        <div className="grid gap-4 py-2">
-                          <div className="space-y-2">
-                            <Label htmlFor="print-sheen">Sheen</Label>
-                            <select
-                              id="print-sheen"
-                              value={printSheen}
-                              onChange={(e) =>
-                                setPrintSheen(
-                                  e.target
-                                    .value as (typeof PAINT_SHEENS)[number]
-                                )
-                              }
-                              className="h-9 w-full rounded-md border border-slate-700 bg-slate-900 px-2 text-sm text-slate-200"
-                            >
-                              {PAINT_SHEENS.map((s) => (
-                                <option key={s} value={s}>
-                                  {s}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                          <div className="space-y-2">
-                            <Label htmlFor="print-size">Can size</Label>
-                            <select
-                              id="print-size"
-                              value={printSize}
-                              onChange={(e) =>
-                                setPrintSize(
-                                  e.target
-                                    .value as (typeof PAINT_SIZES)[number]
-                                )
-                              }
-                              className="h-9 w-full rounded-md border border-slate-700 bg-slate-900 px-2 text-sm text-slate-200"
-                            >
-                              {PAINT_SIZES.map((s) => (
-                                <option key={s} value={s}>
-                                  {s}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        </div>
-                        <DialogFooter>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => setIsPrintDialogOpen(false)}
-                          >
-                            Cancel
-                          </Button>
-                          <Button
-                            type="button"
-                            className={BTN_PRIMARY}
-                            onClick={printPaintLabels}
-                          >
-                            <Printer className="w-4 h-4" />
-                            Print
-                          </Button>
-                        </DialogFooter>
-                      </DialogContent>
-                    </Dialog>
+                      <Button className={BTN_SECONDARY} disabled={!paintColorsLoaded || isGrounding}>
+                        <Printer className="h-4 w-4" />
+                        Paint list &amp; print
+                      </Button>
+                    </PaintListDialog>
                   </div>
                 </div>
               </motion.section>
