@@ -380,6 +380,7 @@ class ModelErrorBoundary extends Component<PreviewErrorProps, { failed: boolean;
 
 export default function ModelPreview({
   url,
+  onARModelReady,
   arrangement,
   view,
   hasPhoto,
@@ -389,6 +390,7 @@ export default function ModelPreview({
   onOrbit,
 }: {
   url: string;
+  onARModelReady?: (url: string) => void;
   arrangement: string;
   view: ViewRequest;
   hasPhoto: boolean;
@@ -400,6 +402,9 @@ export default function ModelPreview({
   const assetUrl = appPath(url);
   const { model, failed, onDisplay } = useResolvedModel(assetUrl, arrangement, filmImage);
   const loading = !failed && model?.url !== assetUrl;
+  useEffect(() => {
+    if (model?.url === assetUrl) onARModelReady?.(assetUrl);
+  }, [model, assetUrl, onARModelReady]);
   const controls = useRef<OrbitControlsImpl>(null);
   const [initialCamera] = useState(() => ({ position: [2.3, 1.7, -7] as [number, number, number] }));
   const orbitStart = useRef<{ azimuth: number; polar: number } | null>(null);

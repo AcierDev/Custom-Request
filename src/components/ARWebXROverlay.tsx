@@ -17,11 +17,10 @@
 // still fall through to AR placement.
 
 import { useState } from "react";
-import { X, RotateCcw, Columns3, Palette, Hand } from "lucide-react";
+import { X, RotateCcw, Columns3, Palette, Crosshair } from "lucide-react";
 import { ItemSizes, ItemDesigns } from "@/typings/types";
-import { sizeToDimensions } from "@/lib/utils";
+import { cn, sizeToDimensions } from "@/lib/utils";
 import { useCustomStore } from "@/store/customStore";
-import { cn } from "@/lib/utils";
 import {
   PILL_INTERACTIVE,
   PILL_SELECTED_RING,
@@ -37,21 +36,31 @@ import {
 
 type Panel = "none" | "size" | "design";
 
+const METERS_PER_FOOT = 0.3048;
+
 interface ARWebXROverlayProps {
   /** Whether the piece is currently placed (controls differ before/after). */
   placed: boolean;
+  ready: boolean;
+  surfaceAvailable: boolean;
+  onPlace: () => void;
+  onManualPlace: (meters: number) => void;
   /** Un-place the piece so it can be re-positioned (fresh surface detection). */
   onReset: () => void;
   /** Exit the AR session. */
   onExit: () => void;
 }
 
-export function ARWebXROverlay({ placed, onReset, onExit }: ARWebXROverlayProps) {
+export function ARWebXROverlay({
+  placed, ready, surfaceAvailable, onPlace, onManualPlace, onReset, onExit,
+}: ARWebXROverlayProps) {
   const dimensions = useCustomStore((s) => s.dimensions);
   const selectedDesign = useCustomStore((s) => s.selectedDesign);
   const setDimensions = useCustomStore((s) => s.setDimensions);
   const setSelectedDesign = useCustomStore((s) => s.setSelectedDesign);
   const [panel, setPanel] = useState<Panel>("none");
+  const [manual, setManual] = useState(false);
+  const [feet, setFeet] = useState(6);
 
   const currentSize = (Object.values(ItemSizes) as ItemSizes[]).find((size) => {
     const d = sizeToDimensions(size);
@@ -60,27 +69,35 @@ export function ARWebXROverlay({ placed, onReset, onExit }: ARWebXROverlayProps)
 
   return (
     // Full-screen, transparent, click-through. Children opt into pointer events.
-    <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-[max(0.75rem,env(safe-area-inset-top))_0.75rem_max(0.75rem,env(safe-area-inset-bottom))] select-none">
+    <div
+      className={cn(
+        "absolute inset-0 flex flex-col justify-between p-[max(0.75rem,env(safe-area-inset-top))_0.75rem_max(0.75rem,env(safe-area-inset-bottom))] select-none",
+        manual && !placed ? "pointer-events-auto" : "pointer-events-none",
+      )}
+    >
       {/* Top bar — Exit only, kept minimal so it barely covers the view. */}
       <div className="flex items-start justify-end">
         <button
           type="button"
           onClick={onExit}
           aria-label="Exit AR"
-          className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full bg-gray-900/80 text-white ring-1 ring-white/20 backdrop-blur transition-colors hover:bg-gray-900"
+          className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full bg-gray-900/80 text-white ring-1 ring-white/20 backdrop-blur transition-colors hover:bg-gray-900"
         >
           <X className="h-5 w-5" />
         </button>
       </div>
 
-      {/* Pre-placement hint, centered. */}
-      {!placed && (
-        <div className="pointer-events-none flex justify-center">
-          <div className="flex items-center gap-2.5 rounded-2xl bg-gray-900/85 px-4 py-3 text-sm font-medium text-white shadow-xl ring-1 ring-white/15 backdrop-blur">
-            <Hand className="h-5 w-5 shrink-0 text-indigo-300" />
-            <span>Point at your wall, then tap to place the art.</span>
-          </div>
-        </div>
+      {!placed && ready && (
+        manual || !surfaceAvailable ? (
+          <Crosshair aria-hidden className="absolute top-1/2 left-1/2 size-7 -translate-x-1/2 -translate-y-1/2 text-white drop-shadow-md" />
+        ) : (
+          <button
+            type="button"
+            className="pointer-events-auto absolute top-1/2 left-1/2 size-16 -translate-x-1/2 -translate-y-1/2 rounded-full"
+            aria-label="Place artwork at marker"
+            onClick={onPlace}
+          />
+        )
       )}
 
       {/* Bottom controls — only after the piece is placed. */}
@@ -130,7 +147,15 @@ export function ARWebXROverlay({ placed, onReset, onExit }: ARWebXROverlayProps)
 
           {/* Action bar: Reset · Size · Design. */}
           <div className="pointer-events-auto flex items-center justify-center gap-2">
-            <OverlayButton onClick={onReset} icon={<RotateCcw className="h-4 w-4" />} label="Re-place" />
+            <OverlayButton
+              onClick={() => {
+                setPanel("none");
+                setManual(false);
+                onReset();
+              }}
+              icon={<RotateCcw className="h-4 w-4" />}
+              label="Re-place"
+            />
             <OverlayButton
               onClick={() => setPanel((p) => (p === "size" ? "none" : "size"))}
               icon={<Columns3 className="h-4 w-4" />}
@@ -146,7 +171,53 @@ export function ARWebXROverlay({ placed, onReset, onExit }: ARWebXROverlayProps)
           </div>
         </div>
       ) : (
-        <span />
+        <div className="pointer-events-auto mx-auto w-full max-w-sm rounded-2xl bg-gray-900/90 px-4 pt-3 pb-1 text-center text-sm font-medium text-white shadow-xl ring-1 ring-white/15 backdrop-blur">
+          {!ready ? (
+            <p className="pb-2" role="status">Starting camera…</p>
+          ) : manual ? (
+            <>
+              <label className="block">
+                Aim straight at the wall. Estimate your distance.
+                <input
+                  aria-label="Distance to wall in feet"
+                  type="range"
+                  className="block h-11 w-full accent-indigo-400"
+                  min={3}
+                  max={18}
+                  step={1}
+                  value={feet}
+                  aria-valuetext={`${feet} feet`}
+                  onChange={(e) => setFeet(Number(e.target.value))}
+                />
+              </label>
+              <button
+                type="button"
+                className="h-11 w-full rounded-full bg-indigo-600 font-semibold"
+                onClick={() => onManualPlace(feet * METERS_PER_FOOT)}
+              >
+                Place at {feet} ft
+              </button>
+              <button type="button" className="h-11 px-3 text-indigo-200" onClick={() => setManual(false)}>
+                Back to wall detection
+              </button>
+            </>
+          ) : (
+            <>
+              {surfaceAvailable ? (
+                <button type="button" className="h-11 w-full rounded-full bg-indigo-600 font-semibold" onClick={onPlace}>
+                  Place on wall
+                </button>
+              ) : (
+                <p className="flex min-h-11 items-center justify-center" role="status">
+                  Scan a well-lit wall slowly. No ring? Set the distance below.
+                </p>
+              )}
+              <button type="button" className="h-11 px-3 text-indigo-200" onClick={() => setManual(true)}>
+                Set distance manually
+              </button>
+            </>
+          )}
+        </div>
       )}
     </div>
   );
@@ -168,7 +239,7 @@ function OverlayButton({
       type="button"
       onClick={onClick}
       className={cn(
-        "flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium ring-1 backdrop-blur transition-colors",
+        "flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2.5 text-sm font-medium ring-1 backdrop-blur transition-colors",
         active
           ? "bg-indigo-600 text-white ring-indigo-400/50"
           : "bg-gray-900/85 text-white ring-white/20 hover:bg-gray-900"

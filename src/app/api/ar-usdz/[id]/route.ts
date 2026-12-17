@@ -1,154 +1,108 @@
-//╔═══╗ ════════════════════════════════════════════════════════════════ ╔═══╗
-//║ 🛰️ AR USDZ DELIVERY                                                   ║
-//╚═══╝ ════════════════════════════════════════════════════════════════ ╚═══╝
-//
-// iOS AR Quick Look needs a real same-origin URL ending in .usdz, served with
-// Content-Type model/vnd.usdz+zip (blob:/data: URLs are unreliable on iOS 17+
-// and unsupported in Chrome-on-iOS). The client bakes a USDZ from the live
-// design, POSTs the bytes here, then launches AR against the GET URL.
-//
-// Storage: these are short-lived, single-use artifacts (the design is dynamic),
-// so they auto-expire after TTL_SECONDS.
-//   • Production (Vercel = many serverless instances): MongoDB with a TTL index,
-//     so a POST on one instance is readable by a GET on another.
-//   • Local / single-process (no MONGODB_URI): an in-memory map — no database
-//     needed to test, since the same process serves POST and GET.
-// The route path segment includes the ".usdz" suffix (e.g. /api/ar-usdz/<id>.usdz)
-// which we strip to key the store; no rewrite needed.
-
-import { Binary, Collection } from "mongodb";
+// Short-lived artwork files for Quick Look and Scene Viewer. Preserve the
+// original .usdz URLs and Mongo keys for viewers already open during a deploy.
+import { gunzipSync } from "node:zlib";
+import { Binary, type Collection } from "mongodb";
 import { getCollection } from "@/lib/mongodb";
+import { modelResponse } from "@/lib/ar/modelResponse";
 
 export const runtime = "nodejs";
 
-const COLLECTION = "arUsdzCache";
-const TTL_SECONDS = 60 * 60; // generated models live 1 hour
-const MAX_BYTES = 25 * 1024 * 1024; // 25 MB safety ceiling
-const MEM_MAX_ENTRIES = 50; // cap the in-memory fallback
-
-// Only use Mongo when it's actually configured; otherwise the in-memory store
-// handles everything (and we avoid a multi-second connect timeout in dev).
+const TTL_MS = 60 * 60_000;
+const MAX_BYTES = 14 * 1024 * 1024; // Allow room for BSON fields below Mongo's document limit.
 const MONGO_ENABLED = Boolean(process.env.MONGODB_URI);
+type Params = { params: Promise<{ id: string }> };
 
-interface UsdzDoc {
+interface ModelDocument {
   _id: string;
   data: Binary;
   createdAt: Date;
   expiresAt: Date;
 }
 
-// In-memory fallback. Pinned to globalThis so it survives dev HMR reloads.
-interface MemEntry {
-  data: Buffer;
-  expiresAt: number;
-}
-const memStore: Map<string, MemEntry> =
-  (globalThis as { __arUsdzMem?: Map<string, MemEntry> }).__arUsdzMem ??
-  new Map();
-(globalThis as { __arUsdzMem?: Map<string, MemEntry> }).__arUsdzMem = memStore;
+type MemoryStore = Map<string, { data: Buffer; expiresAt: number }>;
+const storage = globalThis as { __arUsdzMem?: MemoryStore };
+const memory = storage.__arUsdzMem ??= new Map();
 
-function memSweep() {
+function sweep() {
   const now = Date.now();
-  for (const [k, v] of memStore) if (v.expiresAt <= now) memStore.delete(k);
-  while (memStore.size > MEM_MAX_ENTRIES) {
-    const oldest = memStore.keys().next().value;
-    if (oldest === undefined) break;
-    memStore.delete(oldest);
-  }
+  for (const [key, entry] of memory) if (entry.expiresAt <= now) memory.delete(key);
+  while (memory.size > 50) memory.delete(memory.keys().next().value!);
 }
 
-function keyFromParam(idParam: string): string {
-  return idParam.replace(/\.usdz$/i, "");
+function modelKey(id: string) {
+  const match = /^([a-z0-9_-]{1,100})\.(usdz|glb)$/i.exec(id);
+  if (!match) return null;
+  const format = match[2].toLowerCase() === "glb" ? "glb" : "usdz";
+  return { key: format === "glb" ? match[1] + ".glb" : match[1], format } as const;
 }
 
-async function usdzCollection(): Promise<Collection<UsdzDoc>> {
-  const col = (await getCollection(COLLECTION)) as unknown as Collection<UsdzDoc>;
-  // TTL index — Mongo auto-deletes once expiresAt passes. Idempotent.
-  await col
-    .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
-    .catch(() => {});
-  return col;
+async function collection() {
+  return (await getCollection("arUsdzCache")) as unknown as Collection<ModelDocument>;
 }
 
-export async function POST(
-  req: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const { id } = await params;
-  const key = keyFromParam(id);
-  if (!key) return new Response("Bad request", { status: 400 });
+export async function POST(req: Request, { params }: Params) {
+  const model = modelKey((await params).id);
+  if (!model) return new Response("Invalid filename", { status: 400 });
 
-  const buffer = Buffer.from(await req.arrayBuffer());
-  if (buffer.length === 0 || buffer.length > MAX_BYTES) {
-    return new Response("Invalid model size", { status: 400 });
-  }
-
-  const now = Date.now();
-  const expiresAt = now + TTL_SECONDS * 1000;
-
-  // Always keep an in-memory copy (the fast path, and the only store in dev).
-  memStore.set(key, { data: buffer, expiresAt });
-  memSweep();
-
-  // In production, also persist to Mongo so a different instance can serve it.
-  if (MONGO_ENABLED) {
+  let data: Buffer = Buffer.from(await req.arrayBuffer());
+  if (data.length > MAX_BYTES) return new Response("Model too large", { status: 413 });
+  // Large models travel compressed on upload only. Native viewers need the
+  // exact original bytes, including the USDZ archive's 64-byte alignment.
+  if (req.headers.get("x-model-compression") === "gzip") {
     try {
-      const col = await usdzCollection();
-      await col.updateOne(
-        { _id: key },
-        {
-          $set: {
-            data: new Binary(buffer),
-            createdAt: new Date(now),
-            expiresAt: new Date(expiresAt),
-          },
-        },
-        { upsert: true }
-      );
-    } catch (err) {
-      // The in-memory copy still lets a same-instance GET succeed.
-      console.error("AR USDZ: Mongo persist failed", err);
+      data = gunzipSync(data, { maxOutputLength: MAX_BYTES });
+    } catch {
+      return new Response("Invalid compressed model", { status: 400 });
     }
   }
-
+  const magic = model.format === "usdz" ? 0x04034b50 : 0x46546c67;
+  if (data.length < 12 || data.readUInt32LE(0) !== magic) {
+    return new Response("Invalid model", { status: 400 });
+  }
+  const now = Date.now();
+  const expiresAt = now + TTL_MS;
+  if (MONGO_ENABLED) {
+    try {
+      const col = await collection();
+      await col.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+      await col.insertOne({
+        _id: model.key,
+        data: new Binary(data),
+        createdAt: new Date(now),
+        expiresAt: new Date(expiresAt),
+      });
+    } catch (error) {
+      // Never signal readiness for a model another server cannot retrieve.
+      console.error("AR model storage failed", error);
+      return new Response("Could not save model", { status: 503 });
+    }
+  } else {
+    memory.set(model.key, { data, expiresAt });
+    sweep();
+  }
   return new Response(null, { status: 204 });
 }
 
-export async function GET(
-  _req: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const { id } = await params;
-  const key = keyFromParam(id);
-  if (!key) return new Response("Bad request", { status: 400 });
+export async function GET(req: Request, { params }: Params) {
+  const model = modelKey((await params).id);
+  if (!model) return new Response("Invalid filename", { status: 400 });
 
-  memSweep();
-  let body: Buffer | null = null;
-
-  const mem = memStore.get(key);
-  if (mem && mem.expiresAt > Date.now()) body = mem.data;
-
-  // Cross-instance fallback (prod): the POST may have landed on another instance.
-  if (!body && MONGO_ENABLED) {
+  let data: Uint8Array | undefined;
+  if (MONGO_ENABLED) {
     try {
-      const col = await usdzCollection();
-      const doc = await col.findOne({ _id: key });
-      if (doc && doc.data) body = Buffer.from(doc.data.buffer);
-    } catch (err) {
-      console.error("AR USDZ: Mongo read failed", err);
+      const col = await collection();
+      const doc = await col.findOne({ _id: model.key, expiresAt: { $gt: new Date() } });
+      data = doc?.data.value();
+    } catch (error) {
+      console.error("AR model read failed", error);
+      return new Response("Could not load model", { status: 503 });
     }
+  } else {
+    sweep();
+    data = memory.get(model.key)?.data;
   }
-
-  if (!body) return new Response("Not found", { status: 404 });
-
-  return new Response(new Uint8Array(body), {
-    status: 200,
-    headers: {
-      // Critical: non-Safari iOS browsers only launch AR (vs. downloading) when
-      // the file is served as model/vnd.usdz+zip.
-      "Content-Type": "model/vnd.usdz+zip",
-      "Content-Disposition": 'inline; filename="everwood-art.usdz"',
-      "Cache-Control": "private, max-age=300",
-    },
-  });
+  if (!data) return new Response("Expired or missing model", { status: 404 });
+  return modelResponse(req, data, "everwood-art." + model.format, model.format, "private, no-store");
 }
+
+export const HEAD = GET;

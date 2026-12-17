@@ -17,17 +17,12 @@ import { getFilmUpload, saveFilmUpload } from "@/lib/mechitza/filmUploadCache";
 import { encodeSolidJpeg } from "@/lib/mechitza/solidJpeg";
 import { MAX_FILM_BYTES, readUploadedFilm } from "@/lib/mechitza/uploadedFilm";
 import { customizeGlb, customizeUsdz, mergeFiguresGlb } from "@/lib/mechitza/variantModel";
+import { modelResponse } from "@/lib/ar/modelResponse";
 
 export const runtime = "nodejs";
 
 const PUBLIC_DIR = path.join(process.cwd(), "public");
-const MIME_TYPES = {
-  glb: "model/gltf-binary",
-  usdz: "model/vnd.usdz+zip",
-} as const;
 const MAX_MODEL_BYTES = 8_000_000;
-const STREAM_THRESHOLD_BYTES = 4_500_000;
-const STREAM_CHUNK_BYTES = 128 * 1024;
 const CACHE_CONTROL = "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800";
 const NO_STORE = { "Cache-Control": "private, no-store" };
 
@@ -57,33 +52,7 @@ function prepareOptions(file: string, query: URLSearchParams) {
 
 type ModelOptions = Exclude<ReturnType<typeof prepareOptions>, Response>;
 
-function buildModelResponse(bytes: Buffer, file: string, format: keyof typeof MIME_TYPES, cacheControl: string) {
-  const headers: Record<string, string> = {
-    "Cache-Control": cacheControl,
-    "Content-Type": MIME_TYPES[format],
-  };
-  if (format === "usdz") headers["Content-Disposition"] = `inline; filename="${file}"`;
-  if (bytes.length <= STREAM_THRESHOLD_BYTES) {
-    return new Response(Uint8Array.from(bytes), {
-      headers: { ...headers, "Content-Length": String(bytes.length) },
-    });
-  }
-
-  // Vercel's buffered response limit is 4.5 MB. Stream larger USDZ models
-  // containing the height references in bounded chunks.
-  let offset = 0;
-  const body = new ReadableStream({
-    pull(controller) {
-      const end = Math.min(offset + STREAM_CHUNK_BYTES, bytes.length);
-      controller.enqueue(bytes.subarray(offset, end));
-      offset = end;
-      if (offset === bytes.length) controller.close();
-    },
-  });
-  return new Response(body, { headers });
-}
-
-async function renderModel({ file, sourceFile, format, finish, film, artwork, withPeople }: ModelOptions, uploadedFilm: Buffer | null) {
+async function renderModel(req: Request, { file, sourceFile, format, finish, film, artwork, withPeople }: ModelOptions, uploadedFilm: Buffer | null) {
   const customArt = artwork.group === "Custom";
   try {
     const [source, texture, artImage, figureModel, previewLayer, woodTexture] = await Promise.all([
@@ -119,7 +88,7 @@ async function renderModel({ file, sourceFile, format, finish, film, artwork, wi
     const cacheControl = uploadedFilm
       ? NO_STORE["Cache-Control"]
       : customArt ? "private, max-age=300" : CACHE_CONTROL;
-    return buildModelResponse(bytes, file, format, cacheControl);
+    return modelResponse(req, bytes, file, format, cacheControl);
   } catch (error) {
     console.error("Unable to generate Mechitza model", error);
     return new Response("Mechitza model unavailable", { status: 500, headers: NO_STORE });
@@ -133,17 +102,19 @@ export async function GET(req: Request, { params }: { params: Promise<{ file: st
   if (options instanceof Response) return options;
 
   const uploadId = query.get("upload");
-  if (uploadId === null) return renderModel(options, null);
+  if (uploadId === null) return renderModel(req, options, null);
 
   try {
     const jpeg = await getFilmUpload(uploadId);
     if (!jpeg) return new Response("This uploaded glass preview has expired", { status: 404, headers: NO_STORE });
-    return renderModel(options, jpeg);
+    return renderModel(req, options, jpeg);
   } catch (error) {
     console.error("Unable to read a temporary Mechitza glass design", error);
     return new Response("The uploaded glass preview is unavailable", { status: 503, headers: NO_STORE });
   }
 }
+
+export const HEAD = GET;
 
 export async function POST(req: Request, { params }: { params: Promise<{ file: string }> }) {
   const { file } = await params;
@@ -153,7 +124,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ file: s
 
   const uploaded = await readUploadedFilm(req);
   if ("status" in uploaded) return new Response(uploaded.message, { status: uploaded.status, headers: NO_STORE });
-  if (url.searchParams.get("prepare") !== "1") return renderModel(options, uploaded.jpeg);
+  if (url.searchParams.get("prepare") !== "1") return renderModel(req, options, uploaded.jpeg);
 
   try {
     // Store only the validated image. The same-origin GET builds and streams the

@@ -9,8 +9,8 @@
 // possible here but not on iPhone.
 //
 // Flow: requestSession (must be synchronous in the user tap to keep the gesture)
-// → hit-test a surface → tap empty space to place the piece (built live from the
-// art snapshot via buildExportScene) → the DOM overlay drives reset/size/design.
+// → align to a tracked wall or set the distance manually → place the artwork
+// built from the current snapshot → the DOM overlay drives reset/size/design.
 // Changing size/design mutates the store, GeometricPattern (still mounted on the
 // page behind the overlay) republishes the snapshot, and we rebuild the mesh.
 // Floor models are loaded before opening the camera and use only upward-facing surface hits.
@@ -25,6 +25,7 @@ import { buildExportScene } from "./buildExportScene";
 import { appPath } from "../appPaths.ts";
 import { createFloorHitTracker } from "./floorPlacement";
 import { createFloorDrag } from "./floorDrag";
+import { alignArtBacking, createWallHitTracker, placeAtDistance, placeOnWall } from "./wallPlacement";
 
 const GRAIN_ATLAS_URL = "/textures/grain-atlas.png";
 
@@ -33,7 +34,7 @@ const RETICLE_INNER_RADIUS = 0.07;
 const RETICLE_OUTER_RADIUS = 0.09;
 const RETICLE_SEGMENTS = 32;
 const RETICLE_COLOR = 0x818cf8; // indigo-400, matches the app accent
-const FLOOR_TIMEOUT_MS = 15_000;
+const STARTUP_TIMEOUT_MS = 15_000;
 const FLOOR_AR_RENDER_DENSITY = 2;
 const FLOOR_AR_MIN_FRAMEBUFFER_SCALE = 0.65;
 
@@ -50,6 +51,8 @@ export interface WebXRARController {
   end: () => void;
   /** Place at the current hit-test marker, if a surface is available. */
   place: () => void;
+  /** Artwork only. Estimate distance along the camera ray if wall tracking fails. */
+  placeManually?: (meters: number) => void;
   /** Un-place the piece and show the reticle again so it can be re-placed. */
   reset: () => void;
   /** Rotate a placed floor model about its vertical axis without resizing it. */
@@ -84,7 +87,7 @@ export interface StartWebXROptions {
   onEnd: () => void;
   /** Fired whenever the piece becomes placed / un-placed. */
   onPlacedChange?: (placed: boolean) => void;
-  /** Fired when the floor placement marker appears or disappears. */
+  /** Fired when the placement marker appears or disappears. */
   onSurfaceChange?: (available: boolean) => void;
 }
 
@@ -112,7 +115,7 @@ function loadImage(url: string): Promise<HTMLImageElement> {
  * Recursively free a group's geometries, materials and textures, including
  * textures or buffers shared by multiple meshes or material slots.
  */
-function disposeGroup(group: THREE.Object3D): void {
+export function disposeGroup(group: THREE.Object3D): void {
   const geometries = new Set<THREE.BufferGeometry>();
   const materials = new Set<THREE.Material>();
   const textures = new Set<THREE.Texture>();
@@ -168,7 +171,7 @@ export async function prepareFloorARModel(url: string, signal: AbortSignal): Pro
   let decoded: THREE.Group | undefined;
   const timeout = setTimeout(
     () => loading.abort(new Error("AR: the divider did not load in time.")),
-    FLOOR_TIMEOUT_MS,
+    STARTUP_TIMEOUT_MS,
   );
   try {
     const [response, { GLTFLoader }] = await waitForActive(Promise.all([
@@ -238,7 +241,8 @@ export async function startWebXRARSession(
     // Do not wait before requesting the session. Only the original tap can open it.
     signal?.addEventListener("abort", cancelPermission, { once: true });
     const pending = navigator.xr.requestSession("immersive-ar", {
-      requiredFeatures: ["hit-test", "dom-overlay"],
+      requiredFeatures: floorModel ? ["hit-test", "dom-overlay"] : ["dom-overlay"],
+      optionalFeatures: floorModel ? [] : ["hit-test"],
       domOverlay: { root: opts.overlayRoot },
     }).then((opened) => {
       permissionSession = opened;
@@ -266,18 +270,18 @@ export async function startWebXRARSession(
   let unsubscribe: (() => void) | null = null;
   let onSelect: (() => void) | null = null;
   let placed = false;
-  let rebuildToken = 0;
+  let placeManually: WebXRARController["placeManually"];
   let disposed = false;
-  const floorHits = floorModel ? createFloorHitTracker() : null;
+  const hits = floorModel ? createFloorHitTracker() : createWallHitTracker();
   const floorDrag = floorModel ? createFloorDrag() : null;
-  const startup = floorModel ? new AbortController() : null;
-  const startupTimer = startup && setTimeout(
+  const startup = new AbortController();
+  const startupTimer = setTimeout(
     () => startup.abort(new Error("AR: the camera setup did not finish in time.")),
-    FLOOR_TIMEOUT_MS,
+    STARTUP_TIMEOUT_MS,
   );
 
   function waitForStartup<T>(pending: Promise<T>): Promise<T> {
-    return waitForActive(pending, startup?.signal);
+    return waitForActive(pending, startup.signal);
   }
 
   const onBeforeSelect = (e: Event) => e.preventDefault();
@@ -289,7 +293,7 @@ export async function startWebXRARSession(
   const setReticleVisible = (visible: boolean) => {
     if (!reticle || reticle.visible === visible) return;
     reticle.visible = visible;
-    if (floorModel) opts.onSurfaceChange?.(visible);
+    opts.onSurfaceChange?.(visible);
   };
 
   let ending: Promise<void> | null = null;
@@ -307,18 +311,18 @@ export async function startWebXRARSession(
     if (cleanedUp) return;
     cleanedUp = true;
     disposed = true;
-    if (startupTimer !== null) clearTimeout(startupTimer);
-    startup?.abort();
+    clearTimeout(startupTimer);
+    startup.abort();
     signal?.removeEventListener("abort", cancelSession);
-    rebuildToken++; // invalidate any in-flight rebuildArt so it drops on resume
     if (onSelect) session.removeEventListener("select", onSelect);
     opts.overlayRoot.removeEventListener(
       "beforexrselect",
       onBeforeSelect as EventListener
     );
     unsubscribe?.();
-    hitTestSource?.cancel?.();
-    renderer?.setAnimationLoop(null);
+    // The XR runtime can invalidate the source before dispatching "end".
+    try { hitTestSource?.cancel(); } catch { /* Already inactive. */ }
+    renderer?.xr.setAnimationLoop(null);
     disposePendingFloor();
     floorDrag?.end();
     if (artGroup) disposeGroup(artGroup);
@@ -373,50 +377,50 @@ export async function startWebXRARSession(
         RETICLE_OUTER_RADIUS,
         RETICLE_SEGMENTS
       ).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: RETICLE_COLOR })
+      new THREE.MeshBasicMaterial({ color: RETICLE_COLOR, side: THREE.DoubleSide })
     );
     reticleMesh.matrixAutoUpdate = false;
     reticleMesh.visible = false;
     reticle = reticleMesh;
     scene.add(reticleMesh);
 
-    const rebuildArt = async (): Promise<void> => {
-      if (disposed) return;
-      const snapshot: ArtSnapshot | null = getArtSnapshot();
-      if (!snapshot || snapshot.instances.length === 0) return;
-      const token = ++rebuildToken;
-      const grainImg = snapshot.showWoodGrain
-        ? await loadImage(GRAIN_ATLAS_URL)
-        : null;
-      // A newer rebuild — or teardown — superseded this one while we loaded.
-      if (disposed || token !== rebuildToken) return;
-      const next = buildExportScene(snapshot, grainImg);
-      if (artGroup) {
-        // Preserve placement/visibility across a size/design swap.
-        next.position.copy(artGroup.position);
-        next.quaternion.copy(artGroup.quaternion);
-        next.visible = artGroup.visible;
-        scene.remove(artGroup);
-        disposeGroup(artGroup);
-      } else {
-        next.visible = placed;
-      }
-      artGroup = next;
-      scene.add(next);
-    };
-
+    // Both exports already use meters. Placement transforms belong to the
+    // wrapper so swapping the art never alters its scale or the wall anchor.
+    const placement = new THREE.Group();
+    placement.visible = false;
+    artGroup = placement;
+    scene.add(placement);
     if (floorScene) {
-      // Put placement transforms on a wrapper so the authored transform and
-      // meter scale are carried through unchanged.
-      const placement = new THREE.Group();
-      placement.visible = false;
       placement.add(floorScene);
-      artGroup = placement;
       floorScene = undefined;
-      scene.add(placement);
     } else {
-      await rebuildArt();
-      unsubscribe = subscribeArtSnapshot(() => void rebuildArt());
+      let grainImg: HTMLImageElement | null = null;
+      let grainRequested = false;
+      const rebuildArt = (snapshot: ArtSnapshot) => {
+        if (disposed || !snapshot.instances.length) return;
+        if (snapshot.showWoodGrain && !grainRequested) {
+          // Keep the true-size, solid-color version usable on a slow connection.
+          grainRequested = true;
+          void loadImage(GRAIN_ATLAS_URL).then((image) => {
+            if (disposed) return;
+            grainImg = image;
+            const latest = getArtSnapshot();
+            if (latest?.showWoodGrain) rebuildArt(latest);
+          }).catch(() => {});
+        }
+        const next = buildExportScene(snapshot, snapshot.showWoodGrain ? grainImg : null);
+        alignArtBacking(next);
+        const previous = placement.children[0];
+        if (previous) {
+          placement.remove(previous);
+          disposeGroup(previous);
+        }
+        placement.add(next);
+      };
+      const snapshot = getArtSnapshot();
+      if (!snapshot?.instances.length) throw new Error("AR: artwork is still loading.");
+      rebuildArt(snapshot);
+      unsubscribe = subscribeArtSnapshot(rebuildArt);
     }
 
     r.xr.setReferenceSpaceType("local");
@@ -424,56 +428,70 @@ export async function startWebXRARSession(
 
     // Taps on our DOM controls must NOT also place the piece. beforexrselect
     // bubbles from the tapped overlay element; cancelling it suppresses the XR
-    // select. Transparent overlay areas are pointer-events:none, so taps there
-    // never hit a DOM node and fall through to placement as intended.
+    // select. The explicit Place button also works when the browser suppresses
+    // selects everywhere inside the overlay, including its transparent areas.
     opts.overlayRoot.addEventListener(
       "beforexrselect",
       onBeforeSelect as EventListener
     );
 
-    const viewerSpace = await waitForStartup(session.requestReferenceSpace("viewer"));
-    const pendingHitTest = session.requestHitTestSource?.({ space: viewerSpace });
-    if (pendingHitTest) {
-      hitTestSource = await waitForStartup(pendingHitTest.then((source) => {
-        if (disposed) source.cancel();
-        return source;
-      }));
+    async function startHitTest() {
+      const viewerSpace = await session.requestReferenceSpace("viewer");
+      if (disposed) return;
+      const source = await session.requestHitTestSource?.({ space: viewerSpace });
+      if (disposed) source?.cancel();
+      else hitTestSource = source ?? null;
     }
-    if (floorModel && !hitTestSource) throw new Error("AR: floor detection is unavailable.");
+    if (floorModel) {
+      await waitForStartup(startHitTest());
+      if (!hitTestSource) throw new Error("AR: floor detection is unavailable.");
+    } else {
+      // A browser may decline hit testing or never resolve the request. The
+      // user can still position a full-scale piece at an estimated distance.
+      void startHitTest().catch(() => {});
+    }
 
-    const tmpPos = new THREE.Vector3();
-    const tmpQuat = new THREE.Quaternion();
-    const tmpScale = new THREE.Vector3();
     const camPos = new THREE.Vector3();
-
+    const showPlacement = () => {
+      placement.visible = true;
+      hits.reset();
+      setReticleVisible(false);
+      setPlaced(true);
+    };
+    if (!floorModel) {
+      placeManually = (meters) => {
+        if (disposed || placed) return;
+        const view = r.xr.getCamera().cameras[0];
+        if (view && placeAtDistance(placement, view, meters)) showPlacement();
+      };
+    }
     onSelect = () => {
-      if (disposed || !reticleMesh.visible || !artGroup || (floorModel && placed)) return;
-      if (floorHits && !floorHits.current(performance.now())) {
+      if (disposed || placed || !reticleMesh.visible) return;
+      const pose = hits.current(performance.now());
+      if (!pose) {
         setReticleVisible(false);
         return;
       }
-      reticleMesh.matrix.decompose(tmpPos, tmpQuat, tmpScale);
-      artGroup.position.copy(tmpPos);
-      // Keep the model upright and initially face the viewer (yaw only).
       r.xr.getCamera().getWorldPosition(camPos);
-      const yaw = Math.atan2(camPos.x - tmpPos.x, camPos.z - tmpPos.z);
-      artGroup.quaternion.setFromEuler(new THREE.Euler(0, yaw, 0));
-      artGroup.visible = true;
-      setPlaced(true);
-      if (floorHits) {
-        floorHits.reset();
-        setReticleVisible(false);
+      if (floorModel) {
+        placement.position.setFromMatrixPosition(reticleMesh.matrix);
+        const { x, z } = placement.position;
+        placement.rotation.y = Math.atan2(camPos.x - x, camPos.z - z);
+      } else {
+        placeOnWall(placement, pose, camPos);
       }
+      showPlacement();
     };
     session.addEventListener("select", onSelect);
 
-    r.setAnimationLoop((_time, frame?: XRFrame) => {
+    // The XR session is already active. renderer.setAnimationLoop would also
+    // restart window.requestAnimationFrame, which has no XRFrame or hit data.
+    r.xr.setAnimationLoop((_time, frame) => {
+      if (disposed) return;
       if (!placed) {
-        const refSpace = frame && hitTestSource ? r.xr.getReferenceSpace() : null;
-        const results = frame && hitTestSource ? frame.getHitTestResults(hitTestSource) : [];
-        const pose = floorHits
-          ? floorHits.update(results, refSpace, performance.now())
-          : refSpace ? results[0]?.getPose(refSpace) : null;
+        const refSpace = hitTestSource ? r.xr.getReferenceSpace() : null;
+        const results = hitTestSource ? frame.getHitTestResults(hitTestSource) : [];
+        const pose = hits.update(results, refSpace, performance.now());
         if (pose) reticleMesh.matrix.fromArray(pose.transform.matrix);
         setReticleVisible(Boolean(pose));
       } else {
@@ -481,11 +499,9 @@ export async function startWebXRARSession(
       }
       r.render(scene, camera);
     });
-    if (startupTimer !== null) clearTimeout(startupTimer);
+    clearTimeout(startupTimer);
   } catch (err) {
-    // Startup failed after the session opened (e.g. grain atlas 404, hit-test
-    // unsupported). End the session so the user is returned to the page rather
-    // than trapped in a live AR view with no controls, and free what we built.
+    // If startup fails after camera permission, release it and return to the page.
     cleanup();
     await endSession();
     throw err;
@@ -494,13 +510,12 @@ export async function startWebXRARSession(
   return {
     end: () => void endSession(),
     place: () => onSelect?.(),
+    placeManually,
     reset: () => {
       floorDrag?.end();
       if (artGroup) artGroup.visible = false;
-      if (floorHits) {
-        floorHits.reset();
-        setReticleVisible(false);
-      }
+      hits.reset();
+      setReticleVisible(false);
       setPlaced(false);
     },
     rotate: (radians) => {

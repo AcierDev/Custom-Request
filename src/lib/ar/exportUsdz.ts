@@ -1,79 +1,78 @@
-//╔═══╗ ════════════════════════════════════════════════════════════════ ╔═══╗
-//║ 📦 USDZ EXPORT + AR QUICK LOOK LAUNCH                                 ║
-//╚═══╝ ════════════════════════════════════════════════════════════════ ╚═══╝
-//
-// prepareUsdz(): read the live art snapshot → build the grain-baked scene →
-// export a USDZ → upload the bytes to a route that serves them with the AR MIME
-// type, and return that .usdz URL. We do NOT use blob:/data: URLs: iOS 17+
-// crashes or downloads them and Chrome-on-iOS never supported them, so AR Quick
-// Look needs a real same-origin .usdz URL served as model/vnd.usdz+zip.
-//
-// launchAR(): build the rel="ar" anchor and click it. MUST run synchronously
-// inside a user tap (an await between the tap and the click drops the gesture),
-// so the caller bakes first (prepareUsdz) and only launches on a later tap.
-
-import { USDZExporter } from "three/examples/jsm/exporters/USDZExporter.js";
-import { getArtSnapshot } from "./artSnapshot";
+import type { ArtSnapshot } from "./artSnapshot";
 import { buildExportScene } from "./buildExportScene";
-import { appPath } from "../appPaths.ts";
+import { disposeGroup } from "./webxrSession";
+import { appPath } from "../appPaths";
 
-const GRAIN_ATLAS_URL = "/textures/grain-atlas.png";
-// USDZExporter re-encodes textures to PNG and caps them at maxTextureSize; 2048
-// keeps the grain crisp on large pieces while staying a small file.
-const MAX_TEXTURE_SIZE = 2048;
+export type ArtworkFormat = "usdz" | "glb";
 
-function loadImage(url: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.crossOrigin = "anonymous"; // same-origin asset; keeps the canvas untainted
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(`AR export: failed to load ${url}`));
-    img.src = appPath(url);
-  });
-}
-
-function makeId(): string {
-  const c = (globalThis as { crypto?: Crypto }).crypto;
-  if (c && typeof c.randomUUID === "function") return c.randomUUID();
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-}
-
-/**
- * Build + export the current design and upload it. Returns a `.usdz` URL ready
- * to hand to {@link launchAR}. Throws if there is no art to export.
- */
-export async function prepareUsdz(): Promise<string> {
-  const snapshot = getArtSnapshot();
-  if (!snapshot || snapshot.instances.length === 0) {
-    throw new Error("No artwork is ready to view yet.");
+async function grainImage(signal: AbortSignal) {
+  const image = new Image();
+  image.src = appPath("/textures/grain-atlas.png");
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const cancel = () => image.removeAttribute("src");
+  signal.addEventListener("abort", cancel, { once: true });
+  try {
+    // A slow or missing grain atlas must not prevent a full-color preview.
+    timer = setTimeout(cancel, 6000);
+    await image.decode();
+    return image;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", cancel);
   }
+}
 
-  const grainImg = snapshot.showWoodGrain
-    ? await loadImage(GRAIN_ATLAS_URL)
-    : null;
+async function exportModel(snapshot: ArtSnapshot, format: ArtworkFormat, signal: AbortSignal) {
+  const grain = snapshot.showWoodGrain ? await grainImage(signal) : null;
+  signal.throwIfAborted();
+  const scene = buildExportScene(snapshot, grain, format === "glb" ? "glb" : "preview");
+  try {
+    if (format === "glb") {
+      const { GLTFExporter } = await import("three/examples/jsm/exporters/GLTFExporter.js");
+      signal.throwIfAborted();
+      const binary = await new GLTFExporter().parseAsync(scene, { binary: true, maxTextureSize: 1024 });
+      if (!(binary instanceof ArrayBuffer)) throw new Error("Invalid artwork export");
+      return new Uint8Array(binary);
+    }
+    const [{ USDZExporter }, { finalizeUsdz }] = await Promise.all([
+      import("three/examples/jsm/exporters/USDZExporter.js"),
+      import("./arkitPackage"),
+    ]);
+    signal.throwIfAborted();
+    const bytes = await new USDZExporter().parseAsync(scene, {
+      maxTextureSize: 2048,
+      // Keep +Y upright. A forced plane anchor rotates this artwork face down.
+      includeAnchoringProperties: false,
+    });
+    signal.throwIfAborted();
+    return finalizeUsdz(bytes);
+  } finally {
+    disposeGroup(scene);
+  }
+}
 
-  const scene = buildExportScene(snapshot, grainImg);
-  const exporter = new USDZExporter();
-  const bytes = await exporter.parseAsync(scene, {
-    maxTextureSize: MAX_TEXTURE_SIZE,
-    // Emit NO AR anchoring metadata. Forcing a plane anchor (vertical OR the
-    // exporter's horizontal default) made Quick Look lay the panel flat /
-    // face-down. With no anchor, Quick Look places it upright (model +Y up)
-    // facing the viewer, and the user drags it onto a wall — the normal
-    // "view in your room" interaction.
-    includeAnchoringProperties: false,
-  });
+/** Publish the exact snapshot the user saw, under a short-lived native URL. */
+export async function prepareArtworkModel(snapshot: ArtSnapshot, format: ArtworkFormat, signal: AbortSignal) {
+  const bytes = await exportModel(snapshot, format, signal);
+  signal.throwIfAborted();
 
-  const id = makeId();
-  const url = appPath(`/api/ar-usdz/${id}.usdz`);
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/octet-stream" },
-    // Copy into a fresh ArrayBuffer so the body is a clean BodyInit.
-    body: new Blob([bytes as BlobPart]),
-  });
-  if (!res.ok) throw new Error("Could not prepare the AR model. Please retry.");
+  // USDZ is a stored ZIP with large text layers. Compress the transfer to stay
+  // below the serverless upload limit, without changing the file Quick Look reads.
+  let body = new Blob([bytes as BlobPart]);
+  const headers = new Headers({ "Content-Type": "application/octet-stream" });
+  if (body.size > 1_000_000) {
+    if (typeof CompressionStream !== "undefined") {
+      body = await new Response(body.stream().pipeThrough(new CompressionStream("gzip"))).blob();
+    } else {
+      const { gzipSync } = await import("fflate");
+      body = new Blob([gzipSync(bytes, { level: 1 }) as BlobPart]);
+    }
+    headers.set("X-Model-Compression", "gzip");
+  }
+  const url = appPath(`/api/ar-usdz/${crypto.randomUUID()}.${format}`);
+  const res = await fetch(url, { method: "POST", headers, body, signal });
+  if (!res.ok) throw new Error("AR upload failed");
   return url;
 }
-
-export { launchAR } from "./quickLook";

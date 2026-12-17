@@ -237,6 +237,11 @@
   background: #3d2b21;
 }
 
+/* Keep the Quick Look anchor's only child an image. */
+.quickLook::after {
+  content: attr(aria-label);
+}
+
 .primaryButton:hover:not(:disabled) {
   background: #614633;
 }
@@ -344,11 +349,20 @@
   color-scheme: dark;
 }
 
+.xrTap,
 .xrDrag {
   position: absolute;
   inset: 0;
   pointer-events: auto;
   touch-action: none;
+}
+
+.xrTap {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  border: 0;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .xrControls {
@@ -447,7 +461,7 @@
     min-height: 2.75rem;
   }
 
-  .actionButtons > button {
+  .actionButtons > :is(button, a) {
     flex: 1 1 auto;
     padding-inline: 0.7rem;
   }

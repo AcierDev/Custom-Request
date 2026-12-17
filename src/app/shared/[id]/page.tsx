@@ -808,6 +808,7 @@ function CtaBar({
 
   return (
     <div className="flex items-center rounded-full glass-surface px-2 py-1.5 shadow-xl">
+      <ARButton variant="shared" className="h-9 px-3 text-xs" />
       <Button
         type="button"
         variant="ghost"

@@ -7,10 +7,10 @@ import { Box, ChevronDown, ImagePlus, Layers3, Palette, PanelsTopLeft, RotateCcw
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { createFloorGestures } from "@/lib/ar/floorGestures";
-import { launchAR } from "@/lib/ar/quickLook";
+import { getQuickLookHref } from "@/lib/ar/quickLook";
 import { isIOSARCapable } from "@/lib/ar/isIOS";
 import { getSceneViewerIntent, SCENE_VIEWER_FALLBACK_HASH, supportsAndroidSceneViewer } from "@/lib/ar/sceneViewer";
-import type { PreparedFloorARModel, WebXRARController } from "@/lib/ar/webxrSession";
+import type { WebXRARController } from "@/lib/ar/webxrSession";
 import { appPath } from "@/lib/appPaths";
 import {
   MECHITZA_DEFAULT_FINISH,
@@ -40,6 +40,7 @@ import type { ModelSide } from "./ModelPreview";
 import type { FilmCrop } from "./customFilm";
 import { FilmCropDialog } from "./FilmCropDialog";
 import { SelectionFiles, type SelectionFileState } from "./SelectionFiles";
+import { createFloorPreparation, type FloorLoad } from "./floorPreparation";
 import styles from "./page.module.css";
 
 const ModelPreview = dynamic(() => import("./ModelPreview"), {
@@ -47,8 +48,9 @@ const ModelPreview = dynamic(() => import("./ModelPreview"), {
   loading: () => <p className={styles.modelStatus} role="status">Loading 3D preview…</p>,
 });
 
+const SCAN_ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fffaf4' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 7V5a2 2 0 0 1 2-2h2m10 0h2a2 2 0 0 1 2 2v2m0 10v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M4 12h16'/%3E%3C/svg%3E";
+
 type ARMode = "checking" | "quicklook" | "webxr" | "scene-viewer" | "unavailable";
-type FloorPreparation = { url: string; request: AbortController; model?: PreparedFloorARModel };
 
 type CustomFilm = { name: string; image: Blob; revision: number; source?: File; crop?: FilmCrop };
 
@@ -248,13 +250,17 @@ export function MechitzaPreview({
   const [floorReady, setFloorReady] = useState(false);
   const [browserARReady, setBrowserARReady] = useState(false);
   const [usingNativeAR, setUsingNativeAR] = useState(false);
-  const [arError, setArError] = useState<"model" | "camera" | null>(null);
+  const [arError, setArError] = useState<"model" | "camera" | "permission" | null>(null);
   const [sceneViewerFallback, setSceneViewerFallback] = useState(false);
-  const [floorLoad, setFloorLoad] = useState<{ url: string; ready: boolean } | null>(null);
+  const [displayedUrl, setDisplayedUrl] = useState<string>();
+  const [floorLoad, setFloorLoad] = useState<FloorLoad | null>(null);
+  const [floorPreparation] = useState(() => createFloorPreparation(setFloorLoad, () => {
+    setArError("model");
+    setUsingNativeAR(true);
+  }));
   const overlay = useRef<HTMLDivElement>(null);
   const modelSurface = useRef<HTMLDivElement>(null);
   const webXR = useRef<typeof import("@/lib/ar/webxrSession") | null>(null);
-  const floorPreparation = useRef<FloorPreparation | null>(null);
   const controller = useRef<WebXRARController | null>(null);
   const floorGestures = useRef<ReturnType<typeof createFloorGestures> | null>(null);
   const gestures = floorGestures.current ??= createFloorGestures({
@@ -264,6 +270,7 @@ export function MechitzaPreview({
     rotate: (radians) => controller.current?.rotate(radians),
   });
   const browserSession = useRef<AbortController | null>(null);
+  const warmTimer = useRef<number | undefined>(undefined);
   const nativeLaunchTimer = useRef<number | undefined>(undefined);
   const nativeHiddenAt = useRef<number | null>(null);
   const nativeLaunchPending = useRef(false);
@@ -279,13 +286,21 @@ export function MechitzaPreview({
   const preparingAR = Boolean(arKey && !customAR && failedARKey !== arKey);
   const floorModelUrl = appPath(customAR?.url ?? assets.glb);
   const activeFloorLoad = floorLoad?.url === floorModelUrl ? floorLoad : null;
-  const sceneViewerIntent = mode === "scene-viewer" && (!customFilm || customAR)
-    ? getSceneViewerIntent(appPath(customAR?.url ?? assets.glb), window.location.href)
+  const quickLookHref = mode === "quicklook" && (!customFilm || customAR)
+    ? getQuickLookHref(customAR?.url ?? assets.usdz, window.location.href)
     : null;
+  const sceneViewerIntent = mode === "scene-viewer" && (!customFilm || customAR)
+    ? getSceneViewerIntent(floorModelUrl, window.location.href)
+    : null;
+  const primaryGoogleViewer = Boolean(sceneViewerIntent && (!browserARReady || (usingNativeAR && !sceneViewerFallback)));
 
   useEffect(() => {
     if (!arKey || !customFilm) return;
     const request = new AbortController();
+    const timeout = window.setTimeout(() => {
+      request.abort();
+      setFailedARKey(arKey);
+    }, 30_000);
     fetch(appPath(`${deviceModel}&prepare=1`), {
       method: "POST",
       headers: { "Content-Type": "image/jpeg" },
@@ -300,17 +315,28 @@ export function MechitzaPreview({
       if (!request.signal.aborted) setPreparedAR({ key: arKey, url, expiresAt: Date.parse(expiresAt) });
     }).catch(() => {
       if (!request.signal.aborted) setFailedARKey(arKey);
-    });
-    return () => request.abort();
+    }).finally(() => window.clearTimeout(timeout));
+    return () => {
+      window.clearTimeout(timeout);
+      request.abort();
+    };
   }, [arKey, customFilm, deviceModel]);
 
-  useEffect(() => () => {
-    const preparation = floorPreparation.current;
-    if (preparation?.url !== floorModelUrl) return;
-    floorPreparation.current = null;
-    preparation.request.abort();
-    preparation.model?.dispose();
-  }, [floorModelUrl]);
+  useEffect(() => floorPreparation.cancel, [floorModelUrl, floorPreparation]);
+
+  useEffect(() => {
+    const xr = webXR.current;
+    // Only warm the exact cacheable GLB already shown in the preview. Leave
+    // uploaded designs, data saver and low-memory phones on demand.
+    if (!xr || !browserARReady || primaryGoogleViewer || sessionActive || arError ||
+        !showModel || customFilm || displayedUrl !== floorModelUrl) return;
+    const device = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
+    if (device.connection?.saveData || (device.deviceMemory ?? Infinity) <= 2) return;
+    warmTimer.current = window.setTimeout(() => {
+      if (!document.hidden) floorPreparation.warm(floorModelUrl, xr.prepareFloorARModel);
+    }, 700);
+    return () => window.clearTimeout(warmTimer.current);
+  }, [browserARReady, primaryGoogleViewer, sessionActive, arError, showModel, customFilm, displayedUrl, floorModelUrl, floorPreparation]);
 
   useEffect(() => {
     let active = true;
@@ -333,11 +359,12 @@ export function MechitzaPreview({
     document.addEventListener("visibilitychange", onVisibilityChange);
 
     const fallbackMode = androidAR ? "scene-viewer" : "unavailable";
-    if (!androidAR && isIOSARCapable()) {
-      setMode("quicklook");
-    } else if (!navigator.xr) {
-      setMode(fallbackMode);
-    } else {
+    const apple = !androidAR && isIOSARCapable();
+    // Show a native link even when the browser never settles its XR probe.
+    queueMicrotask(() => {
+      if (active) setMode(apple ? "quicklook" : fallbackMode);
+    });
+    if (!apple && navigator.xr) {
       void import("@/lib/ar/webxrSession").then(async (webxr) => {
         const supported = await webxr.isWebXRARSupported();
         if (!active) return;
@@ -362,58 +389,36 @@ export function MechitzaPreview({
     };
   }, []);
 
-  function cancelFloorPreparation() {
-    const preparation = floorPreparation.current;
-    floorPreparation.current = null;
-    preparation?.request.abort();
-    preparation?.model?.dispose();
-    setFloorLoad(null);
+  function refreshExpiredUpload() {
+    if (!customFilm || (customAR && customAR.expiresAt - Date.now() >= 15_000)) return false;
+    floorPreparation.cancel();
+    setArAttempt((attempt) => attempt + 1);
+    return true;
+  }
+
+  function resetARNotice() {
+    window.clearTimeout(warmTimer.current);
+    window.clearTimeout(nativeLaunchTimer.current);
+    nativeLaunchPending.current = false;
+    if (sceneViewerFallback) setUsingNativeAR(false);
+    setSceneViewerFallback(false);
+    setArError(null);
+    if (window.location.hash === SCENE_VIEWER_FALLBACK_HASH) {
+      const url = new URL(window.location.href);
+      url.hash = "";
+      window.history.replaceState(window.history.state, "", url);
+    }
   }
 
   function openAR() {
-    window.clearTimeout(nativeLaunchTimer.current);
-    nativeLaunchPending.current = false;
-    setSceneViewerFallback(false);
-    setArError(null);
+    resetARNotice();
     setUsingNativeAR(false);
-    if (customFilm && (!customAR || customAR.expiresAt - Date.now() < 15_000)) {
-      cancelFloorPreparation();
-      setArAttempt((attempt) => attempt + 1);
-      return;
-    }
-
-    if (mode === "quicklook") {
-      launchAR(customAR?.url ?? assets.usdz, window.location.href);
-      return;
-    }
+    if (refreshExpiredUpload()) return;
 
     const xr = webXR.current;
     if (!overlay.current || !xr || browserSession.current) return;
-    if (floorPreparation.current && floorPreparation.current.url !== floorModelUrl) cancelFloorPreparation();
-    const pending = floorPreparation.current;
-    if (!pending?.model) {
-      if (pending) return;
-      const preparation: FloorPreparation = { url: floorModelUrl, request: new AbortController() };
-      floorPreparation.current = preparation;
-      setFloorLoad({ url: preparation.url, ready: false });
-      void xr.prepareFloorARModel(preparation.url, preparation.request.signal).then((model) => {
-        if (!mounted.current || floorPreparation.current !== preparation) {
-          model.dispose();
-          return;
-        }
-        preparation.model = model;
-        setFloorLoad({ url: preparation.url, ready: true });
-      }).catch(() => {
-        if (floorPreparation.current !== preparation) return;
-        floorPreparation.current = null;
-        setFloorLoad(null);
-        setArError("model");
-      });
-      return;
-    }
-
-    floorPreparation.current = null;
-    setFloorLoad(null);
+    const floorModel = floorPreparation.takeOrLoad(floorModelUrl, xr.prepareFloorARModel);
+    if (!floorModel) return;
     const request = new AbortController();
     browserSession.current = request;
     setSessionActive(true);
@@ -421,7 +426,7 @@ export function MechitzaPreview({
     setPlaced(false);
     setFloorReady(false);
     void xr.startWebXRARSession({
-      floorModel: pending.model,
+      floorModel,
       overlayRoot: overlay.current,
       signal: request.signal,
       onPlacedChange: (isPlaced) => {
@@ -441,7 +446,9 @@ export function MechitzaPreview({
       resetBrowserAR(request);
       const dismissed = error instanceof DOMException && error.name === "AbortError";
       if (mounted.current && !dismissed && !request.signal.aborted && !browserSession.current) {
-        setArError("camera");
+        const denied = error instanceof DOMException && ["NotAllowedError", "SecurityError"].includes(error.name);
+        setArError(denied ? "permission" : "camera");
+        setUsingNativeAR(true);
       }
     });
   }
@@ -493,25 +500,17 @@ export function MechitzaPreview({
 
   function switchToAndroidAR() {
     exitBrowserAR();
+    setSceneViewerFallback(false);
     setUsingNativeAR(true);
   }
 
   function launchGoogleViewer(event: MouseEvent<HTMLAnchorElement>) {
-    cancelFloorPreparation();
-    setArError(null);
-    setUsingNativeAR(false);
-    setSceneViewerFallback(false);
-    if (window.location.hash === SCENE_VIEWER_FALLBACK_HASH) {
-      const url = new URL(window.location.href);
-      url.hash = "";
-      window.history.replaceState(window.history.state, "", url);
-    }
-    if (customAR && customAR.expiresAt - Date.now() < 15_000) {
+    floorPreparation.cancel();
+    resetARNotice();
+    if (refreshExpiredUpload()) {
       event.preventDefault();
-      setArAttempt((attempt) => attempt + 1);
       return;
     }
-    window.clearTimeout(nativeLaunchTimer.current);
     nativeHiddenAt.current = null;
     nativeLaunchPending.current = true;
     nativeLaunchTimer.current = window.setTimeout(() => {
@@ -613,9 +612,10 @@ export function MechitzaPreview({
 
       <figure className={styles.visualGroup} data-model-release={MECHITZA_MODEL_RELEASE.id} aria-label={showModel ? "Interactive model of the selected arrangement" : "Mechitza with Linen Marquetry glass"}>
         <div ref={modelSurface} className={styles.visual} data-interactive={showModel || undefined}>
-          {showModel && !sessionActive && !activeFloorLoad ? (
+          {showModel && !sessionActive ? (
             <ModelPreview
               url={modelUrl}
+              onARModelReady={browserARReady ? setDisplayedUrl : undefined}
               filmImage={customFilm?.image}
               surface={modelSurface}
               arrangement={people ? model.id : `${model.id}-divider`}
@@ -668,9 +668,22 @@ export function MechitzaPreview({
 
       <div className={styles.actions}>
         <div className={styles.actionButtons}>
-          {!browserARReady && sceneViewerIntent ? (
+          {quickLookHref ? (
+            <a
+              className={`${styles.primaryButton} ${styles.quickLook}`}
+              aria-label="Place in your room"
+              rel="ar"
+              href={quickLookHref}
+              onClick={(event) => {
+                if (refreshExpiredUpload()) event.preventDefault();
+              }}
+            >
+              {/* WebKit expects exactly one image inside a Quick Look link. */}
+              <Image src={SCAN_ICON} width={19} height={19} unoptimized alt="" />
+            </a>
+          ) : primaryGoogleViewer && sceneViewerIntent ? (
             <a className={styles.primaryButton} href={sceneViewerIntent} onClick={launchGoogleViewer}>
-              <ScanLine size={19} aria-hidden /> Place in your room
+              <ScanLine size={19} aria-hidden /> {usingNativeAR ? "Open Google viewer" : "Place in your room"}
             </a>
           ) : canUseAR && (
             <button
@@ -686,7 +699,7 @@ export function MechitzaPreview({
             </button>
           )}
           {activeFloorLoad && (
-            <button className={styles.secondaryButton} type="button" onClick={cancelFloorPreparation}>
+            <button className={styles.secondaryButton} type="button" onClick={floorPreparation.cancel}>
               Cancel
             </button>
           )}
@@ -718,13 +731,16 @@ export function MechitzaPreview({
             <Layers3 size={18} aria-hidden /> {exploded ? "Reassemble" : "Exploded view"}
           </button>
         </div>
-        {browserARReady && sceneViewerIntent && !sessionActive && (
-          <a className={styles.arRetry} href={sceneViewerIntent} onClick={launchGoogleViewer}>
-            Open Google viewer
-          </a>
+        {browserARReady && sceneViewerIntent && !sessionActive && (primaryGoogleViewer ? (
+          <button className={styles.arRetry} type="button" onClick={openAR}>Try browser AR</button>
+        ) : (
+          <a className={styles.arRetry} href={sceneViewerIntent} onClick={launchGoogleViewer}>Open Google viewer</a>
+        ))}
+        {primaryGoogleViewer && sceneViewerIntent && !sceneViewerFallback && (
+          <p className={styles.arNote}>In the Google viewer, tap View in your space.</p>
         )}
-        {!browserARReady && mode === "scene-viewer" && (
-          <p className={styles.arNote}>In the Android viewer, tap View in your space.</p>
+        {quickLookHref && (
+          <p className={styles.arNote}>Choose AR in Quick Look and point your camera at the floor.</p>
         )}
         {sceneViewerFallback && (
           <p className={styles.arNote} role="alert">
@@ -733,13 +749,11 @@ export function MechitzaPreview({
               : "You can still use the 3D preview."}
           </p>
         )}
-        {usingNativeAR && !sceneViewerFallback && (
-          <p className={styles.arNote} role="status">Tap Open Google viewer to try Google’s AR app.</p>
-        )}
         {arError && (
           <p className={styles.arNote} role="alert">
-            {arError === "model" ? "The mechitza couldn’t load for AR." : "The AR camera couldn’t start."}{" "}
-            Try again or use the 3D preview.
+            {arError === "permission" ? "Check camera access for this site."
+              : arError === "model" ? "The mechitza couldn’t load for AR." : "The AR camera couldn’t start."}{" "}
+            {primaryGoogleViewer ? "Try Google’s viewer." : "Try again or use the 3D preview."}
           </p>
         )}
         {arKey && failedARKey === arKey && (
@@ -887,6 +901,14 @@ export function MechitzaPreview({
       )}
       {browserARReady && createPortal(
         <div ref={overlay} className={styles.xrOverlay}>
+          {sessionActive && sessionReady && !placed && floorReady && (
+            <button
+              type="button"
+              className={styles.xrTap}
+              aria-label="Place divider at the ring"
+              onClick={() => controller.current?.place()}
+            />
+          )}
           {sessionActive && placed && (
             <div
               className={styles.xrDrag}
@@ -903,7 +925,7 @@ export function MechitzaPreview({
               <p role="status">
                 {placed ? "Drag to move. Twist with two fingers to rotate."
                   : !sessionReady ? "Loading the divider…"
-                  : floorReady ? "Floor found. Tap Place divider."
+                  : floorReady ? "Tap the ring to place the divider."
                   : "Slowly move your phone over the floor until the placement ring appears."}
               </p>
               <div>

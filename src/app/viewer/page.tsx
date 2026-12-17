@@ -1042,7 +1042,7 @@ export default function DesignPage() {
         className={cn(
           "fixed left-1/2 z-[60] flex -translate-x-1/2 items-center justify-center select-none rounded-full border border-white/10 bg-slate-950/45 p-1.5 shadow-xl backdrop-blur-xl",
           isMobile
-            ? "top-[3.75rem] max-w-[calc(100vw-1.5rem)] gap-1.5"
+            ? "top-[3.75rem] max-w-[calc(100vw-1rem)] gap-1.5 max-[360px]:gap-0.5 max-[340px]:p-0.5"
             : "bottom-6 gap-3"
         )}
       >
@@ -1095,9 +1095,6 @@ export default function DesignPage() {
             {!isMobile && (isSavingImage ? "Rendering…" : "Save Image")}
           </Button>
         )}
-        {/* iOS-mobile-only — renders null elsewhere. Bakes a life-size,
-            grain-baked USDZ of the current design and launches AR Quick Look
-            so it can be hung on a real wall. */}
         {showUIControls && (
           <StepDownloadButton isMobile={isMobile} />
         )}
@@ -1129,7 +1126,7 @@ export default function DesignPage() {
         {showUIControls && (
           <ARButton
             variant="viewer"
-            className="h-9 w-9 justify-center p-0 [&>span]:hidden"
+            className="h-9 w-9 justify-center p-0"
           />
         )}
         {showUIControls && (

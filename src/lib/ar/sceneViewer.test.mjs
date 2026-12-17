@@ -38,3 +38,14 @@ test("Android-native AR routing is independent of phone brand", () => {
   assert.equal(supportsAndroidSceneViewer("Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X)", "https:"), false);
   assert.equal(supportsAndroidSceneViewer("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", "https:"), false);
 });
+
+test("wall art requests vertical placement while the divider keeps floor controls", () => {
+  const page = "https://custom.everwood.shop/shared/example";
+  const art = new URL(getSceneViewerIntent("/api/ar-usdz/test.glb", page, "wall"));
+  assert.equal(art.searchParams.get("file"), "https://custom.everwood.shop/api/ar-usdz/test.glb");
+  assert.equal(art.searchParams.get("mode"), "ar_preferred");
+  assert.equal(art.searchParams.get("enable_vertical_placement"), "true");
+  assert.equal(art.searchParams.get("resizable"), "false");
+  const divider = new URL(getSceneViewerIntent("/model.glb", page));
+  assert.equal(divider.searchParams.has("enable_vertical_placement"), false);
+});

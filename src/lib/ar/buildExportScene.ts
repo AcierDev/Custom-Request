@@ -40,11 +40,6 @@ const FLAT_CELL_INDEX = 15;
 // the only ones that carry grain (aGrainMask = 1).
 const FRONT_FACE_FIRST_VERT = 8;
 
-// Backing board (one simple box behind the tiles). Depth + inset mirror
-// PlywoodBase so it reads the same against a wall.
-const BOARD_THICKNESS = 0.07; // scene units (PlywoodBase baseThickness)
-const BOARD_INSET = 0.5 / INCHES_PER_SCENE_UNIT; // PlywoodBase BACKBOARD_INSET (0.5")
-
 export interface PreblendedAtlas {
   texture: THREE.CanvasTexture;
   grid: number;
@@ -88,6 +83,14 @@ export function buildPreblendedAtlas(
   const data = img.data;
   const opacity = GRAIN_ATLAS.opacity; // 0.4
   const brightness = GRAIN_ATLAS.brightness; // 0.9
+  // Compute the linear-light mix once for each possible input byte. A 2K
+  // atlas otherwise repeats these transfer functions 12 million times.
+  const grainByte = new Uint8Array(256);
+  for (let value = 0; value < grainByte.length; value++) {
+    const gl = srgbToLinear(value / 255);
+    const blended = ((1 - opacity) + opacity * gl) * brightness;
+    grainByte[value] = Math.round(linearToSrgb(blended) * 255);
+  }
 
   // Flat cell (15) bounds — non-grain faces sample this; it must be solid
   // white × brightness (in linear) just like the runtime back/side faces.
@@ -107,12 +110,9 @@ export function buildPreblendedAtlas(
         data[idx] = data[idx + 1] = data[idx + 2] = flatByte;
         continue; // alpha untouched
       }
-      for (let ch = 0; ch < 3; ch++) {
-        const gl = srgbToLinear(data[idx + ch] / 255);
-        // mix(white=1, grain, opacity) × brightness — runtime's linear math.
-        const blended = ((1 - opacity) + opacity * gl) * brightness;
-        data[idx + ch] = Math.round(linearToSrgb(blended) * 255);
-      }
+      data[idx] = grainByte[data[idx]];
+      data[idx + 1] = grainByte[data[idx + 1]];
+      data[idx + 2] = grainByte[data[idx + 2]];
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -159,10 +159,14 @@ function normalizeHex(color: string): string {
  */
 export function buildExportScene(
   snapshot: ArtSnapshot,
-  grainImg: HTMLImageElement | null
+  grainImg: HTMLImageElement | null,
+  target: "glb" | "preview" = "preview",
 ): THREE.Group {
   const root = new THREE.Group();
   root.name = "EverwoodArtPanel";
+  // Google's viewer only accepts a subset of glTF extensions. The glTF
+  // default IOR avoids exporting KHR_materials_ior for matte surfaces.
+  const ior = target === "glb" ? 1.5 : 1.0;
 
   // Inner group carries the live group-level orientation rotation (the wedge
   // instance coords are group-local). Both tiles and board live here so they
@@ -178,10 +182,6 @@ export function buildExportScene(
   // per color. mergeGeometries requires an identical attribute set across the
   // group, so we drop aGrainMask (and uv when there's no map).
   const byColor = new Map<string, THREE.BufferGeometry[]>();
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let minY = Infinity;
-  let maxY = -Infinity;
 
   for (const s of snapshot.instances) {
     const g = createWedgeGeometry();
@@ -214,11 +214,6 @@ export function buildExportScene(
     );
     g.applyMatrix4(matrix); // bakes position + transforms normals (uniform scale)
 
-    if (s.px < minX) minX = s.px;
-    if (s.px > maxX) maxX = s.px;
-    if (s.py < minY) minY = s.py;
-    if (s.py > maxY) maxY = s.py;
-
     const key = normalizeHex(s.color);
     const list = byColor.get(key);
     if (list) list.push(g);
@@ -243,35 +238,26 @@ export function buildExportScene(
       map: atlas ? atlas.texture : null,
       roughness: 1,
       metalness: 0,
-      ior: 1.0,
+      ior,
       clearcoat: 0,
     });
     inner.add(new THREE.Mesh(merged, material));
   }
 
-  // Backing board — centered on the tile grid (in the unrotated local frame,
-  // shared with the tiles via `inner`).
-  const tileCenterX = Number.isFinite(minX) ? (minX + maxX) / 2 : 0;
-  const tileCenterY = Number.isFinite(minY) ? (minY + maxY) / 2 : 0;
-  const board = new THREE.Mesh(
-    new THREE.BoxGeometry(
-      Math.max(snapshot.totalWidth, 0.01),
-      Math.max(snapshot.totalHeight - 2 * BOARD_INSET, 0.01),
-      BOARD_THICKNESS
-    ),
-    new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(
-        snapshot.backboardColor ?? DEFAULT_AR_BACKBOARD_COLOR
-      ),
-      roughness: 1, // matte — no AR sheen on the backing board
-      metalness: 0,
-      ior: 1.0, // zero dielectric specular (see tile material note)
-      clearcoat: 0,
-    })
-  );
-  // Tiles' back face sits near z = 0; place the board immediately behind it.
-  board.position.set(tileCenterX, tileCenterY, -BOARD_THICKNESS / 2);
-  inner.add(board);
+  // The live preview has already resolved each panel's inset and spacing.
+  // Keep the gaps open and rotate the boards together with their tiles.
+  const boardMaterial = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(snapshot.backboardColor ?? DEFAULT_AR_BACKBOARD_COLOR),
+    roughness: 1,
+    metalness: 0,
+    ior,
+    clearcoat: 0,
+  });
+  for (const body of snapshot.backboardBodies) {
+    const board = new THREE.Mesh(new THREE.BoxGeometry(...body.size), boardMaterial);
+    board.position.set(...body.center);
+    inner.add(board);
+  }
 
   // Center the whole assembly at the origin (cleaner AR placement), then scale
   // scene-units → meters for life-size. Recenter BEFORE scaling.
