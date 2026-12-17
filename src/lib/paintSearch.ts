@@ -1,5 +1,5 @@
 import {
-  ANY_PAINT_BRAND, HGTV_HOME, inPaintPool,
+  ANY_PAINT_BRAND, inPaintPool,
   brandDisplayName, isLowesMatchColor, isVerifiedPaint,
   type PaintColor,
 } from "./paint.ts";
@@ -9,11 +9,14 @@ import { hexToLab } from "./paintMixSimulator.ts";
 export const MAX_PAINT_RESULTS = 48;
 
 export const normalizePaintCode = (code: string) =>
-  code.toUpperCase().replace(/\s+/g, "").replace(/^(HGSW|SW)-/, "$1");
+  code.toUpperCase().replace(/\s+/g, "").replace(/^(HGSW|SW|PPG|COL)-/, "$1")
+    // Glidden publishes both COL and PPG identifiers for the same formula.
+    .replace(/^COL(?=\d)/, "PPG");
 
 export function paintSearchLabel(color: PaintColor): string {
   const display = [brandDisplayName(color.brand), color.code];
   if (color.available === false) display.push("Reference only");
+  else if (color.archived) display.push("Archive · Orderable");
   else if (isLowesMatchColor(color)) display.push("Lowe’s");
   else if (color.brand === "Valspar") display.push("Independent retailer");
   return display.filter(Boolean).join(" · ");
@@ -50,7 +53,12 @@ export interface PaintSearchResult {
 // A stable tie resolves to a Lowe’s code, then another coded paint, then
 // a name-only chip. The UI can page through all matches without re-sorting.
 export function rankPaintSearch(colors: PaintColor[], brand: string, query: string) {
-  const targetHex = parsePaintQuery(query);
+  // DE5000 and DEA100 are paint identifiers as well as valid bare HEX.
+  // An explicit # always means RGB, even if a paint has the same code.
+  const code = normalizePaintCode(query);
+  const identifier = /^DE[A-F0-9]{4}$/.test(code) &&
+    colors.some(c => c.code === code && inPaintPool(c, brand));
+  const targetHex = identifier ? undefined : parsePaintQuery(query);
   if (!targetHex) return { targetHex, results: searchByNameOrCode(colors, brand, query) };
 
   const direct: PaintLab[] = [];
@@ -109,21 +117,36 @@ function searchByNameOrCode(colors: PaintColor[], brand: string, query: string):
 
 // Match full identifiers only. An HGSW number must never resolve to SW,
 // even when the current retailer catalog lacks the HGSW number.
-const PAINT_CODE = /\b(?:(?:HG)?SW[\s-]*\d{1,4}|\d{4}\s*-\s*\d{1,2}[A-Z]?|[MPTV]\d{3}(?:-\d)?|CI\d+)\b(?!-\w)/gi;
+const PAINT_CODE = /\b(?:(?:PPG|COL)[\s-]*(?:\d{4}-\d|\d{2}-\d{2})|DE[A-Z]{0,2}\s*\d{2,4}|\d{2}[A-Z]{2}\s*\d{2}\/\d{3}|(?:HG)?SW[\s-]*\d{1,4}|\d{4}\s*-\s*\d{1,2}[A-Z]?|[MPTV]\d{3}(?:-\d)?|CI\d+)\b(?!-\w)/gi;
 
 export function parsePaintCodes(text: string, colors: PaintColor[]) {
   if (!text.trim()) return [];
   const index = new Map<string, PaintColor>();
   for (const color of colors) {
-    if (!isVerifiedPaint(color) ||
-        ![HGTV_HOME, "Sherwin-Williams", "Valspar"].includes(color.brand)) continue;
+    if (!isVerifiedPaint(color)) continue;
     if (color.previousCode) index.set(normalizePaintCode(color.previousCode), color);
-    index.set(normalizePaintCode(color.code!), color);
+    const code = normalizePaintCode(color.code!);
+    // Valspar and Benjamin Moore share two identifiers (2011-10 and 2009-10).
+    // Existing bare codes use Valspar. "BM 2011-10" selects the other formula.
+    if (!index.has(code) || color.brand === "Valspar") index.set(code, color);
+    if (color.brand === "Benjamin Moore") index.set("BM:" + code, color);
+    if (color.brand === "Behr") index.set("BEHR:" + code, color);
   }
-  return Array.from(text.matchAll(PAINT_CODE), ([token]) => {
-    const key = normalizePaintCode(token).replace(/^(HGSW|SW)(\d+)$/, (_, prefix, n) =>
-      prefix + n.padStart(4, "0"));
-    const color = index.get(key);
-    return { code: color?.code ?? token.trim().toUpperCase(), color };
+  return text.split(/[,;\n]+/).flatMap((entry) => {
+    const part = entry.trim();
+    const prefix = part.match(/^(BM|Benjamin Moore|Behr)\s+(.+)$/i);
+    const key = prefix
+      ? (/^Behr$/i.test(prefix[1]) ? "BEHR:" : "BM:") + normalizePaintCode(prefix[2])
+      : normalizePaintCode(part);
+    // Exact delimited codes include numeric and irregular dealer identifiers.
+    // Free text and numbered lists still require an unmistakable paint pattern.
+    const exact = index.get(key);
+    if (prefix || exact) return [{ code: exact?.code ?? part, color: exact }];
+    return Array.from(part.matchAll(PAINT_CODE), ([token]) => {
+      const code = normalizePaintCode(token).replace(/^(HGSW|SW)(\d+)$/, (_, brand, n) =>
+        brand + n.padStart(4, "0"));
+      const color = index.get(code);
+      return { code: color?.code ?? token.trim().toUpperCase(), color };
+    });
   });
 }

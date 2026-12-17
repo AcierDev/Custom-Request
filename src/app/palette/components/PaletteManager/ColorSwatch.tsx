@@ -43,6 +43,7 @@ const REDUNDANT_SHERWIN_BRAND = /^(?:HGTV )?SW\s+[—–-]\s+(?=(?:HG)?SW)/i;
 const BRAND_LABEL_PREFIX = /^(HGTV Home by Sherwin-Williams|Sherwin-Williams|Benjamin Moore)(?=\s+[—–-]\s+|$)/;
 function compactPaintLabel(label: string): string {
   return label
+    .replace(/^Sherwin-Williams \(archive\) — /, "Archive · ")
     .replace(BRAND_LABEL_PREFIX, (brand) => SHORT_BRAND_NAMES[brand])
     .replace(REDUNDANT_SHERWIN_BRAND, "");
 }
@@ -357,7 +358,7 @@ export function ColorSwatch({
                     style={textColorStyle}
                   >
                     {isPaintCard && code && SHERWIN_CODE_PREFIX.test(code)
-                      ? code
+                      ? code + (brand.endsWith(" (archive)") ? " · Archive" : "")
                       : `${SHORT_BRAND_NAMES[brand] ?? brand}${isPaintCard && code ? ` · ${code}` : ""}`}
                   </div>
                 )}
@@ -425,22 +426,19 @@ export function ColorSwatch({
             </div>
           )}
           {paintLowesWarning && paintBackup && (
-            <details className="mt-2 rounded-md bg-black/70 p-2 text-[11px] text-white ring-1 ring-amber-300/50" onClick={(event) => event.stopPropagation()}>
-              <summary className="cursor-pointer font-semibold text-amber-200">
+            <div
+              className="mt-2 rounded-md bg-black/70 p-2 text-[11px] leading-snug text-white ring-1 ring-amber-300/50"
+              aria-label="Closer alternative"
+            >
+              <span className="font-semibold text-amber-200">
                 Outside Lowe’s{typeof paintBackupDeltaE === "number"
                   ? ` · ΔE ${formatPaintMatchDeltaE(paintBackupDeltaE)}`
                   : typeof paintBackupMatch === "number" ? ` · ${paintBackupMatch}%` : ""}
-              </summary>
-              <div className="mt-2 whitespace-normal break-words leading-snug">
-                <span className="block font-semibold">Closer alternative</span>
-                {compactPaintLabel(paintBackup)}
-              </div>
-              <span className="tabular-nums">
-                {typeof paintBackupDeltaE === "number"
-                  ? `ΔE ${formatPaintMatchDeltaE(paintBackupDeltaE)}`
-                  : typeof paintBackupMatch === "number" ? `${paintBackupMatch}% match` : ""}
               </span>
-            </details>
+              <span className="mt-1 block whitespace-normal break-words font-medium">
+                {compactPaintLabel(paintBackup)}
+              </span>
+            </div>
           )}
 
           {paintMixRecipe && (

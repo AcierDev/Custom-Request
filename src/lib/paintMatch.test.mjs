@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { deltaE2000, hexToLab } from "./paintMixSimulator.ts";
-import { BRAND_OPTIONS, LOWES_MATCHES, purchaseLabel } from "./paint.ts";
+import { PAINT_CATALOGS, BRAND_OPTIONS, LOWES_MATCHES, purchaseLabel } from "./paint.ts";
 import * as paintMatchModule from "./paintMatch.ts";
 import {
   findClosestPaintMatches,
@@ -33,14 +33,7 @@ const SECONDARY_LOWES_DISTANCE = 4;
 const ORIGINAL_COLOR_NAME = "Original color";
 const GROUNDED_PAINT_NAME = "Valspar — 4010-4 — Indigo Streamer";
 
-const PAINT_DATASET_PATHS = [
-  "../../public/paints/behr/colors.json",
-  "../../public/paints/sherwin/colors.json",
-  "../../public/paints/valspar/colors.json",
-  "../../public/paints/ppg/colors.json",
-  "../../public/paints/benjamin_moore/colors.json",
-  "../../public/paints/hgtv_home/colors.json",
-];
+const PAINT_DATASET_PATHS = PAINT_CATALOGS.map((key) => "../../public/paints/" + key + "/colors.json");
 
 const loadPaints = (paths = PAINT_DATASET_PATHS) =>
   paths.flatMap((path) =>
@@ -206,7 +199,7 @@ test("Lowe's + fallback keeps the primary pool at Lowe's", () => {
   assert.deepEqual(pool, [lowesPaint]);
 });
 
-test("Verified colors includes code-bearing Behr and excludes PPG", () => {
+test("Verified colors include code-bearing Behr and exclude uncoded PPG references", () => {
   const verifiedPaint = {
     name: "Verified candidate",
     code: "VAL 1",

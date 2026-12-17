@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import {
-  ANY_PAINT_BRAND, HGTV_HOME, LOWES_MATCHES, LOWES_WITH_FALLBACK, VERIFIED_PAINT_COLORS,
+  PAINT_CATALOGS, ANY_PAINT_BRAND, HGTV_HOME, LOWES_MATCHES, LOWES_WITH_FALLBACK, VERIFIED_PAINT_COLORS,
   configuredPaintMixAnchors, isLowesMatchColor, purchaseLabel,
 } from "./paint.ts";
 import {
@@ -11,12 +11,12 @@ import {
 } from "./paintMatch.ts";
 import { hexToLab } from "./paintMixSimulator.ts";
 import {
-  MAX_PAINT_RESULTS, parsePaintCodes, parsePaintQuery, previousPaintLabel,
+  MAX_PAINT_RESULTS, paintSearchLabel, parsePaintCodes, parsePaintQuery, previousPaintLabel,
   rankPaintSearch, searchPaints,
 } from "./paintSearch.ts";
-import { createPaintLookup } from "./agentDesign/paintLookup.ts";
+import { PAINT_BRAND_KEYS, createPaintLookup } from "./agentDesign/paintLookup.ts";
 
-const paints = ["sherwin", "valspar", "hgtv_home", "behr", "benjamin_moore", "ppg"]
+const paints = PAINT_CATALOGS
   .flatMap((dir) => JSON.parse(readFileSync(new URL("../../public/paints/" + dir + "/colors.json", import.meta.url))));
 const wall = getGroundablePaintColors(paints, LOWES_MATCHES);
 const search = (query, brand = ANY_PAINT_BRAND) => searchPaints(paints, brand, query);
@@ -131,4 +131,36 @@ test("browsing exposes all pages while first-page lookup stays capped", () => {
   const matching = rankPaintSearch(paints, LOWES_MATCHES, "blue").results;
   assert.ok(matching.length > MAX_PAINT_RESULTS);
   assert.ok(matching.every(({ paintColor }) => isLowesMatchColor(paintColor)));
+});
+
+test("all catalog sources participate in code lookup, search and verified matching", () => {
+  assert.deepEqual([...PAINT_CATALOGS].sort(), [...PAINT_BRAND_KEYS].sort());
+  const lookup = createPaintLookup();
+  const verified = getGroundablePaintColors(paints, VERIFIED_PAINT_COLORS);
+  const archive = verified.filter(p => p.brand === "Sherwin-Williams" && p.archived);
+  assert.equal(archive.length, 220);
+  assert.equal(verified.length, 20280);
+  assert.ok(archive.every(c => !isLowesMatchColor(c) && paintSearchLabel(c).includes("Orderable")));
+  for (const code of ["SW 2927", "SW 2924", "PPG0993-1", "00NN 05/000", "DE5000", "DEBN15", "HC-70", "PM-19"]) {
+    const [match] = search(code, VERIFIED_PAINT_COLORS);
+    assert.equal(match.code, code);
+    assert.equal(lookup.lookup(code).hex, match.hex);
+    assert.ok(!isLowesMatchColor(match));
+  }
+  assert.equal(search("COL0993-1")[0].code, "PPG0993-1");
+  assert.equal(lookup.lookup("COL0993-1").code, "PPG0993-1");
+  assert.equal(rankPaintSearch(paints, ANY_PAINT_BRAND, "#DE5000").targetHex, "#DE5000");
+  assert.equal(search("DEA100")[0].name, "Putnam Plum");
+  assert.deepEqual(parsePaintCodes("SW 2927, PPG0993-1, COL0993-1, 00NN 05/000, DEBN15", paints)
+    .map(r => r.color?.code), ["SW 2927", "PPG0993-1", "PPG0993-1", "00NN 05/000", "DEBN15"]);
+});
+
+test("pasted lists keep every verified paint code and disambiguate the two shared numbers", () => {
+  const all = getGroundablePaintColors(paints, VERIFIED_PAINT_COLORS);
+  const entries = all.map(p => p.brand === "Benjamin Moore" ? "BM " + p.code : p.code);
+  const parsed = parsePaintCodes(entries.join(", "), paints);
+  assert.equal(parsed.length, all.length);
+  for (let i = 0; i < all.length; i++) assert.equal(parsed[i].color, all[i], entries[i]);
+  assert.deepEqual(parsePaintCodes("BM 2011-10, 2011-10, Behr M500-7, HC-70, 1232", paints)
+    .map(hit => hit.color?.brand), ["Benjamin Moore", "Valspar", "Behr", "Benjamin Moore", "Benjamin Moore"]);
 });

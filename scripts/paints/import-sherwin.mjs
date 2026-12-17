@@ -4,10 +4,8 @@
 //   node scripts/paints/import-sherwin.mjs
 //
 // Source: https://api.sherwin-williams.com/prism/v1/colors/sherwin
-// This is the same feed swcolor.sherwin-williams.com renders, so the
-// hex, color NUMBER and the `archived` flag are authoritative. We map
-// `archived` -> available:false, which is exactly the set of colors
-// that "don't show up" when you try to buy them at the store.
+// Sherwin-Williams sells archived formulas as paint and Color to Go samples.
+// https://www.sherwin-williams.com/en-us/color/color-family/archived-paint-colors
 
 import { writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -55,7 +53,8 @@ export function normalizeSherwinColors(raw) {
       hex: c.hex.toLowerCase(),
       brand: BRAND,
       retailer: RETAILER,
-      available: c.archived !== true,
+      available: true,
+      ...(c.archived === true ? { archived: true } : {}),
       lrv:
         typeof c.lrv === "number"
           ? Math.round(c.lrv * LRV_DECIMAL_FACTOR) / LRV_DECIMAL_FACTOR
@@ -63,13 +62,10 @@ export function normalizeSherwinColors(raw) {
       ...(collections ? { collections } : {}),
     });
   }
-  // Stable order: in-stock first, then by code.
+  // Preserve the existing order so current codes win equal-distance ties.
   out.sort((a, b) =>
-    a.available === b.available
-      ? a.code.localeCompare(b.code, undefined, { numeric: true })
-      : a.available
-        ? -1
-        : 1
+    Number(!!a.archived) - Number(!!b.archived) ||
+    a.code.localeCompare(b.code, undefined, { numeric: true })
   );
   return out;
 }
@@ -83,14 +79,14 @@ async function main() {
     throw new Error("SW API returned no colors");
 
   const colors = normalizeSherwinColors(raw);
-  const archived = colors.filter((c) => !c.available).length;
+  const archived = colors.filter((c) => c.archived).length;
 
   await mkdir(dirname(OUT), { recursive: true });
   await writeFile(OUT, JSON.stringify(colors, null, 2) + "\n");
 
   process.stdout.write(
-    `Wrote ${colors.length} colors (${colors.length - archived} available, ` +
-      `${archived} discontinued) -> ${OUT}\n`
+    `Wrote ${colors.length} orderable colors (${colors.length - archived} current, ` +
+      `${archived} archived) -> ${OUT}\n`
   );
 }
 

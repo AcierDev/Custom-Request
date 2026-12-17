@@ -96,6 +96,9 @@ export function PaintColorSearch({
               Use closest Lowe’s color · {nearest.paintColor.name} {nearest.paintColor.code} · ΔE {formatPaintMatchDeltaE(nearest.distance)}
             </button>
           )}
+          {selectedPaint.archived && (
+            <p className="mt-1">Sherwin-Williams sells this archive color as paint or a Color to Go sample.</p>
+          )}
           {selectedPaint.available === false && (
             <p className="mt-1">This code is off the current wall. Bring a physical sample for a custom match.</p>
           )}

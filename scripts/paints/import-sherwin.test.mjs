@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { normalizeSherwinColors } from "./import-sherwin.mjs";
 
@@ -50,7 +51,7 @@ const RAW_COLORS = [
   },
 ];
 
-test("normalizes official collection metadata without changing availability", () => {
+test("keeps collection metadata and lists orderable archive codes after current colors", () => {
   const colors = normalizeSherwinColors(RAW_COLORS);
 
   assert.equal(colors.length, EXPECTED_NORMALIZED_COUNT);
@@ -70,10 +71,33 @@ test("normalizes official collection metadata without changing availability", ()
   );
   assert.deepEqual(nonHistoric?.collections, [HISTORIC_EXTERIOR_COLLECTION]);
 
-  const archived = colors.find(
-    ({ code }) => code === `SW ${ARCHIVED_HISTORIC_NUMBER}`,
-  );
-  assert.equal(archived?.available, false);
+  const archived = colors.at(-1);
+  assert.equal(archived.code, `SW ${ARCHIVED_HISTORIC_NUMBER}`);
+  assert.equal(archived.available, true);
+  assert.equal(archived.archived, true);
+  assert.equal(archived.retailer, "Sherwin-Williams");
+  assert.deepEqual(archived.collections, [HISTORIC_INTERIOR_COLLECTION]);
+});
+
+test("the published catalog includes all orderable Sherwin-Williams archive colors", () => {
+  const colors = JSON.parse(readFileSync(
+    new URL("../../public/paints/sherwin/colors.json", import.meta.url),
+    "utf8",
+  ));
+  const byCode = new Map(colors.map((color) => [color.code, color]));
+  assert.equal(byCode.size, colors.length);
+  assert.equal(byCode.size, 1948);
+  assert.equal(colors.filter((color) => color.archived).length, 220);
+  assert.ok(colors.every((color) => color.available && color.retailer === "Sherwin-Williams"));
+  for (const [code, name, hex] of [
+    ["SW 2924", "Woodsy Brown", "#3d271d"],
+    ["SW 2927", "Weathervane", "#2c201a"],
+  ]) {
+    const color = byCode.get(code);
+    assert.equal(color.name, name);
+    assert.equal(color.hex, hex);
+    assert.equal(color.archived, true);
+  }
 });
 
 test("omits empty collection metadata and de-duplicates color numbers", () => {

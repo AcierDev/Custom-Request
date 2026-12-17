@@ -2,17 +2,16 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { appPath } from "@/lib/appPaths";
-import type { PaintColor } from "@/lib/paint";
+import { PAINT_CATALOGS, type PaintColor } from "@/lib/paint";
 
-const CATALOGS = ["behr", "sherwin", "valspar", "ppg", "benjamin_moore", "hgtv_home"];
 const EMPTY: PaintColor[] = [];
 let pending: Promise<PaintColor[]> | undefined;
 
 // Share a snapshot across the palette editor and both viewers. Never match
 // against an incomplete set, or cache a failed download across retries.
 function loadCatalog() {
-  return pending ??= Promise.all(CATALOGS.map(async (brand) => {
-    const path = appPath(`/paints/${brand}/colors.json?v=lowes-20261214`);
+  return pending ??= Promise.all(PAINT_CATALOGS.map(async (brand) => {
+    const path = appPath(`/paints/${brand}/colors.json?v=paints-20261217`);
     const result = await fetch(path);
     if (!result.ok) throw new Error(`Paint catalog ${brand}: ${result.status}`);
     const colors: PaintColor[] = await result.json();

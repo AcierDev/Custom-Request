@@ -7,7 +7,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import { usePaintCatalog } from "@/hooks/usePaintCatalog";
-import { LOWES_MATCHES, brandDisplayName, isLowesMatchColor, purchaseLabel, type BrandOption } from "@/lib/paint";
+import { LOWES_MATCHES, VERIFIED_PAINT_COLORS, brandDisplayName, isLowesMatchColor, purchaseLabel, type BrandOption } from "@/lib/paint";
 import { formatPaintMatchDeltaE, paintPoolLabel } from "@/lib/paintMatch";
 import {
   buildPaintList, paintListHtml, paintListText,
@@ -54,6 +54,7 @@ function MatchRow({ row }: { row: PaintListRow }) {
           <span className="block break-words font-medium leading-snug text-white">{paint.name}</span>
           <span className="block text-xs text-slate-400">
             {brand} {paint.code && <b className="font-medium text-blue-200">{paint.code}</b>}
+            {paint.archived && " · Archive"}
             {paint.brand === "Valspar" && !isLowesMatchColor(paint) && " · Dealer"}
           </span>
         </span>
@@ -85,9 +86,13 @@ type PaintListProps = {
 };
 
 export function PaintListDialog({
-  title, palette, brand = LOWES_MATCHES, mode = "independent", children,
+  title, palette, brand: selectedBrand, mode = "independent", children,
 }: PaintListProps) {
   const [open, setOpen] = useState(false);
+  // The editor already has a brand selector. Official palette cards open
+  // this dialog directly, so expose the full catalog there as well.
+  const [allBrands, setAllBrands] = useState(false);
+  const brand = selectedBrand ?? (allBrands ? VERIFIED_PAINT_COLORS : LOWES_MATCHES);
   const [sheen, setSheen] = useState("Semi-Gloss");
   const [size, setSize] = useState("Sample (8 oz)");
   const [copied, setCopied] = useState(false);
@@ -127,9 +132,28 @@ export function PaintListDialog({
           <DialogTitle ref={heading} tabIndex={-1} className="truncate text-xl outline-none">
             {title} · Paint list
           </DialogTitle>
-          <DialogDescription className="text-xs text-slate-300">
+          <DialogDescription className={selectedBrand ? "text-xs text-slate-300" : "sr-only"}>
             {paintPoolLabel(brand)} · Single paints
           </DialogDescription>
+          {!selectedBrand && (
+            <div role="group" aria-label="Paint selection" className="flex rounded-lg bg-white/5 p-1 text-xs">
+              {[LOWES_MATCHES, VERIFIED_PAINT_COLORS].map(option => (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={option === brand}
+                  className="min-h-9 flex-1 rounded-md px-2 font-medium text-slate-300 hover:text-white aria-pressed:bg-blue-600 aria-pressed:text-white"
+                  onClick={() => {
+                    setAllBrands(option === VERIFIED_PAINT_COLORS);
+                    setChecksOnly(false);
+                    setCopied(false);
+                  }}
+                >
+                  {option === LOWES_MATCHES ? "Lowe’s only" : "All verified colors"}
+                </button>
+              ))}
+            </div>
+          )}
         </DialogHeader>
         {error ? (
           <Button variant="ghost" onClick={retry}>Couldn’t load paints. Retry</Button>

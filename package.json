@@ -15,7 +15,7 @@
     "test:step-worker-build": "node --experimental-vm-modules --no-warnings --test src/lib/step/stepWorkerBundle.test.mjs",
     "test:palette-blend": "node --no-warnings --test src/app/palette/components/PaletteManager/paletteWideBlend.test.mjs",
     "test:square-gap": "node --no-warnings --test src/lib/squareGap.test.mjs src/lib/urlUtils.test.mjs",
-    "test:paint": "node --no-warnings --test scripts/paints/import-behr.test.mjs scripts/paints/import-sherwin.test.mjs scripts/paints/import-hgtv-home.test.mjs scripts/paints/import-valspar.test.mjs src/lib/paint.test.mjs src/lib/paintMatch.test.mjs src/lib/paintColorMath.test.mjs src/lib/sherwinHistoricDataset.test.mjs src/lib/agentDesign/agentDesign.test.mjs src/app/palette/paintLightnessDefault.test.mjs src/app/palette/paintMatchMixControls.test.mjs src/app/palette/components/PaletteManager/ColorSwatch.lowesFallback.test.mjs src/app/palette/components/PaletteManager/PaintColorSearch.test.mjs src/store/customStore.paintMetadata.test.mjs src/lib/paintSearch.test.mjs src/lib/paintList.test.mjs",
+    "test:paint": "node --no-warnings --test scripts/paints/import-behr.test.mjs scripts/paints/import-sherwin.test.mjs scripts/paints/import-hgtv-home.test.mjs scripts/paints/import-valspar.test.mjs scripts/paints/import-dunn-edwards.test.mjs scripts/paints/import-ppg.test.mjs scripts/paints/import-glidden.test.mjs src/lib/paint.test.mjs src/lib/paintMatch.test.mjs src/lib/paintColorMath.test.mjs src/lib/sherwinHistoricDataset.test.mjs src/lib/agentDesign/agentDesign.test.mjs src/app/palette/paintLightnessDefault.test.mjs src/app/palette/paintMatchMixControls.test.mjs src/app/palette/components/PaletteManager/ColorSwatch.lowesFallback.test.mjs src/app/palette/components/PaletteManager/PaintColorSearch.test.mjs src/store/customStore.paintMetadata.test.mjs src/lib/paintSearch.test.mjs src/lib/paintList.test.mjs",
     "test:step-geometry": "node --no-warnings --test src/lib/wedgeGeometry.test.mjs src/lib/backboardGeometry.test.mjs",
     "test:step": "npm run test:step-geometry && node --no-warnings --test src/lib/ar/artSnapshot.test.mjs src/lib/step/stepMetadata.test.mjs src/lib/step/stepModel.test.mjs src/lib/step/openCascadeExporter.test.mjs src/lib/step/exportStep.test.mjs",
     "test:room-photo": "node --no-warnings --test src/lib/roomPhoto/wallPose.test.mjs src/lib/roomPhoto/floodSelect.test.mjs",
@@ -26,6 +26,8 @@
     "paints:sherwin": "node scripts/paints/import-sherwin.mjs",
     "paints:behr": "node scripts/paints/import-behr.mjs",
     "paints:valspar": "node scripts/paints/import-valspar.mjs",
+    "paints:dunn-edwards": "node scripts/paints/import-dunn-edwards.mjs",
+    "paints:glidden": "node scripts/paints/import-glidden.mjs",
     "paints:ppg": "node scripts/paints/import-ppg.mjs",
     "paints:benjamin-moore": "node scripts/paints/import-benjamin-moore.mjs",
     "paints:hgtv-home": "node scripts/paints/import-hgtv-home.mjs"

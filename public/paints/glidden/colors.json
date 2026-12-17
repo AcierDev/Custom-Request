@@ -1,0 +1,8634 @@
+[
+  {
+    "name": "Onyx Black",
+    "code": "00NN 05/000",
+    "hex": "#3c3b3c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Deep Onyx",
+    "code": "00NN 07/000",
+    "hex": "#454444",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Grey Metal",
+    "code": "00NN 10/000",
+    "hex": "#515051",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Grey Tabby",
+    "code": "00NN 16/000",
+    "hex": "#6c6b6c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Elegant Charcoal",
+    "code": "00NN 20/000",
+    "hex": "#79787a",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Seal Grey",
+    "code": "00NN 25/000",
+    "hex": "#868586",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Granite Grey",
+    "code": "00NN 37/000",
+    "hex": "#a3a2a3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pebble Grey",
+    "code": "00NN 53/000",
+    "hex": "#c0bebf",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Universal Grey",
+    "code": "00NN 62/000",
+    "hex": "#cfced0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Snowfield White",
+    "code": "00NN 72/000",
+    "hex": "#dddcdd",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Red Delicious",
+    "code": "00YR 08/409",
+    "hex": "#91353d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Cherry Red",
+    "code": "00YR 15/510",
+    "hex": "#bd3c4b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Earth Brown",
+    "code": "00YY 07/093",
+    "hex": "#54473d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Rich Mocha",
+    "code": "00YY 09/186",
+    "hex": "#6b543d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Brown Study",
+    "code": "00YY 12/173",
+    "hex": "#755d47",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Warm Spice Brown",
+    "code": "00YY 12/279",
+    "hex": "#815f3c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "New Bedford Brown",
+    "code": "00YY 16/201",
+    "hex": "#886d52",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Goldstone",
+    "code": "00YY 19/261",
+    "hex": "#95734f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Copper Haypenny",
+    "code": "00YY 22/241",
+    "hex": "#9e7e5c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Gentle Fawn",
+    "code": "00YY 26/220",
+    "hex": "#a78869",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sandy Cove",
+    "code": "00YY 30/200",
+    "hex": "#af9175",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Tantalizing Tan",
+    "code": "00YY 35/180",
+    "hex": "#b89d83",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Onionskin Tan",
+    "code": "00YY 37/221",
+    "hex": "#c3a283",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Worsted Tan",
+    "code": "00YY 40/159",
+    "hex": "#c2a891",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Family Legacy Tan",
+    "code": "00YY 43/196",
+    "hex": "#c9ab8f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Tan Suede Gloves",
+    "code": "00YY 48/171",
+    "hex": "#d2b69d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Peachwood",
+    "code": "00YY 50/306",
+    "hex": "#e3b687",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Desert Sand",
+    "code": "00YY 52/119",
+    "hex": "#d2bead",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Castaway Shore Beige",
+    "code": "00YY 54/146",
+    "hex": "#d9c0ab",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Antique Bisque",
+    "code": "00YY 56/173",
+    "hex": "#dfc3a9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Belgian Waffle",
+    "code": "00YY 57/299",
+    "hex": "#efc294",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pink Beige",
+    "code": "00YY 59/098",
+    "hex": "#dac8ba",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Tea & Honey",
+    "code": "00YY 62/144",
+    "hex": "#e4ccb7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Glazed Peach",
+    "code": "00YY 62/255",
+    "hex": "#f2caa2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Canyon Echo",
+    "code": "00YY 63/024",
+    "hex": "#d7d1ce",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Venus Star",
+    "code": "00YY 65/189",
+    "hex": "#eed0b4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Orange Pekoe",
+    "code": "00YY 67/212",
+    "hex": "#f3d2b2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pavilion Peach",
+    "code": "00YY 71/150",
+    "hex": "#f1d8c2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Everclear Blue",
+    "code": "01BB 69/098",
+    "hex": "#c9d9e9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Lilac Bouquet",
+    "code": "02RB 53/171",
+    "hex": "#c4badd",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Juicy Cantaloupe",
+    "code": "02YY 55/518",
+    "hex": "#ffba6d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Night Magic Violet",
+    "code": "03RB 42/220",
+    "hex": "#b3a7d3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Orchid Lane",
+    "code": "03RB 58/148",
+    "hex": "#cbc3e2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Iced Purple",
+    "code": "03RB 63/122",
+    "hex": "#d3cbe5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Clipper Ship Blue",
+    "code": "04BB 22/402",
+    "hex": "#0081c2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Tranquil Blue",
+    "code": "04BB 57/189",
+    "hex": "#aac9e8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Amethyst Ice",
+    "code": "04RB 71/082",
+    "hex": "#dfd8ea",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Candy Apple",
+    "code": "04YR 11/537",
+    "hex": "#b1333f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Egyptian Sun",
+    "code": "04YY 51/583",
+    "hex": "#fbb158",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Poinsettia Red",
+    "code": "05YR 15/555",
+    "hex": "#c33e49",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Marigold Petals",
+    "code": "05YY 42/727",
+    "hex": "#f4a027",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Orange Blossom",
+    "code": "05YY 72/254",
+    "hex": "#fbd6af",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Violet Tinge",
+    "code": "06RB 76/056",
+    "hex": "#e6e0ed",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Rapture Red",
+    "code": "07YR 10/489",
+    "hex": "#a9333d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Summer Lily Orange",
+    "code": "08YY 56/528",
+    "hex": "#fcbb69",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Blue Collar",
+    "code": "09BB 51/218",
+    "hex": "#9cbfe3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Classic Burgundy",
+    "code": "09YR 05/305",
+    "hex": "#77393e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Deep Arctic Night Blue",
+    "code": "10BB 07/150",
+    "hex": "#364c63",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "America's Cup Navy",
+    "code": "10BB 11/126",
+    "hex": "#4d5e72",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Mountain Slate Blue",
+    "code": "10BB 18/106",
+    "hex": "#687788",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Shady Blue",
+    "code": "10BB 22/096",
+    "hex": "#768393",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Romance Blue",
+    "code": "10BB 25/193",
+    "hex": "#6a88a8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Gingham Blue",
+    "code": "10BB 30/203",
+    "hex": "#7796b8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Enchanted Evening Blue",
+    "code": "10BB 34/103",
+    "hex": "#909eaf",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Oxford Blue",
+    "code": "10BB 40/090",
+    "hex": "#9fabba",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Paris Sky Blue",
+    "code": "10BB 42/159",
+    "hex": "#97afc9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Horizon Blue",
+    "code": "10BB 43/206",
+    "hex": "#92b2d4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Silver Night Blue",
+    "code": "10BB 47/077",
+    "hex": "#aeb7c5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Aristocratic Blue",
+    "code": "10BB 50/177",
+    "hex": "#a3bedc",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Faded Denim",
+    "code": "10BB 55/065",
+    "hex": "#bdc5d1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Always Blue",
+    "code": "10BB 58/149",
+    "hex": "#b4c9e3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Silver Blue Pearl",
+    "code": "10BB 64/052",
+    "hex": "#ccd1db",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Bonnie Blue Eyes",
+    "code": "10BB 66/121",
+    "hex": "#c5d5ea",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Cloud Motif Grey",
+    "code": "10BB 73/026",
+    "hex": "#dcdee3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Icy Waterfall",
+    "code": "10BB 73/045",
+    "hex": "#dadee7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Drifting Snow",
+    "code": "10BB 83/014",
+    "hex": "#ecebee",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Nova White",
+    "code": "10BB 83/017",
+    "hex": "#eaebef",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Dove White",
+    "code": "10BB 83/020",
+    "hex": "#eaebf0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Glistening Moonlight",
+    "code": "10BG 83/018",
+    "hex": "#e8ebec",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Blue Frost",
+    "code": "10BG 83/053",
+    "hex": "#e1edef",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Misty Grey Green",
+    "code": "10GG 53/030",
+    "hex": "#bec4c1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Barely Jade",
+    "code": "10GG 62/026",
+    "hex": "#ccd1cf",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Husky Grey",
+    "code": "10GG 72/022",
+    "hex": "#dadedc",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Afternoon Martini Olive",
+    "code": "10GY 15/213",
+    "hex": "#66704d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Guild Green",
+    "code": "10GY 20/179",
+    "hex": "#798263",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Walkstone Moss",
+    "code": "10GY 26/112",
+    "hex": "#898e7b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pine Forest Green",
+    "code": "10GY 29/158",
+    "hex": "#8f977b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Eucalyptus Tree",
+    "code": "10GY 30/104",
+    "hex": "#959987",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Olive Grove",
+    "code": "10GY 32/204",
+    "hex": "#949f7b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Monsoon Green",
+    "code": "10GY 36/096",
+    "hex": "#9fa494",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Frosted Pine",
+    "code": "10GY 39/136",
+    "hex": "#a5ac94",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Loden Frost Green",
+    "code": "10GY 42/088",
+    "hex": "#acb0a1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Celery Garden",
+    "code": "10GY 42/177",
+    "hex": "#aab393",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Green Sprout",
+    "code": "10GY 44/276",
+    "hex": "#aaba87",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sage Pond",
+    "code": "10GY 45/126",
+    "hex": "#b0b6a0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Terrarium Green",
+    "code": "10GY 48/163",
+    "hex": "#b4bd9f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Silver Green Vine",
+    "code": "10GY 49/081",
+    "hex": "#b9bcad",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Lime Freckle",
+    "code": "10GY 52/541",
+    "hex": "#a8d067",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Elfin Sage",
+    "code": "10GY 54/150",
+    "hex": "#bfc7ab",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Fresh Guacamole",
+    "code": "10GY 54/238",
+    "hex": "#bac89c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Miller's Cove Sage",
+    "code": "10GY 56/073",
+    "hex": "#c6c8bb",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Spring Field",
+    "code": "10GY 56/184",
+    "hex": "#c3ccaa",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Sage",
+    "code": "10GY 58/105",
+    "hex": "#c8cdba",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Green Garland",
+    "code": "10GY 59/218",
+    "hex": "#c5d1a8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Spring Green",
+    "code": "10GY 61/449",
+    "hex": "#badb83",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Meadow",
+    "code": "10GY 64/065",
+    "hex": "#d3d5c9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Festival Green",
+    "code": "10GY 64/418",
+    "hex": "#c2de8d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Teagreen",
+    "code": "10GY 66/094",
+    "hex": "#d4d8c7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Iced Green Grape",
+    "code": "10GY 67/123",
+    "hex": "#d5dac4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Green Magic",
+    "code": "10GY 69/151",
+    "hex": "#d6dec1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pistachio Ice Cream",
+    "code": "10GY 71/180",
+    "hex": "#d7e1be",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pale Pistachio",
+    "code": "10GY 74/087",
+    "hex": "#dfe2d2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Seamist Green",
+    "code": "10GY 74/325",
+    "hex": "#d4e9aa",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Light Chervil",
+    "code": "10GY 76/144",
+    "hex": "#e0e7cc",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Cool Lime",
+    "code": "10GY 77/294",
+    "hex": "#dbecb3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Mountain Mist",
+    "code": "10GY 83/050",
+    "hex": "#ecece3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Cool Cucumber",
+    "code": "10GY 83/075",
+    "hex": "#eaecdf",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Willow White",
+    "code": "10GY 83/125",
+    "hex": "#e9eed7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sweet Green",
+    "code": "10GY 83/200",
+    "hex": "#e6f0ca",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Fresh Grape Juice",
+    "code": "10RB 10/219",
+    "hex": "#5e537a",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Nightshade Violet",
+    "code": "10RB 14/132",
+    "hex": "#6b637b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Ancient Violet",
+    "code": "10RB 17/122",
+    "hex": "#766f86",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Garden Violets",
+    "code": "10RB 17/210",
+    "hex": "#766b91",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Amethyst Wisteria",
+    "code": "10RB 21/218",
+    "hex": "#8478a0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Greyed Heather",
+    "code": "10RB 24/081",
+    "hex": "#8a8495",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Secret Lavender",
+    "code": "10RB 24/179",
+    "hex": "#8c80a3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Greyed Amethyst",
+    "code": "10RB 25/102",
+    "hex": "#8d869a",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Lavender Flowers",
+    "code": "10RB 31/204",
+    "hex": "#9c90b7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Mineral Violet",
+    "code": "10RB 36/082",
+    "hex": "#a39dae",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Orchid Violet",
+    "code": "10RB 41/166",
+    "hex": "#b0a5c6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Dusty Violet",
+    "code": "10RB 42/072",
+    "hex": "#b0abba",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Iced Violet",
+    "code": "10RB 60/098",
+    "hex": "#d0c7dc",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Hushed Cranberry",
+    "code": "10RR 16/300",
+    "hex": "#9b587e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Antique Fuchsia",
+    "code": "10RR 21/325",
+    "hex": "#b16590",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pink Zinnia Bloom",
+    "code": "10RR 31/317",
+    "hex": "#cb80a8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pink Mauve",
+    "code": "10RR 32/258",
+    "hex": "#c688a9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pink Gazebo",
+    "code": "10RR 43/236",
+    "hex": "#d99fbe",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Bashful Pink",
+    "code": "10RR 48/209",
+    "hex": "#deaac5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Perennial Pink",
+    "code": "10RR 59/156",
+    "hex": "#e7c0d4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Misty Mauve",
+    "code": "10RR 60/072",
+    "hex": "#d9c6d0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Bubblegum Pink",
+    "code": "10RR 60/197",
+    "hex": "#f0bfd8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Mineral Mauve",
+    "code": "10RR 67/057",
+    "hex": "#e3d3da",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Floral Twist Pink",
+    "code": "10RR 75/039",
+    "hex": "#eadee3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Colonial Red",
+    "code": "10YR 09/250",
+    "hex": "#7f4644",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Rusty Red",
+    "code": "10YR 10/312",
+    "hex": "#8e4545",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sparkling Garnet",
+    "code": "10YR 12/375",
+    "hex": "#9c4745",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Salsa Red",
+    "code": "10YR 14/348",
+    "hex": "#a45351",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Terra Cotta Rose",
+    "code": "10YR 16/407",
+    "hex": "#b25352",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Country Baked Beans",
+    "code": "10YR 17/295",
+    "hex": "#a45e5b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "French Stripe Red",
+    "code": "10YR 17/465",
+    "hex": "#c35352",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Antique Brick Red",
+    "code": "10YR 19/389",
+    "hex": "#bc605d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pottery Rose",
+    "code": "10YR 21/313",
+    "hex": "#b86c68",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Coral Berry",
+    "code": "10YR 24/399",
+    "hex": "#cf6d6a",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Legacy Rose",
+    "code": "10YR 26/442",
+    "hex": "#d96b6a",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Madeira Rose",
+    "code": "10YR 27/323",
+    "hex": "#c87975",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Temptation Rose",
+    "code": "10YR 30/400",
+    "hex": "#de7a76",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Berrydale",
+    "code": "10YR 32/324",
+    "hex": "#d88682",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Coral Beach",
+    "code": "10YR 38/318",
+    "hex": "#e4928d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Bittersweet Chocolate",
+    "code": "10YY 08/093",
+    "hex": "#5b5044",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Cedar Brown",
+    "code": "10YY 11/087",
+    "hex": "#665c50",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Tall Tree Bark Brown",
+    "code": "10YY 11/187",
+    "hex": "#725c42",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Monterey Cliffs",
+    "code": "10YY 14/080",
+    "hex": "#73675d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Ground Nutmeg",
+    "code": "10YY 16/217",
+    "hex": "#866d4d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Fauna Brown",
+    "code": "10YY 18/074",
+    "hex": "#7f746a",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Canvasback Brown",
+    "code": "10YY 23/184",
+    "hex": "#9a8368",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Wright Stone Tan",
+    "code": "10YY 30/106",
+    "hex": "#a29384",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Hot Mustard Seed",
+    "code": "10YY 31/218",
+    "hex": "#af9473",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Neutral Wheat",
+    "code": "10YY 35/094",
+    "hex": "#aea092",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Warm Caramel",
+    "code": "10YY 35/196",
+    "hex": "#b99e80",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Castle Rock",
+    "code": "10YY 41/083",
+    "hex": "#baada0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Highland Plains Neutral",
+    "code": "10YY 41/175",
+    "hex": "#c2aa8e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Gingerglow",
+    "code": "10YY 42/460",
+    "hex": "#dca75c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Wood Thrush Gold",
+    "code": "10YY 45/419",
+    "hex": "#e2af6b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Fortress Stone",
+    "code": "10YY 46/154",
+    "hex": "#cbb59e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Stone Harbor Greige",
+    "code": "10YY 48/071",
+    "hex": "#c5b9ae",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Roma Haze Grey",
+    "code": "10YY 54/034",
+    "hex": "#c9c2be",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Dapper Tan",
+    "code": "10YY 55/163",
+    "hex": "#d9c1a8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Shadowbox Beige",
+    "code": "10YY 56/060",
+    "hex": "#cec4bb",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Amberwave",
+    "code": "10YY 57/377",
+    "hex": "#f2c284",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Mayan Tan",
+    "code": "10YY 63/162",
+    "hex": "#e6ceb4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Safari Bisque Beige",
+    "code": "10YY 67/089",
+    "hex": "#e2d4c6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Kiva Glow",
+    "code": "10YY 67/213",
+    "hex": "#f2d4b2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Summer Sandcastle",
+    "code": "10YY 69/130",
+    "hex": "#ebd7c3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Peachlight",
+    "code": "10YY 72/172",
+    "hex": "#f4dbc0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sandy Feet",
+    "code": "10YY 74/192",
+    "hex": "#f8dcbe",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Eternal Beige",
+    "code": "10YY 75/084",
+    "hex": "#eee0d3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Porcelain Peach",
+    "code": "10YY 76/104",
+    "hex": "#f2e1d1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Melon Ice",
+    "code": "10YY 78/146",
+    "hex": "#f9e3cc",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Peach Powder",
+    "code": "10YY 78/188",
+    "hex": "#fadfc2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "White Peach",
+    "code": "10YY 83/071",
+    "hex": "#f6eae0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Peach Orchid",
+    "code": "10YY 83/100",
+    "hex": "#f8e9da",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pale Wildflower Blue",
+    "code": "11BB 64/135",
+    "hex": "#bdd1e8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Deep Plum",
+    "code": "12RR 07/229",
+    "hex": "#6a3d58",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "California Claret",
+    "code": "12YR 07/279",
+    "hex": "#7d4240",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Bright Bay Blue",
+    "code": "13BB 17/399",
+    "hex": "#0071b4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Citrus Punch",
+    "code": "13YY 60/475",
+    "hex": "#fdc477",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Bright Black Raspberry",
+    "code": "14RR 09/333",
+    "hex": "#883e67",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Valentine Pink",
+    "code": "14RR 48/276",
+    "hex": "#eaa5c7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Blue Marina",
+    "code": "16BB 41/268",
+    "hex": "#83addb",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Kingfisher Blue",
+    "code": "16BG 17/342",
+    "hex": "#007d92",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Hawaiian Teal",
+    "code": "16BG 24/357",
+    "hex": "#0090a6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Milano Teal",
+    "code": "16BG 29/350",
+    "hex": "#089eb4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Old Glory Red",
+    "code": "16YR 18/587",
+    "hex": "#d14748",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Splash Of Teal",
+    "code": "17BG 36/333",
+    "hex": "#38acc0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sea Faring Clear Blue",
+    "code": "17BG 60/218",
+    "hex": "#94d3e1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sausalito Sky",
+    "code": "17BG 65/182",
+    "hex": "#a8dbe5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pale Orange",
+    "code": "17YY 65/420",
+    "hex": "#fdcd87",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pacific Coast Blue",
+    "code": "18BG 47/282",
+    "hex": "#6ac1d2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "True Turquoise",
+    "code": "19BG 61/207",
+    "hex": "#9ad5e2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Red Geranium",
+    "code": "19YR 14/629",
+    "hex": "#c9393b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Peach Satin",
+    "code": "19YY 83/140",
+    "hex": "#fae8d1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Le Chateau Brown",
+    "code": "20YY 18/140",
+    "hex": "#847560",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Olive Tree",
+    "code": "20YY 19/266",
+    "hex": "#92784e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Deep Bentwood Gold",
+    "code": "20YY 23/246",
+    "hex": "#9c835b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Dark Legacy Gold",
+    "code": "20YY 24/177",
+    "hex": "#9a866b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Reindeer Fur",
+    "code": "20YY 29/161",
+    "hex": "#a39077",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Gigi’s Golden Locket",
+    "code": "20YY 29/351",
+    "hex": "#b29056",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Tradition Gold",
+    "code": "20YY 30/274",
+    "hex": "#ae9265",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Brushwood Tan",
+    "code": "20YY 31/106",
+    "hex": "#a39686",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Golden Basketry",
+    "code": "20YY 31/205",
+    "hex": "#ae9675",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Khaki Bronze",
+    "code": "20YY 33/145",
+    "hex": "#ac9b84",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Honey Gold",
+    "code": "20YY 36/185",
+    "hex": "#b7a183",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Monarch Gold",
+    "code": "20YY 36/370",
+    "hex": "#c29e60",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Heron Grey",
+    "code": "20YY 37/094",
+    "hex": "#aea293",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "A Touch Of Gold",
+    "code": "20YY 37/293",
+    "hex": "#c0a171",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Palm Springs Tan",
+    "code": "20YY 39/130",
+    "hex": "#b7a691",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Fool's Gold",
+    "code": "20YY 39/419",
+    "hex": "#cea65d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Camel Tan",
+    "code": "20YY 41/165",
+    "hex": "#bfab90",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Golden Needles",
+    "code": "20YY 41/264",
+    "hex": "#c7ab80",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Scroll Beige",
+    "code": "20YY 43/083",
+    "hex": "#b9aea2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Satin Gold",
+    "code": "20YY 43/200",
+    "hex": "#c7af8e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Haymarket Straw",
+    "code": "20YY 44/304",
+    "hex": "#cfae7b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Cookie Crumb",
+    "code": "20YY 46/236",
+    "hex": "#ceb38b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Gold Strike",
+    "code": "20YY 46/425",
+    "hex": "#dbb169",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Traditional Tan",
+    "code": "20YY 47/145",
+    "hex": "#c8b79e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Dovetail Grey",
+    "code": "20YY 49/071",
+    "hex": "#c5bbb0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Bonjour Beige",
+    "code": "20YY 49/176",
+    "hex": "#cfba9d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Grand Canyon Gold",
+    "code": "20YY 49/271",
+    "hex": "#d5b789",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sahara Desert Sand",
+    "code": "20YY 53/124",
+    "hex": "#d0c0ac",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Tuscan Tan",
+    "code": "20YY 53/238",
+    "hex": "#dcc198",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Mushroom Cap",
+    "code": "20YY 55/151",
+    "hex": "#d6c3aa",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Classic Ivory",
+    "code": "20YY 57/178",
+    "hex": "#dbc5a7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Antique Alencon Lace",
+    "code": "20YY 60/104",
+    "hex": "#d9cbba",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Brazil Nut",
+    "code": "20YY 63/149",
+    "hex": "#e1cfb6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Farmer's Almanac Cream",
+    "code": "20YY 63/258",
+    "hex": "#eccea2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Just Peachy",
+    "code": "20YY 67/216",
+    "hex": "#efd5b1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Desert Ivory",
+    "code": "20YY 69/120",
+    "hex": "#e7d7c4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Peach Colonnade",
+    "code": "20YY 77/128",
+    "hex": "#f5e3ce",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Taffy Pull Cream",
+    "code": "20YY 78/146",
+    "hex": "#f8e4cc",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Almond Wisp",
+    "code": "20YY 83/075",
+    "hex": "#f6eade",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Shell Creek White",
+    "code": "20YY 83/100",
+    "hex": "#f7eada",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Raspberry Pink",
+    "code": "21RR 36/354",
+    "hex": "#de87b0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Coral Flower",
+    "code": "21YR 57/250",
+    "hex": "#f8b7ae",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Harbor Blue",
+    "code": "22BB 34/304",
+    "hex": "#6c9cd1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Bay Coral",
+    "code": "22YR 50/316",
+    "hex": "#f5a69b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Ginger Peachy",
+    "code": "22YY 71/347",
+    "hex": "#fdd79c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Granny Smith White",
+    "code": "23GY 85/031",
+    "hex": "#eceee8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Fresh Salmon",
+    "code": "23YR 45/369",
+    "hex": "#f2988b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Light Coral Sunset",
+    "code": "23YR 66/193",
+    "hex": "#fac6bf",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pale Wintergreen",
+    "code": "24GY 85/110",
+    "hex": "#eaf1dd",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Fairytale Pink",
+    "code": "24YR 72/146",
+    "hex": "#fad3ce",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Bright Sailing Sky Blue",
+    "code": "25BB 30/318",
+    "hex": "#6394cb",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Celebration Orange",
+    "code": "25YR 34/473",
+    "hex": "#ec7e6f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Palomino Gold",
+    "code": "25YY 62/353",
+    "hex": "#f3ca8c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Venetian Stucco",
+    "code": "25YY 78/232",
+    "hex": "#fee2b8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Peaches And Cream",
+    "code": "27YY 78/255",
+    "hex": "#fce0b4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Orange Tiger Lily",
+    "code": "28YR 29/561",
+    "hex": "#e96d5a",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Icy Peach",
+    "code": "28YY 86/106",
+    "hex": "#f9ebda",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Blue Cloud",
+    "code": "29BB 75/065",
+    "hex": "#dde1ee",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sun Rays",
+    "code": "29YY 66/537",
+    "hex": "#fed372",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Champagne Mimosa",
+    "code": "29YY 76/275",
+    "hex": "#fcdfaf",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sophisticated Navy",
+    "code": "30BB 10/075",
+    "hex": "#525966",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Dark Grey Silk",
+    "code": "30BB 13/034",
+    "hex": "#62656b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Blue-Grey Slate",
+    "code": "30BB 13/068",
+    "hex": "#606672",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Midship Blue",
+    "code": "30BB 14/173",
+    "hex": "#536784",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Charcoal Coast",
+    "code": "30BB 16/031",
+    "hex": "#6e7176",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Favorite Denim Blue",
+    "code": "30BB 17/094",
+    "hex": "#697283",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Deep Blue Shadow",
+    "code": "30BB 17/158",
+    "hex": "#62738f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Evening Shadow",
+    "code": "30BB 21/056",
+    "hex": "#797e89",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Prairie Kitchen Blue",
+    "code": "30BB 22/144",
+    "hex": "#718099",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Silversmith Grey",
+    "code": "30BB 26/025",
+    "hex": "#87898e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Dark Winter Sky Blue",
+    "code": "30BB 26/076",
+    "hex": "#858c9a",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "At Peace Blue",
+    "code": "30BB 27/156",
+    "hex": "#7c8da9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Centurion Blue",
+    "code": "30BB 27/209",
+    "hex": "#768eb3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Blue Grey Sky",
+    "code": "30BB 32/067",
+    "hex": "#9399a6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Florentine Blue",
+    "code": "30BB 32/139",
+    "hex": "#8c9ab4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Steel Blue",
+    "code": "30BB 33/163",
+    "hex": "#8a9bb8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "New World Blue",
+    "code": "30BB 33/187",
+    "hex": "#869bbd",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Periwinkle Blue",
+    "code": "30BB 33/235",
+    "hex": "#809cc6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Contemplative Blue",
+    "code": "30BB 39/122",
+    "hex": "#9ba6bd",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Charisma Blue",
+    "code": "30BB 39/165",
+    "hex": "#95a7c6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Silver Swordplay",
+    "code": "30BB 45/049",
+    "hex": "#b0b4be",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Antwerp Blue",
+    "code": "30BB 46/124",
+    "hex": "#aab5cd",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Duchess Blue",
+    "code": "30BB 47/179",
+    "hex": "#a3b5d7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Distant Ocean Grey",
+    "code": "30BB 53/040",
+    "hex": "#bfc2cb",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Blue Stemware",
+    "code": "30BB 55/152",
+    "hex": "#b4c3e0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Fine Silver",
+    "code": "30BB 62/004",
+    "hex": "#cfced1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Iced Periwinkle",
+    "code": "30BB 63/084",
+    "hex": "#c9cfe0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Blue Silk",
+    "code": "30BB 63/097",
+    "hex": "#c8d0e3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Quiet Blue",
+    "code": "30BB 63/124",
+    "hex": "#c4d0e8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Touch Of Grey",
+    "code": "30BB 72/003",
+    "hex": "#dedddf",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pearl Drop",
+    "code": "30BB 83/018",
+    "hex": "#ecebef",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Tundra Pond",
+    "code": "30BG 10/055",
+    "hex": "#4d5a5e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Mallard Trek Turquoise",
+    "code": "30BG 10/111",
+    "hex": "#425d65",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Deep Iron Creek",
+    "code": "30BG 15/062",
+    "hex": "#626f74",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Totally Teal",
+    "code": "30BG 16/133",
+    "hex": "#52747e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Grey Green Wetland",
+    "code": "30BG 18/060",
+    "hex": "#6b797e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Western Sky Blue",
+    "code": "30BG 22/057",
+    "hex": "#77858a",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Smoked Turquoise",
+    "code": "30BG 23/124",
+    "hex": "#698891",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Dark Westwind Blue",
+    "code": "30BG 24/224",
+    "hex": "#4d8d9e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Old Nantucket Teal",
+    "code": "30BG 27/119",
+    "hex": "#75939c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Nocturnal Creek",
+    "code": "30BG 31/053",
+    "hex": "#8f9b9f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Deepest Aqua",
+    "code": "30BG 33/207",
+    "hex": "#68a2b2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Wintery Grey",
+    "code": "30BG 36/051",
+    "hex": "#99a5a9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Hazy Seacliff Teal",
+    "code": "30BG 37/110",
+    "hex": "#8ba8b0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sailing Sea Blue",
+    "code": "30BG 38/199",
+    "hex": "#76adbc",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Shaded Brook",
+    "code": "30BG 42/049",
+    "hex": "#a3afb3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Canadian Sky Blue",
+    "code": "30BG 49/047",
+    "hex": "#b0bbbf",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Key Largo Bay",
+    "code": "30BG 49/101",
+    "hex": "#a4bec6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Bahama Blue",
+    "code": "30BG 50/183",
+    "hex": "#8fc1d0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Silver Blue Sea",
+    "code": "30BG 56/045",
+    "hex": "#bcc7cc",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sea Spray",
+    "code": "30BG 56/097",
+    "hex": "#b3cbd3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Tropical Lagoon",
+    "code": "30BG 57/149",
+    "hex": "#a4ccd7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Misty Evening Silver",
+    "code": "30BG 64/036",
+    "hex": "#cbd4d7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Simply Blue",
+    "code": "30BG 64/054",
+    "hex": "#c9d5d9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Clear Sailing",
+    "code": "30BG 64/072",
+    "hex": "#c4d5db",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Biscayne Blue",
+    "code": "30BG 64/108",
+    "hex": "#bbd6de",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Afternoon Siesta Blue",
+    "code": "30BG 64/126",
+    "hex": "#b7d7e0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Swiss White",
+    "code": "30BG 72/017",
+    "hex": "#dbdedf",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Cloud Nine Blue",
+    "code": "30BG 72/034",
+    "hex": "#d8dfe2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Tropical Surf",
+    "code": "30BG 72/069",
+    "hex": "#d0e0e5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Harborside Sky",
+    "code": "30BG 72/120",
+    "hex": "#c3e1eb",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Winterscape Blue",
+    "code": "30BG 76/107",
+    "hex": "#cce6ef",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Dark Hunter Green",
+    "code": "30GG 06/113",
+    "hex": "#354c46",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Deep Forest Pine",
+    "code": "30GG 09/106",
+    "hex": "#405851",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Deep Shaded Grove",
+    "code": "30GG 11/099",
+    "hex": "#4e645e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Gloucester Green",
+    "code": "30GG 20/128",
+    "hex": "#63837a",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Northern Green Woods",
+    "code": "30GG 24/118",
+    "hex": "#718e86",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Calming Green Waters",
+    "code": "30GG 29/108",
+    "hex": "#809a92",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Kentucky Blue",
+    "code": "30GG 43/119",
+    "hex": "#97b6ad",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Neo-Mediterranean Mist",
+    "code": "30GG 54/045",
+    "hex": "#bbc6c3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Opal Silk Green",
+    "code": "30GG 57/094",
+    "hex": "#b5cdc7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Highest Mountain Mist",
+    "code": "30GG 65/082",
+    "hex": "#c3d8d2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Bluegrass White",
+    "code": "30GG 73/048",
+    "hex": "#d5e0dd",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Raindrop White",
+    "code": "30GG 83/006",
+    "hex": "#ecebeb",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Winter Walk White",
+    "code": "30GG 83/013",
+    "hex": "#eaebec",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Green",
+    "code": "30GG 83/025",
+    "hex": "#e7ecea",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Enchanted Forest Green",
+    "code": "30GY 07/051",
+    "hex": "#4b4e47",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Shaded Fern",
+    "code": "30GY 10/048",
+    "hex": "#575b53",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Deepest Valley Green",
+    "code": "30GY 13/045",
+    "hex": "#636761",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Rosemary",
+    "code": "30GY 16/190",
+    "hex": "#657557",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Green Woods",
+    "code": "30GY 19/178",
+    "hex": "#707f63",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Army Fatigue Green",
+    "code": "30GY 23/167",
+    "hex": "#7c8a6f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pasture Green",
+    "code": "30GY 23/232",
+    "hex": "#758a65",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Wyeth's Field",
+    "code": "30GY 28/155",
+    "hex": "#88967c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Garden Path",
+    "code": "30GY 31/202",
+    "hex": "#8c9f7c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Tender Forest Sage",
+    "code": "30GY 33/144",
+    "hex": "#939f88",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Spring Hosta Green",
+    "code": "30GY 38/296",
+    "hex": "#92b07c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Cloistered Garden Green",
+    "code": "30GY 39/231",
+    "hex": "#9ab189",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Caledon Hills",
+    "code": "30GY 51/294",
+    "hex": "#aac893",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Miami Grass",
+    "code": "30GY 61/245",
+    "hex": "#bdd6aa",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Venetian Green",
+    "code": "30GY 72/196",
+    "hex": "#d1e4c1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Misty China Rain Green",
+    "code": "30GY 73/053",
+    "hex": "#dde0d7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Stone White",
+    "code": "30GY 76/017",
+    "hex": "#e3e2e1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Extreme White",
+    "code": "30GY 83/021",
+    "hex": "#ecebe8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Morning Hush White",
+    "code": "30GY 83/043",
+    "hex": "#eaece5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Forest Light",
+    "code": "30GY 83/064",
+    "hex": "#e9ece2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Mirror Lake Green",
+    "code": "30GY 83/150",
+    "hex": "#e2f0d5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "White On White",
+    "code": "30GY 88/014",
+    "hex": "#f1f0ef",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Black Amethyst",
+    "code": "30RB 07/071",
+    "hex": "#4b4551",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Black Tulip",
+    "code": "30RB 07/107",
+    "hex": "#52485a",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Night Vineyard",
+    "code": "30RB 10/100",
+    "hex": "#5d5465",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Lilac Lattice",
+    "code": "30RB 40/150",
+    "hex": "#b6a5c1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Quaint Purple Rose",
+    "code": "30RB 53/117",
+    "hex": "#cabcd2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Lilac Time",
+    "code": "30RB 59/088",
+    "hex": "#d1c6d8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Scent Of Purple",
+    "code": "30RB 67/073",
+    "hex": "#dcd2e1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pale Purple Clouds",
+    "code": "30RB 68/084",
+    "hex": "#ded3e4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Innocent White",
+    "code": "30RB 83/011",
+    "hex": "#edeaed",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Black Currant",
+    "code": "30RR 07/094",
+    "hex": "#59444c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Rich Raisin",
+    "code": "30RR 09/187",
+    "hex": "#724859",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Cranberry",
+    "code": "30RR 10/321",
+    "hex": "#874161",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Currant Berry",
+    "code": "30RR 11/175",
+    "hex": "#7c5364",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Dusty Berry",
+    "code": "30RR 21/127",
+    "hex": "#977783",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Rose Petal Pink",
+    "code": "30RR 26/335",
+    "hex": "#c67295",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sonata Mauve",
+    "code": "30RR 30/103",
+    "hex": "#aa8f9a",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Mauve",
+    "code": "30RR 36/091",
+    "hex": "#b59ca6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Hint Of Mauve",
+    "code": "30RR 42/079",
+    "hex": "#c0a9b2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Hazy Grey",
+    "code": "30RR 46/018",
+    "hex": "#bab4b7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Wine",
+    "code": "30RR 49/067",
+    "hex": "#c8b5bc",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Turtledove Rose",
+    "code": "30RR 56/055",
+    "hex": "#d3c2c9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Wisdom Grey",
+    "code": "30RR 63/011",
+    "hex": "#d4cfd2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Old Redwood",
+    "code": "30YR 08/236",
+    "hex": "#76463d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sweet Tea",
+    "code": "30YR 11/219",
+    "hex": "#7f5248",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Boothill Brown",
+    "code": "30YR 14/232",
+    "hex": "#905e54",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Cinnamon Stick",
+    "code": "30YR 14/365",
+    "hex": "#a15446",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Charred Clay",
+    "code": "30YR 17/341",
+    "hex": "#ab6153",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Burnt Clay",
+    "code": "30YR 20/313",
+    "hex": "#b26d5f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Skyrocket Red",
+    "code": "30YR 20/595",
+    "hex": "#d75443",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Indian Summer Orange",
+    "code": "30YR 26/330",
+    "hex": "#c5796b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Roseland",
+    "code": "30YR 33/379",
+    "hex": "#e08576",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Faded Rose",
+    "code": "30YR 35/264",
+    "hex": "#d29185",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Deepest Earth Green",
+    "code": "30YY 07/041",
+    "hex": "#4f4a45",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Burnt Bark",
+    "code": "30YY 08/082",
+    "hex": "#585045",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Forest Black",
+    "code": "30YY 10/038",
+    "hex": "#5b5752",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Wild Truffle",
+    "code": "30YY 11/076",
+    "hex": "#655d52",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Grey Squirrel",
+    "code": "30YY 14/070",
+    "hex": "#6f675d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Grey Hearth",
+    "code": "30YY 16/032",
+    "hex": "#74706b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Wall Street Grey",
+    "code": "30YY 18/064",
+    "hex": "#7b756b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Mansard Stone",
+    "code": "30YY 20/029",
+    "hex": "#817e7a",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Dark Hammered Gold",
+    "code": "30YY 20/193",
+    "hex": "#8d7b5d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Grey Tweed",
+    "code": "30YY 22/059",
+    "hex": "#878078",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Castle Wall Grey",
+    "code": "30YY 27/053",
+    "hex": "#938d86",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Khaki Moss",
+    "code": "30YY 27/226",
+    "hex": "#a18d68",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Stone Grey",
+    "code": "30YY 31/024",
+    "hex": "#9b9895",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Mojave Gold",
+    "code": "30YY 31/205",
+    "hex": "#ab9876",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Old Monterey Grey",
+    "code": "30YY 33/047",
+    "hex": "#a29c95",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Old Salem Gold",
+    "code": "30YY 35/249",
+    "hex": "#b69f73",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Old Surrey Beige",
+    "code": "30YY 36/185",
+    "hex": "#b5a283",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Song Sparrow",
+    "code": "30YY 39/041",
+    "hex": "#ada8a2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Summerwood Gold",
+    "code": "30YY 39/225",
+    "hex": "#bea982",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Suede",
+    "code": "30YY 41/165",
+    "hex": "#bead90",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "King's Ransom Gold",
+    "code": "30YY 42/337",
+    "hex": "#caad72",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Brass Rail",
+    "code": "30YY 44/509",
+    "hex": "#d6b053",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Candlestick Silver",
+    "code": "30YY 46/036",
+    "hex": "#bab6b1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Wild Honey",
+    "code": "30YY 46/304",
+    "hex": "#d1b57f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Jefferson House Tan",
+    "code": "30YY 47/145",
+    "hex": "#c6b79e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Golden Rice",
+    "code": "30YY 47/236",
+    "hex": "#ceb88e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Silver Clamshell",
+    "code": "30YY 49/071",
+    "hex": "#c2b9ae",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Golden Rae",
+    "code": "30YY 49/562",
+    "hex": "#e4ba50",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Historic Tan",
+    "code": "30YY 50/176",
+    "hex": "#cebb9d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Gold Doubloon",
+    "code": "30YY 50/425",
+    "hex": "#deba6f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Desert Valley Gold",
+    "code": "30YY 52/207",
+    "hex": "#d5c09c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Wheat Stalk",
+    "code": "30YY 52/515",
+    "hex": "#e7be5f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sudan Sand Beige",
+    "code": "30YY 53/125",
+    "hex": "#cfc1ac",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sutton Place Grey",
+    "code": "30YY 54/030",
+    "hex": "#c7c3bf",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Flaxen Hair",
+    "code": "30YY 54/306",
+    "hex": "#ddc18a",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Rapunzel's Golden Locks",
+    "code": "30YY 54/383",
+    "hex": "#e3c17c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Corn Moon",
+    "code": "30YY 55/469",
+    "hex": "#e9c26d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Fossil Grey",
+    "code": "30YY 56/060",
+    "hex": "#cec7bd",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Whispering Wheat",
+    "code": "30YY 58/178",
+    "hex": "#dac8a9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Buffed Tan",
+    "code": "30YY 60/104",
+    "hex": "#d7cbba",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Prairie House Cream",
+    "code": "30YY 60/205",
+    "hex": "#e1cca8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Winter Wheat",
+    "code": "30YY 61/377",
+    "hex": "#efcc88",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Water Chestnut",
+    "code": "30YY 62/127",
+    "hex": "#dcceb8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Silver Cloud",
+    "code": "30YY 63/024",
+    "hex": "#d4d0cd",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Golden Bamboo",
+    "code": "30YY 63/231",
+    "hex": "#e7d0a7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Gold",
+    "code": "30YY 64/331",
+    "hex": "#f0d196",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Tawny Birch",
+    "code": "30YY 65/171",
+    "hex": "#e6d4b6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Natural Wicker",
+    "code": "30YY 67/084",
+    "hex": "#e0d6c7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Ivory Cream",
+    "code": "30YY 67/194",
+    "hex": "#ebd6b4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Whitecliff Beige",
+    "code": "30YY 69/048",
+    "hex": "#e0d9d1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Silver Screen",
+    "code": "30YY 72/009",
+    "hex": "#dfdddc",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Light Pelican Grey",
+    "code": "30YY 72/018",
+    "hex": "#e1dedc",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Crewelwork Ivory",
+    "code": "30YY 74/121",
+    "hex": "#eddfcb",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Macadamia White",
+    "code": "30YY 75/145",
+    "hex": "#f1e2c8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Peachy Cream",
+    "code": "30YY 77/169",
+    "hex": "#f6e3c5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Kitten White",
+    "code": "30YY 78/035",
+    "hex": "#eae5df",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Toasted Oatmeal",
+    "code": "30YY 79/070",
+    "hex": "#f0e6db",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Ivory Fresco",
+    "code": "30YY 81/123",
+    "hex": "#f6e8d3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Queen Anne's Lace",
+    "code": "30YY 83/006",
+    "hex": "#edebeb",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Marshmallow White",
+    "code": "30YY 83/012",
+    "hex": "#eeebea",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Bright Prelude Blue",
+    "code": "31BB 23/340",
+    "hex": "#5184bf",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Crimson Red",
+    "code": "31YR 10/591",
+    "hex": "#ad3439",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pink Mimosa",
+    "code": "32YR 78/106",
+    "hex": "#faded9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "French Blue Room",
+    "code": "33BB 32/308",
+    "hex": "#719ace",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Warm Gold",
+    "code": "35YY 59/533",
+    "hex": "#f2c765",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Prairie Grass Gold",
+    "code": "35YY 61/431",
+    "hex": "#f0ca7f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sunbeam",
+    "code": "35YY 74/372",
+    "hex": "#ffdf99",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Frosted Lemon",
+    "code": "35YY 78/269",
+    "hex": "#fce6b2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "French Country Blue",
+    "code": "36BB 46/231",
+    "hex": "#9bb3dd",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Apricot Nectar",
+    "code": "36YY 66/349",
+    "hex": "#ffcf97",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Elegant Ivory Cream",
+    "code": "39YY 77/091",
+    "hex": "#ebe4d2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Egret White",
+    "code": "39YY 85/046",
+    "hex": "#f1ebe4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Confetti Purple",
+    "code": "40RB 36/264",
+    "hex": "#b895c7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sugared Plum",
+    "code": "40RB 43/233",
+    "hex": "#c4a4cf",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Very Berry",
+    "code": "40RR 11/430",
+    "hex": "#a33e66",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Canyon Floor Tan",
+    "code": "40YY 28/130",
+    "hex": "#9c917b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Grand Canyon Tan",
+    "code": "40YY 33/118",
+    "hex": "#a69c88",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Potter's Clay Beige",
+    "code": "40YY 38/107",
+    "hex": "#b2a896",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Deep Golden Straw",
+    "code": "40YY 41/384",
+    "hex": "#c6ac66",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Dry Goods Neutral",
+    "code": "40YY 44/095",
+    "hex": "#bbb2a2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Spinning Straw Gold",
+    "code": "40YY 48/321",
+    "hex": "#d2ba7e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Dusty Gold",
+    "code": "40YY 49/408",
+    "hex": "#d8bc70",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Burmese Beige",
+    "code": "40YY 51/084",
+    "hex": "#c6beb0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Chatham Green",
+    "code": "40YY 53/119",
+    "hex": "#cdc3ae",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sunday Sunshine",
+    "code": "40YY 55/611",
+    "hex": "#eac550",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Lion's Dance Gold",
+    "code": "40YY 57/335",
+    "hex": "#e1c88a",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Golden Moment",
+    "code": "40YY 58/565",
+    "hex": "#edc95e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Natural Linen",
+    "code": "40YY 60/103",
+    "hex": "#d6cdbb",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sunshower",
+    "code": "40YY 60/519",
+    "hex": "#efcd6b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sunnybrook Yellow",
+    "code": "40YY 61/299",
+    "hex": "#e4ce97",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Georgian Ivory",
+    "code": "40YY 62/134",
+    "hex": "#dcd0b8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Ginger Ale",
+    "code": "40YY 63/473",
+    "hex": "#efd079",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Old Fossilstone Grey",
+    "code": "40YY 64/035",
+    "hex": "#d6d2cc",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Ivory Coast",
+    "code": "40YY 64/165",
+    "hex": "#e1d3b5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Golden Rapture",
+    "code": "40YY 64/340",
+    "hex": "#ecd394",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Mayapple Yellow",
+    "code": "40YY 65/427",
+    "hex": "#f3d585",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pillar Beige",
+    "code": "40YY 67/087",
+    "hex": "#dfd6c7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Navajo Sand",
+    "code": "40YY 69/112",
+    "hex": "#e4d9c5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Parchment",
+    "code": "40YY 70/138",
+    "hex": "#e8dbc2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Fairest Of Gold",
+    "code": "40YY 71/258",
+    "hex": "#f1ddae",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Jonquil Yellow",
+    "code": "40YY 71/335",
+    "hex": "#f7dd9f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Country Cream",
+    "code": "40YY 72/164",
+    "hex": "#ecddbf",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Toasted White",
+    "code": "40YY 73/028",
+    "hex": "#e2deda",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Seed Pearl",
+    "code": "40YY 75/084",
+    "hex": "#eae1d3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Light Navajo",
+    "code": "40YY 76/112",
+    "hex": "#eee3cf",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Corn Silk",
+    "code": "40YY 77/242",
+    "hex": "#f9e4b8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Gold Coast White",
+    "code": "40YY 78/140",
+    "hex": "#f2e5cc",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Minimalist White",
+    "code": "40YY 83/021",
+    "hex": "#eeeae7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Antique White",
+    "code": "40YY 83/043",
+    "hex": "#f1ebe4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pebble White",
+    "code": "40YY 83/064",
+    "hex": "#f3ebe0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Currier Creme",
+    "code": "40YY 83/107",
+    "hex": "#f7ecd9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "White Lagoon",
+    "code": "41BG 76/025",
+    "hex": "#dce1e4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Up Tempo Violet",
+    "code": "41RB 19/322",
+    "hex": "#9068a2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Orchid Blush",
+    "code": "41RB 24/309",
+    "hex": "#9f77b0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Violet Illusion",
+    "code": "41RB 30/290",
+    "hex": "#ab85bb",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Violet",
+    "code": "42RB 53/176",
+    "hex": "#d0b8da",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Tropical Coral",
+    "code": "42YR 43/439",
+    "hex": "#fa9a7e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sugared Almond",
+    "code": "42YY 84/095",
+    "hex": "#f7eddb",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Arizona White",
+    "code": "42YY 87/084",
+    "hex": "#f9f0e1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Royal Iris",
+    "code": "43RB 07/249",
+    "hex": "#5d426a",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Azalea Pink",
+    "code": "43RR 19/444",
+    "hex": "#c6557f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "May Tulip Yellow",
+    "code": "43YY 69/543",
+    "hex": "#f8d870",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pearl Violet",
+    "code": "44BB 62/134",
+    "hex": "#c4cde7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Miami Jade",
+    "code": "44GG 24/451",
+    "hex": "#009986",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Shell White RM",
+    "code": "44YY 80/106",
+    "hex": "#f6ecd9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Summer Haze Light",
+    "code": "44YY 87/118",
+    "hex": "#f8eed9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Bright Cornflower Blue",
+    "code": "45BB 22/347",
+    "hex": "#537db9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Olive Twig",
+    "code": "45YY 32/211",
+    "hex": "#a89a75",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Tarnished Gold Heirloom",
+    "code": "45YY 36/196",
+    "hex": "#b0a481",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Dusty Khaki",
+    "code": "45YY 41/181",
+    "hex": "#baae8d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pirate Gold",
+    "code": "45YY 43/536",
+    "hex": "#ceb24c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Storybook Straw",
+    "code": "45YY 44/115",
+    "hex": "#bbb29e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Tawny Grey",
+    "code": "45YY 51/105",
+    "hex": "#c7beac",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "River Birch Beige",
+    "code": "45YY 58/094",
+    "hex": "#d1cab9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Vintage Yellow",
+    "code": "45YY 61/368",
+    "hex": "#e7cf8a",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Flaxen Gold",
+    "code": "45YY 62/288",
+    "hex": "#e4d09a",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Crisp Ginger Ale",
+    "code": "45YY 65/334",
+    "hex": "#ebd495",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Festival Yellow",
+    "code": "45YY 65/710",
+    "hex": "#f9d646",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Autumn Haze",
+    "code": "45YY 67/120",
+    "hex": "#e1d7c1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Costa Mesa Yellow",
+    "code": "45YY 67/259",
+    "hex": "#e9d7a7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Shorelight Yellow",
+    "code": "45YY 69/469",
+    "hex": "#f7db81",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sunspot",
+    "code": "45YY 71/567",
+    "hex": "#fedf6f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Spring Magnolia Cream",
+    "code": "45YY 72/230",
+    "hex": "#f0dfb4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Yellow Duckling",
+    "code": "45YY 72/342",
+    "hex": "#f6de9d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Yellow Rose",
+    "code": "45YY 73/519",
+    "hex": "#ffe27c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Cappuccino White",
+    "code": "45YY 74/073",
+    "hex": "#e7e0d3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Buttered Sweet Corn",
+    "code": "45YY 74/383",
+    "hex": "#fae199",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Eloquent Ivory",
+    "code": "45YY 75/110",
+    "hex": "#ebe1cd",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Yellowbird",
+    "code": "45YY 75/472",
+    "hex": "#ffe387",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sunny",
+    "code": "45YY 77/424",
+    "hex": "#ffe693",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Shell White",
+    "code": "45YY 83/094",
+    "hex": "#f4ebdb",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sweet Buttercup",
+    "code": "45YY 83/250",
+    "hex": "#fdebbc",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Peach Daiquiri",
+    "code": "46YR 69/173",
+    "hex": "#fad0c3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Popcorn White",
+    "code": "46YY 86/166",
+    "hex": "#faedce",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Deep Sapphire Blue",
+    "code": "47BB 14/349",
+    "hex": "#3863a1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Spring Bluebell",
+    "code": "48BB 56/162",
+    "hex": "#bac5e4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Bright Teal Surprise",
+    "code": "48GG 36/428",
+    "hex": "#00b4a3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Wild Plum",
+    "code": "48RR 08/222",
+    "hex": "#724152",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Apricot Ice",
+    "code": "48YR 50/372",
+    "hex": "#fcac91",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Roslyn's Periwinkle Blue",
+    "code": "49BB 51/186",
+    "hex": "#b0bce0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Ming Dynasty White",
+    "code": "49BB 76/037",
+    "hex": "#e1e2e9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Federal Blue",
+    "code": "50BB 08/129",
+    "hex": "#444d63",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Rich Navy",
+    "code": "50BB 08/171",
+    "hex": "#404d6b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Royal Navy",
+    "code": "50BB 10/112",
+    "hex": "#52586d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "In the Navy",
+    "code": "50BB 10/147",
+    "hex": "#4f5972",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Blue Heron",
+    "code": "50BB 13/104",
+    "hex": "#5f6478",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Blueberry Hill",
+    "code": "50BB 14/169",
+    "hex": "#5a6684",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Noble Blue",
+    "code": "50BB 18/216",
+    "hex": "#63729a",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Deep Empire Blue",
+    "code": "50BB 22/143",
+    "hex": "#767e99",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Creamy Blueberry",
+    "code": "50BB 22/199",
+    "hex": "#717ea4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Windmill Blue",
+    "code": "50BB 26/130",
+    "hex": "#858ca5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Periwinkle Petal",
+    "code": "50BB 27/181",
+    "hex": "#7e8bae",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Byzantine Blue",
+    "code": "50BB 32/117",
+    "hex": "#9399b0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Exquisite Blue Grey",
+    "code": "50BB 33/164",
+    "hex": "#8f99b9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Frosted Blueberry",
+    "code": "50BB 39/146",
+    "hex": "#9ca6c2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Antique Violet",
+    "code": "50BB 46/091",
+    "hex": "#b0b4c7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Twilight Blue",
+    "code": "50BB 46/110",
+    "hex": "#acb2c8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Glacier Bay Blue",
+    "code": "50BB 46/129",
+    "hex": "#acb3cd",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Faded Violet",
+    "code": "50BB 54/079",
+    "hex": "#bec1d2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Painter's Periwinkle",
+    "code": "50BB 54/111",
+    "hex": "#bcc2d8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Smokey Violet",
+    "code": "50BB 63/066",
+    "hex": "#cdd0dd",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Prom Dress Blue",
+    "code": "50BB 63/107",
+    "hex": "#cacfe5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Light Blue Dusk",
+    "code": "50BB 72/039",
+    "hex": "#dcdde6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Evening Light",
+    "code": "50BB 72/045",
+    "hex": "#dcdde7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Ice Mist",
+    "code": "50BB 83/017",
+    "hex": "#ebeaef",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Majestic Mountain White",
+    "code": "50BB 83/020",
+    "hex": "#ecebf0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Global Waters",
+    "code": "50BG 11/123",
+    "hex": "#45626e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Flagstone Grey",
+    "code": "50BG 22/030",
+    "hex": "#7c8286",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Cool Metalwork Grey",
+    "code": "50BG 33/025",
+    "hex": "#989da0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sticky Note Blue",
+    "code": "50BG 33/360",
+    "hex": "#38a1c5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Philosophical Grey",
+    "code": "50BG 39/022",
+    "hex": "#a4a9ac",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Bright Blue",
+    "code": "50BG 41/312",
+    "hex": "#59b3d4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Medici Grey",
+    "code": "50BG 46/020",
+    "hex": "#b2b6b9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Feather Grey",
+    "code": "50BG 47/039",
+    "hex": "#b1b9be",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "By The Sea",
+    "code": "50BG 50/265",
+    "hex": "#7bc2df",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Silver Reflection",
+    "code": "50BG 54/017",
+    "hex": "#c0c4c6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Seaglass Blue",
+    "code": "50BG 57/173",
+    "hex": "#a1ccde",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Silvery Moonlight",
+    "code": "50BG 63/014",
+    "hex": "#ced0d3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Quiet Rain",
+    "code": "50BG 64/028",
+    "hex": "#ccd2d6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Moonlight Rendezvous",
+    "code": "50BG 70/032",
+    "hex": "#d5dce0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "North Beach",
+    "code": "50BG 72/011",
+    "hex": "#dcdde0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Fresh Water Blue",
+    "code": "50BG 72/170",
+    "hex": "#b8dff0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Silver Streak",
+    "code": "50BG 76/023",
+    "hex": "#e0e3e6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Shimmering Sky",
+    "code": "50BG 76/034",
+    "hex": "#dde4e7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Snow Shadow Blue",
+    "code": "50BG 76/068",
+    "hex": "#d6e5ec",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Arctic Blue",
+    "code": "50BG 76/090",
+    "hex": "#d1e5ef",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Crystal Clear White",
+    "code": "50BG 83/009",
+    "hex": "#ebebee",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Deepest Woodland Green",
+    "code": "50GG 05/063",
+    "hex": "#374442",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Hemlock Green",
+    "code": "50GG 09/118",
+    "hex": "#3e5b56",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Dark Stormy Sky Green",
+    "code": "50GG 15/099",
+    "hex": "#58716d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Moroccan Mint",
+    "code": "50GG 33/253",
+    "hex": "#5da79c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Capri Teal",
+    "code": "50GG 43/213",
+    "hex": "#7dbab0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Frosted Briarwood Green",
+    "code": "50GG 47/057",
+    "hex": "#adbab9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Schooner Green",
+    "code": "50GG 48/194",
+    "hex": "#8dc4bc",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Icy Teal",
+    "code": "50GG 55/049",
+    "hex": "#bbc8c6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Washed Teal",
+    "code": "50GG 61/154",
+    "hex": "#abd6cf",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Grey Leaf",
+    "code": "50GG 63/042",
+    "hex": "#c9d4d3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Lime Foam",
+    "code": "50GG 69/134",
+    "hex": "#bbe0da",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Rockspring Green",
+    "code": "50GY 26/050",
+    "hex": "#888e87",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Greycliffe",
+    "code": "50GY 32/046",
+    "hex": "#979c95",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Woodlawn",
+    "code": "50GY 38/042",
+    "hex": "#a3a8a3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Lollipop Lime",
+    "code": "50GY 43/503",
+    "hex": "#76c26f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Dusty Miller",
+    "code": "50GY 45/037",
+    "hex": "#b3b7b2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Green Smoke",
+    "code": "50GY 48/075",
+    "hex": "#b3bcb1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Frond Green",
+    "code": "50GY 51/141",
+    "hex": "#b2c4ae",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Jungle Vine",
+    "code": "50GY 51/437",
+    "hex": "#8dce86",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Jade Frost",
+    "code": "50GY 53/033",
+    "hex": "#bfc3bf",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Distant Haze Green",
+    "code": "50GY 55/066",
+    "hex": "#c0c8be",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Lucky Lime",
+    "code": "50GY 55/404",
+    "hex": "#97d590",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Frosted Lime",
+    "code": "50GY 59/371",
+    "hex": "#a2db9c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Silver Maple",
+    "code": "50GY 64/057",
+    "hex": "#cdd4cc",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Light Spring Dew",
+    "code": "50GY 65/084",
+    "hex": "#ccd6c9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Softest Juniper",
+    "code": "50GY 66/111",
+    "hex": "#cbd9c7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Window Garden Green",
+    "code": "50GY 69/306",
+    "hex": "#b9e6b2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Oriental Ivory",
+    "code": "50GY 73/049",
+    "hex": "#dbe0d9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Italianate Villa Green",
+    "code": "50GY 74/073",
+    "hex": "#d9e2d7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Fresh Arboretum Green",
+    "code": "50GY 74/273",
+    "hex": "#c4ebbd",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Mint Shake",
+    "code": "50GY 77/195",
+    "hex": "#d1eccb",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Hint Of Green",
+    "code": "50GY 83/040",
+    "hex": "#e9ece6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Frosted Mint Green",
+    "code": "50GY 83/060",
+    "hex": "#e6ede3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Early Frost",
+    "code": "50GY 83/160",
+    "hex": "#dcf1d6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "California Raisin",
+    "code": "50RB 10/219",
+    "hex": "#6b5073",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Amethyst Jewel",
+    "code": "50RB 14/232",
+    "hex": "#7b5d84",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Vivid Violet",
+    "code": "50RB 19/268",
+    "hex": "#8f6b99",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Grape Surprise",
+    "code": "50RB 20/199",
+    "hex": "#8f7395",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Purple Foxglove Flower",
+    "code": "50RB 23/161",
+    "hex": "#957d9a",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Twilight Violet",
+    "code": "50RB 32/114",
+    "hex": "#a493a9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Amethyst",
+    "code": "50RB 34/153",
+    "hex": "#ac95b1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "High Society Violet",
+    "code": "50RB 37/102",
+    "hex": "#afa0b3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Light French Lilac",
+    "code": "50RB 39/138",
+    "hex": "#b8a3bc",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Northern Light Purple",
+    "code": "50RB 45/122",
+    "hex": "#c1aec5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Amulet Violet",
+    "code": "50RB 50/079",
+    "hex": "#c4b7c7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Violet Blusher",
+    "code": "50RB 52/107",
+    "hex": "#cbbace",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Wintery Violet",
+    "code": "50RB 59/092",
+    "hex": "#d5c6d8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Barely Lilac",
+    "code": "50RB 74/033",
+    "hex": "#e4dee4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pink Petal White",
+    "code": "50RB 83/017",
+    "hex": "#efeaee",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Deep Rum Raisin",
+    "code": "50RR 06/057",
+    "hex": "#4f4245",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Deep Raspberry Shadow",
+    "code": "50RR 08/053",
+    "hex": "#594d50",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Berry Brown",
+    "code": "50RR 11/049",
+    "hex": "#65585c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Royal Cranberry",
+    "code": "50RR 11/286",
+    "hex": "#8d4a5f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Black Frosted Plum",
+    "code": "50RR 14/045",
+    "hex": "#716569",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Raspberry Kiss",
+    "code": "50RR 14/266",
+    "hex": "#955569",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Dark Raspberry Taupe",
+    "code": "50RR 18/041",
+    "hex": "#7d7275",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Greyed Rose Quartz",
+    "code": "50RR 27/033",
+    "hex": "#968c90",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Warm Grey Flannel",
+    "code": "50RR 32/029",
+    "hex": "#a39a9d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Truly Taupe",
+    "code": "50RR 39/025",
+    "hex": "#aea6a9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Urban Grey",
+    "code": "50RR 54/018",
+    "hex": "#c7c2c4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Precious Pink",
+    "code": "50RR 67/085",
+    "hex": "#ead0d7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Fragile Pink",
+    "code": "50RR 74/048",
+    "hex": "#ecdce0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Romantic Pink",
+    "code": "50RR 75/068",
+    "hex": "#f1dce2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Delightful Pink",
+    "code": "50RR 83/029",
+    "hex": "#f3e9eb",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Heirloom Pink",
+    "code": "50RR 83/040",
+    "hex": "#f5e8eb",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Western Charcoal",
+    "code": "50YR 06/041",
+    "hex": "#49413f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Stewart House Brown",
+    "code": "50YR 06/081",
+    "hex": "#54443f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Spicewood Brown",
+    "code": "50YR 13/139",
+    "hex": "#7a5e54",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Audrey's Auburn",
+    "code": "50YR 16/127",
+    "hex": "#856a61",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Classic Brick Red",
+    "code": "50YR 16/295",
+    "hex": "#9e654f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Old Leather Book",
+    "code": "50YR 20/116",
+    "hex": "#90766e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Clay Pot",
+    "code": "50YR 21/318",
+    "hex": "#b2725a",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Amber Coast",
+    "code": "50YR 23/365",
+    "hex": "#be7459",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Cinnabar",
+    "code": "50YR 32/460",
+    "hex": "#e48262",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Hibiscus Bloom",
+    "code": "50YR 32/551",
+    "hex": "#ed7c56",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Desert Dawn",
+    "code": "50YR 44/287",
+    "hex": "#e4a38d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Lotus Blossom",
+    "code": "50YR 55/201",
+    "hex": "#ebbaab",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Seascape",
+    "code": "50YR 56/221",
+    "hex": "#f0bbaa",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Duchess Peach",
+    "code": "50YR 62/173",
+    "hex": "#f0c7ba",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Olive Black",
+    "code": "50YY 09/101",
+    "hex": "#5a5545",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Bronzed Ivy",
+    "code": "50YY 12/095",
+    "hex": "#666050",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Dark Mossy Trail",
+    "code": "50YY 15/089",
+    "hex": "#726c5d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Vintage Olive",
+    "code": "50YY 26/289",
+    "hex": "#9b8d59",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Stone Castle Greige",
+    "code": "50YY 28/071",
+    "hex": "#969085",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Teagreen",
+    "code": "50YY 30/270",
+    "hex": "#a69766",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Driftwood Grey",
+    "code": "50YY 33/065",
+    "hex": "#a29d92",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Spring Awakening",
+    "code": "50YY 34/250",
+    "hex": "#ada073",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Khaki Sage",
+    "code": "50YY 39/230",
+    "hex": "#b6a97f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Golden Cactus Flower",
+    "code": "50YY 39/308",
+    "hex": "#b8a870",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "City Loft Grey",
+    "code": "50YY 40/059",
+    "hex": "#afaaa0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Golden Sage",
+    "code": "50YY 43/284",
+    "hex": "#c1b27d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Gift of Golden Straw",
+    "code": "50YY 44/211",
+    "hex": "#bfb38c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pewter Grey",
+    "code": "50YY 47/053",
+    "hex": "#bcb7af",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Golden Valley",
+    "code": "50YY 47/337",
+    "hex": "#cbb97b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Cyprus Grass",
+    "code": "50YY 49/191",
+    "hex": "#c8bc99",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Extra Virgin Olive Oil",
+    "code": "50YY 51/519",
+    "hex": "#d8c15d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Greyrock Inn",
+    "code": "50YY 55/047",
+    "hex": "#c9c5bd",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Bronze Glow",
+    "code": "50YY 55/171",
+    "hex": "#d2c6a6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Golden Anniversary",
+    "code": "50YY 55/623",
+    "hex": "#e2c84d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Spicy Banana Pepper",
+    "code": "50YY 60/538",
+    "hex": "#e8cf66",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Shy Gold",
+    "code": "50YY 61/152",
+    "hex": "#dacfb3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Golden Heirloom",
+    "code": "50YY 61/251",
+    "hex": "#dfd0a1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Smooth Stone",
+    "code": "50YY 63/041",
+    "hex": "#d5d1ca",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Papyrus Paper",
+    "code": "50YY 65/071",
+    "hex": "#dad3c7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Golden Bell",
+    "code": "50YY 65/454",
+    "hex": "#efd77f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Hurricane Lamp Glow",
+    "code": "50YY 71/369",
+    "hex": "#f4de98",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Meeting House White",
+    "code": "50YY 74/069",
+    "hex": "#e6e0d4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Natural Straw",
+    "code": "50YY 75/254",
+    "hex": "#f4e3b3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Boston Cream",
+    "code": "50YY 77/173",
+    "hex": "#f1e5c5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "French Lemon",
+    "code": "50YY 77/285",
+    "hex": "#f8e6af",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Fresh Pineapple",
+    "code": "50YY 80/455",
+    "hex": "#fee88f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Natural White",
+    "code": "50YY 83/029",
+    "hex": "#f0ebe6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Swiss Coffee",
+    "code": "50YY 83/057",
+    "hex": "#f2ece1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Yellow Acacia Bloom",
+    "code": "50YY 83/200",
+    "hex": "#faecc7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Gumdrop Pink",
+    "code": "51RR 62/190",
+    "hex": "#f5bfce",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Subtle Peach",
+    "code": "51YR 83/054",
+    "hex": "#f8e8e3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pacific Mist",
+    "code": "51YY 83/060",
+    "hex": "#f0eadf",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sunbaked Orange",
+    "code": "52YR 37/501",
+    "hex": "#f08b64",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Thai Teal",
+    "code": "53GG 50/360",
+    "hex": "#56c9bc",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Fiesta Pink",
+    "code": "53RR 27/417",
+    "hex": "#d76a8c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Buttercup",
+    "code": "53YY 83/348",
+    "hex": "#feeca8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Terrace White",
+    "code": "53YY 87/070",
+    "hex": "#f6efe2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Fresh Hyacinth",
+    "code": "54BB 41/237",
+    "hex": "#99a8d6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Mosaic Blue",
+    "code": "54BG 28/351",
+    "hex": "#1a97be",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Bold Sangria",
+    "code": "54RR 09/276",
+    "hex": "#7e3e52",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pink Carnation",
+    "code": "54RR 52/260",
+    "hex": "#f4acbe",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Early Morning Sun",
+    "code": "54YY 85/291",
+    "hex": "#fcecb4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Princess Pink",
+    "code": "55RR 75/106",
+    "hex": "#f9d9e1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Fresh Tangerines",
+    "code": "55YR 24/666",
+    "hex": "#e16836",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Caribbean Sea",
+    "code": "56BG 23/355",
+    "hex": "#0089b2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Bali Hai Teal",
+    "code": "56GG 64/258",
+    "hex": "#91ded5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Aqua Sky",
+    "code": "56GG 77/156",
+    "hex": "#bfebe5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Regal Purple",
+    "code": "56RB 09/302",
+    "hex": "#704775",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Peach Punch",
+    "code": "56YR 48/398",
+    "hex": "#f5a381",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Lemon Ice",
+    "code": "56YY 86/241",
+    "hex": "#fcefc1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Light Blush",
+    "code": "57YR 77/102",
+    "hex": "#f8dfd6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Blue Phlox",
+    "code": "58BB 33/270",
+    "hex": "#8797cc",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Teal Zeal",
+    "code": "58GG 71/202",
+    "hex": "#aae5de",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "A Fun Little Pink",
+    "code": "58RR 45/306",
+    "hex": "#ef9caf",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Christmas Cactus Coral",
+    "code": "58YR 53/342",
+    "hex": "#f7af90",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Barcelona Rain",
+    "code": "59BB 81/022",
+    "hex": "#e7e6ec",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pacific Turquoise",
+    "code": "60BG 17/341",
+    "hex": "#0078a0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Authentic Brown",
+    "code": "60YR 09/086",
+    "hex": "#61514a",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Old Copper Kettle",
+    "code": "60YR 19/432",
+    "hex": "#b56742",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Calypso Coral",
+    "code": "60YR 23/650",
+    "hex": "#dc652f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Peking Orange",
+    "code": "60YR 24/439",
+    "hex": "#c6744d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Dusty Terra Cotta",
+    "code": "60YR 29/318",
+    "hex": "#c48368",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Mocha Mauve",
+    "code": "60YR 30/094",
+    "hex": "#a69089",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "New Terra Cotta",
+    "code": "60YR 31/368",
+    "hex": "#d28969",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pompeii Clay",
+    "code": "60YR 33/287",
+    "hex": "#cc9077",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Orange Chinese Lantern",
+    "code": "60YR 33/514",
+    "hex": "#e88557",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Canyon Stone",
+    "code": "60YR 34/418",
+    "hex": "#df8b67",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Mourning Dove",
+    "code": "60YR 35/083",
+    "hex": "#b09d96",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Buttered Salmon",
+    "code": "60YR 40/297",
+    "hex": "#dc9d83",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Ripe Apricot",
+    "code": "60YR 40/423",
+    "hex": "#ed9972",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Londonderry Coral",
+    "code": "60YR 43/225",
+    "hex": "#d8a692",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Coral Cove",
+    "code": "60YR 57/216",
+    "hex": "#f0bfab",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Peach Crayon",
+    "code": "60YR 65/196",
+    "hex": "#f7cab8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sweet Clover",
+    "code": "60YR 69/135",
+    "hex": "#f4d4c8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Beautiful Bisque",
+    "code": "60YR 76/105",
+    "hex": "#f8ded4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Frosty Peach Ribbon",
+    "code": "60YR 83/043",
+    "hex": "#f5e9e6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Deep Ravine Green",
+    "code": "60YY 28/139",
+    "hex": "#979178",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Khaki Green",
+    "code": "60YY 33/130",
+    "hex": "#a29d86",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Whispering Willow",
+    "code": "60YY 38/120",
+    "hex": "#ada892",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Chimayo Sage",
+    "code": "60YY 44/110",
+    "hex": "#b9b49f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Grey Birch",
+    "code": "60YY 51/101",
+    "hex": "#c4bfac",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pickled Sage",
+    "code": "60YY 53/330",
+    "hex": "#d1c585",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Golden Kiwi",
+    "code": "60YY 57/304",
+    "hex": "#d8cb91",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Frosted Almond",
+    "code": "60YY 58/091",
+    "hex": "#cfcab9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Buttery Willow",
+    "code": "60YY 61/352",
+    "hex": "#dfd28d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "White Sage",
+    "code": "60YY 65/082",
+    "hex": "#dad5c6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Illusion Of Gold",
+    "code": "60YY 65/321",
+    "hex": "#e4d799",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Burnished Gold",
+    "code": "60YY 67/251",
+    "hex": "#e3d8a8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sunlit Meadow",
+    "code": "60YY 69/153",
+    "hex": "#e2dabd",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Brocade Cream",
+    "code": "60YY 70/189",
+    "hex": "#e6dcb8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Honey Frost",
+    "code": "60YY 72/225",
+    "hex": "#eadfb4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Elegant Lace",
+    "code": "60YY 74/072",
+    "hex": "#e5e0d3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Harvest Moon",
+    "code": "60YY 74/371",
+    "hex": "#f2e49b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Misty Summer Day",
+    "code": "60YY 75/108",
+    "hex": "#e8e2cd",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Summer Cottage Yellow",
+    "code": "60YY 75/296",
+    "hex": "#f1e4ab",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Spring Wisp",
+    "code": "60YY 76/144",
+    "hex": "#ebe3c8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Haystack",
+    "code": "60YY 78/216",
+    "hex": "#f1e7bd",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Chic Yellow",
+    "code": "60YY 80/288",
+    "hex": "#f7eab2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Parchment White",
+    "code": "60YY 83/062",
+    "hex": "#f0ebe0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Vanilla Custard",
+    "code": "60YY 83/125",
+    "hex": "#f4ecd5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Daisy Yellow",
+    "code": "60YY 83/219",
+    "hex": "#f8edc3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pure Periwinkle",
+    "code": "61BB 28/291",
+    "hex": "#7a8bc3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Peach Medley",
+    "code": "61YR 60/282",
+    "hex": "#f9bda1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Floral White",
+    "code": "61YY 85/050",
+    "hex": "#f4efe6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Crisp Linen White",
+    "code": "61YY 89/040",
+    "hex": "#f6f1e9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Candlelight",
+    "code": "61YY 89/135",
+    "hex": "#f9f2d9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Kissable Pink",
+    "code": "62RR 21/444",
+    "hex": "#cc5978",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pinkety Pink",
+    "code": "63RR 39/350",
+    "hex": "#ea8ca1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Heather Highland",
+    "code": "64BB 23/310",
+    "hex": "#6f7eb9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Racy Red",
+    "code": "64RR 12/436",
+    "hex": "#aa3b5b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Meadow Flower Yellow",
+    "code": "66YY 77/407",
+    "hex": "#f2ea98",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Freshcut Honeydew",
+    "code": "66YY 83/272",
+    "hex": "#f7efb9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "August Moon",
+    "code": "66YY 85/231",
+    "hex": "#f7f0c2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Coral Silk",
+    "code": "67YR 68/210",
+    "hex": "#facdb7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Candlelight Yellow",
+    "code": "67YY 87/169",
+    "hex": "#f9f2d2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "North Star White",
+    "code": "67YY 89/124",
+    "hex": "#f8f2da",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Angel's Halo White",
+    "code": "68YY 86/042",
+    "hex": "#f2efe6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Blue Ice Age",
+    "code": "69BG 77/076",
+    "hex": "#d6e5f0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Union Blue",
+    "code": "70BG 15/076",
+    "hex": "#606e77",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Village Blue",
+    "code": "70BG 17/116",
+    "hex": "#5c7482",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "French Grey",
+    "code": "70BG 19/071",
+    "hex": "#6c7a83",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Persian Turquoise",
+    "code": "70BG 20/196",
+    "hex": "#517f97",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Slate Ridge",
+    "code": "70BG 23/065",
+    "hex": "#79868f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Stormy Sky Blue",
+    "code": "70BG 25/100",
+    "hex": "#778b98",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Blue Jay",
+    "code": "70BG 28/169",
+    "hex": "#6f95aa",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Brittany Inn",
+    "code": "70BG 31/124",
+    "hex": "#809baa",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Hidden Harbor Blue",
+    "code": "70BG 32/238",
+    "hex": "#649dbc",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Heritage Home Blue",
+    "code": "70BG 34/055",
+    "hex": "#939fa6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Brussels Blue",
+    "code": "70BG 38/143",
+    "hex": "#8caabd",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Winter Sky Grey",
+    "code": "70BG 40/050",
+    "hex": "#a1acb2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Traditional Blue",
+    "code": "70BG 41/076",
+    "hex": "#9fafba",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Mayflower Blue",
+    "code": "70BG 41/201",
+    "hex": "#84b1cb",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Harper's Blue",
+    "code": "70BG 43/103",
+    "hex": "#9cb1bf",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Rococo Blue",
+    "code": "70BG 44/129",
+    "hex": "#99b6c7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Downy Grey",
+    "code": "70BG 47/045",
+    "hex": "#afb9c0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Captain's Walk",
+    "code": "70BG 51/116",
+    "hex": "#a8c0d0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Atlantis Blue",
+    "code": "70BG 53/164",
+    "hex": "#a2c5da",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Mild Wind Blue",
+    "code": "70BG 56/061",
+    "hex": "#bcc8d1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Stencil Blue",
+    "code": "70BG 58/103",
+    "hex": "#b6cbd9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Blue Hydrangea",
+    "code": "70BG 59/124",
+    "hex": "#b4cdde",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Mill Run Blue",
+    "code": "70BG 60/145",
+    "hex": "#afcfe2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Clear Summer Sky",
+    "code": "70BG 66/108",
+    "hex": "#c2d8e6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Siesta Key Blue",
+    "code": "70BG 67/126",
+    "hex": "#bdd8e8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Palest Morning Blue",
+    "code": "70BG 68/038",
+    "hex": "#d2d8de",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Heavenly Blue",
+    "code": "70BG 68/056",
+    "hex": "#cfd9e1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Afton Blue",
+    "code": "70BG 68/163",
+    "hex": "#b9dbf2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Clerestory Blue",
+    "code": "70BG 69/094",
+    "hex": "#c9dbe8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Clear Blue Sky",
+    "code": "70BG 70/131",
+    "hex": "#c2ddef",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Blue Light",
+    "code": "70BG 72/043",
+    "hex": "#d6dee4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Crystal Blue Waters",
+    "code": "70BG 72/100",
+    "hex": "#cbdfec",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Seawall",
+    "code": "70GG 17/269",
+    "hex": "#297e7c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Niagara Reef Jade",
+    "code": "70GG 25/242",
+    "hex": "#4e9593",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Dark Tourmaline",
+    "code": "70GG 31/228",
+    "hex": "#5ea19e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Blue Grass Field",
+    "code": "70GG 32/067",
+    "hex": "#8a9c9b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Silver Mountain Creek Green",
+    "code": "70GG 38/059",
+    "hex": "#97a7a7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Summer Shower Green",
+    "code": "70GG 45/052",
+    "hex": "#aab7b7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Awning Stripe Green",
+    "code": "70GY 22/165",
+    "hex": "#708973",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Emerald Leaf Green",
+    "code": "70GY 25/272",
+    "hex": "#66946f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Luscious Moss",
+    "code": "70GY 27/154",
+    "hex": "#7d9681",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Misty Emerald Lake",
+    "code": "70GY 30/254",
+    "hex": "#75a07c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Foggy Field",
+    "code": "70GY 33/143",
+    "hex": "#8ba38f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Cultural Garden Green",
+    "code": "70GY 35/237",
+    "hex": "#83ac8a",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Forum Green",
+    "code": "70GY 42/219",
+    "hex": "#91b897",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pale Jade",
+    "code": "70GY 46/120",
+    "hex": "#a8bdab",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sea Glass Green",
+    "code": "70GY 49/201",
+    "hex": "#a0c4a6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Lily Pond",
+    "code": "70GY 63/098",
+    "hex": "#c6d6c8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pastorale Jade",
+    "code": "70GY 65/166",
+    "hex": "#bddbc2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Green Meadow",
+    "code": "70GY 73/124",
+    "hex": "#cfe4d2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Morning Dew Drop Green",
+    "code": "70GY 74/149",
+    "hex": "#cce6d0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Tranquil Light Green",
+    "code": "70GY 83/060",
+    "hex": "#e5ede5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Frosty Mint",
+    "code": "70GY 83/100",
+    "hex": "#e0f0e1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Plum Shadow",
+    "code": "70RB 13/095",
+    "hex": "#716170",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Frosted Mulberry",
+    "code": "70RB 18/117",
+    "hex": "#847083",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Heather's Plum",
+    "code": "70RB 22/108",
+    "hex": "#8f7c8d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Christopher's Burgundy",
+    "code": "70RR 10/140",
+    "hex": "#735156",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Frankly Scarlet",
+    "code": "70RR 15/400",
+    "hex": "#af4a61",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Colonial Brick Red",
+    "code": "70RR 16/207",
+    "hex": "#946069",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Canterbury Lane Red",
+    "code": "70RR 17/372",
+    "hex": "#b6566b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Capri Rose",
+    "code": "70RR 19/190",
+    "hex": "#9d6b74",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Dusty Brick",
+    "code": "70RR 23/173",
+    "hex": "#a6787f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Ruby Blush",
+    "code": "70RR 23/409",
+    "hex": "#cf637b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Arbor Rose",
+    "code": "70RR 25/338",
+    "hex": "#c86f81",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Savannah Rose",
+    "code": "70RR 27/375",
+    "hex": "#d37084",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Vintage Rouge Red",
+    "code": "70RR 28/186",
+    "hex": "#b8858e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Colony Rose",
+    "code": "70RR 32/139",
+    "hex": "#b79097",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Light Rosey Blush",
+    "code": "70RR 39/272",
+    "hex": "#df94a1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Quartz Pink",
+    "code": "70RR 41/192",
+    "hex": "#d59fa8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Mulberry Mauve",
+    "code": "70RR 43/104",
+    "hex": "#c7a8ae",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Fresh Peonies",
+    "code": "70RR 48/184",
+    "hex": "#e0adb5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Mauvedust",
+    "code": "70RR 50/087",
+    "hex": "#d1b6bb",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Winter Mauve",
+    "code": "70RR 57/070",
+    "hex": "#d9c2c6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sweetheart Rose",
+    "code": "70RR 61/136",
+    "hex": "#ecc4cb",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Executive Taupe",
+    "code": "70RR 64/034",
+    "hex": "#daced0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Powder Blush",
+    "code": "70RR 65/053",
+    "hex": "#e0d0d3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Almost Pink",
+    "code": "70RR 83/040",
+    "hex": "#f5e8ea",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Bronze Amulet",
+    "code": "70YR 08/186",
+    "hex": "#6c4d3c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Fresh Baked Pumpernickel",
+    "code": "70YR 13/259",
+    "hex": "#895e44",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Artist's Copper",
+    "code": "70YR 17/260",
+    "hex": "#976a50",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Fiery Orange",
+    "code": "70YR 23/650",
+    "hex": "#da6d2b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Rowhouse Brown",
+    "code": "70YR 25/106",
+    "hex": "#9b857b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pumpkin Patch",
+    "code": "70YR 30/651",
+    "hex": "#e97938",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Frosted Copper",
+    "code": "70YR 33/287",
+    "hex": "#c89273",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Cozy Melon",
+    "code": "70YR 45/261",
+    "hex": "#deaa8d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Dramatic Coral",
+    "code": "70YR 49/332",
+    "hex": "#f0ae8b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Asian Apricot",
+    "code": "70YR 50/225",
+    "hex": "#e3b69d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "European Olive",
+    "code": "70YY 18/220",
+    "hex": "#7c7852",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Antique Olive",
+    "code": "70YY 21/210",
+    "hex": "#86825d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Alligator Pear",
+    "code": "70YY 25/200",
+    "hex": "#918d69",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Precious Olive",
+    "code": "70YY 33/310",
+    "hex": "#a5a066",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Artichoke Leaf",
+    "code": "70YY 34/180",
+    "hex": "#a6a281",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Spanish Olive",
+    "code": "70YY 37/296",
+    "hex": "#afa971",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Skipping Stone Grey",
+    "code": "70YY 39/057",
+    "hex": "#aba9a0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Aged Stucco Grey",
+    "code": "70YY 46/053",
+    "hex": "#b9b7ae",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Fresh Thyme Green",
+    "code": "70YY 46/160",
+    "hex": "#bbb799",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Tree Frog Green",
+    "code": "70YY 46/332",
+    "hex": "#beb97a",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sacred Olive Green",
+    "code": "70YY 49/106",
+    "hex": "#bfbca8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Bali Bamboo",
+    "code": "70YY 51/669",
+    "hex": "#c8c73a",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Eastern Lighthouse",
+    "code": "70YY 54/049",
+    "hex": "#c7c4bc",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soothing Green Tea",
+    "code": "70YY 55/299",
+    "hex": "#cec88f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Freshen Up Lime",
+    "code": "70YY 55/613",
+    "hex": "#d0ce51",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pacific Khaki",
+    "code": "70YY 57/098",
+    "hex": "#cdc9b6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Silent Fog",
+    "code": "70YY 59/140",
+    "hex": "#d1cdb2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Fresh Lemon Lime",
+    "code": "70YY 61/561",
+    "hex": "#dad664",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Natural Silver Wool",
+    "code": "70YY 63/045",
+    "hex": "#d4d1ca",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Herbal Sage",
+    "code": "70YY 65/090",
+    "hex": "#d9d5c3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "White Amber",
+    "code": "70YY 66/130",
+    "hex": "#dcd7be",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Spring Willow Green",
+    "code": "70YY 66/265",
+    "hex": "#dfd9a5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Lemon Lime Fizz",
+    "code": "70YY 66/510",
+    "hex": "#e3dd77",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Citrus Lime Punch",
+    "code": "70YY 69/484",
+    "hex": "#e6e180",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Silver Birch",
+    "code": "70YY 72/041",
+    "hex": "#e1ded7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Antarctic Ice",
+    "code": "70YY 73/083",
+    "hex": "#e5e0d1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Candle Glow",
+    "code": "70YY 73/288",
+    "hex": "#eae3aa",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Bright Hummingbird Yellow",
+    "code": "70YY 73/458",
+    "hex": "#ebe589",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Chardonnay White",
+    "code": "70YY 75/124",
+    "hex": "#e7e2ca",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Fireflies Glow",
+    "code": "70YY 75/328",
+    "hex": "#ede6a5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Loire Valley Sunrise",
+    "code": "70YY 76/165",
+    "hex": "#eae4c4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Limelight Yellow",
+    "code": "70YY 77/207",
+    "hex": "#ede6be",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Wedding White",
+    "code": "70YY 83/037",
+    "hex": "#efebe5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Lime White",
+    "code": "70YY 83/075",
+    "hex": "#f0ecde",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pineapple Sorbet",
+    "code": "70YY 83/112",
+    "hex": "#f2edd7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Carriage Light",
+    "code": "70YY 83/187",
+    "hex": "#f4eec9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Gin Fizz",
+    "code": "70YY 83/300",
+    "hex": "#f6efb4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Linwood Beach White",
+    "code": "71YY 87/078",
+    "hex": "#f6f2e2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Skater's Pond",
+    "code": "72BG 75/023",
+    "hex": "#dee1e5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Wild Blue Yonder",
+    "code": "74BG 61/206",
+    "hex": "#a5d2ed",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Watermelon Smoothie",
+    "code": "74RR 28/432",
+    "hex": "#e26e84",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Deep Wine",
+    "code": "75RR 06/129",
+    "hex": "#604245",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Cotton Candy Pink",
+    "code": "75RR 63/207",
+    "hex": "#f9bfc7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Spring Pear White",
+    "code": "75YY 87/137",
+    "hex": "#f7f2d6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Blue Chiffon",
+    "code": "77BG 57/234",
+    "hex": "#97caec",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Morning Daylight",
+    "code": "77YY 83/073",
+    "hex": "#edebdd",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pink Flamingo",
+    "code": "78RR 54/274",
+    "hex": "#f6acb6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pinwheel Pink",
+    "code": "78RR 71/148",
+    "hex": "#fad0d5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Desert Orange",
+    "code": "78YR 39/593",
+    "hex": "#f4914e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pool Party",
+    "code": "79BG 53/259",
+    "hex": "#8cc5e9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Toast Brown",
+    "code": "80YR 16/193",
+    "hex": "#8a6a55",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Afternoon Tea",
+    "code": "80YR 21/226",
+    "hex": "#9f785f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Copper Road",
+    "code": "80YR 25/206",
+    "hex": "#a7846c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Autumn Blush",
+    "code": "80YR 26/323",
+    "hex": "#b8835c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Bright Copper Coin",
+    "code": "80YR 29/371",
+    "hex": "#c4875b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Saddle Tan",
+    "code": "80YR 32/339",
+    "hex": "#ca9067",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Maplewood Trail",
+    "code": "80YR 35/383",
+    "hex": "#d59466",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Creamy Hot Cocoa",
+    "code": "80YR 36/084",
+    "hex": "#af9f95",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Creamy Butterscotch",
+    "code": "80YR 37/307",
+    "hex": "#d09a75",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Time For Orange",
+    "code": "80YR 38/427",
+    "hex": "#e39867",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Caramelized Orange",
+    "code": "80YR 39/347",
+    "hex": "#d99e74",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Mid Day Mocha",
+    "code": "80YR 42/073",
+    "hex": "#bcaca4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Toasted Coconut",
+    "code": "80YR 44/311",
+    "hex": "#dea681",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Copper Orange",
+    "code": "80YR 48/274",
+    "hex": "#e3b08e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Classic Tan",
+    "code": "80YR 49/062",
+    "hex": "#c7b8b2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Ripe Peach",
+    "code": "80YR 49/382",
+    "hex": "#f2ad80",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Georgia Peach",
+    "code": "80YR 53/338",
+    "hex": "#f4b58e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Coral Dawn",
+    "code": "80YR 55/266",
+    "hex": "#efbb9c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "True Peach",
+    "code": "80YR 57/293",
+    "hex": "#f6bd9b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Antelope Tan",
+    "code": "80YR 65/185",
+    "hex": "#f3ceb7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Ally's Perfect Peach",
+    "code": "80YR 67/204",
+    "hex": "#f7ceb7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Peach Silk",
+    "code": "80YR 77/115",
+    "hex": "#f7e1d3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pink Tiger Lily",
+    "code": "81RR 47/323",
+    "hex": "#f39da8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Fencepost White",
+    "code": "81YY 87/031",
+    "hex": "#f2f0e8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Powder Pink",
+    "code": "82RR 76/111",
+    "hex": "#fadadd",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Muslin White",
+    "code": "82YY 85/038",
+    "hex": "#f1efe7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Orange Slice",
+    "code": "83YR 44/540",
+    "hex": "#f79f5d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Bubble Mint",
+    "code": "83YY 85/056",
+    "hex": "#efede2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Cherries Jubilee",
+    "code": "84RR 13/471",
+    "hex": "#b43a51",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Prettiest Pink",
+    "code": "84RR 42/368",
+    "hex": "#f1919b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pine White",
+    "code": "84YY 87/135",
+    "hex": "#f3f1d8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Bay Blue",
+    "code": "85GG 74/144",
+    "hex": "#bde6e7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Ranch House Brown",
+    "code": "85RR 05/082",
+    "hex": "#533c3e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Blue Note",
+    "code": "86BG 43/321",
+    "hex": "#69b4e3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Lemon Grass",
+    "code": "86YY 77/295",
+    "hex": "#e7eab0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Echo Lake Aqua",
+    "code": "87GG 60/239",
+    "hex": "#8ed6d9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Marine Blue",
+    "code": "88GG 32/346",
+    "hex": "#1fa4ae",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Island Shores",
+    "code": "88GG 68/184",
+    "hex": "#aae0e3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Green Grape",
+    "code": "88YY 66/447",
+    "hex": "#d4e086",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Spring Leaf",
+    "code": "88YY 71/380",
+    "hex": "#dee498",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Azure Afternoon",
+    "code": "89BG 37/353",
+    "hex": "#51a7dd",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Windswept Blue",
+    "code": "89BG 70/116",
+    "hex": "#c7dbed",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Cabana Coral",
+    "code": "89RR 36/416",
+    "hex": "#ed818b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Jack O Lantern",
+    "code": "89YR 36/694",
+    "hex": "#f18e2e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Majesty Violet",
+    "code": "90BB 14/242",
+    "hex": "#62628e",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Dusty Violet",
+    "code": "90BB 19/267",
+    "hex": "#7370a3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Purple Twilight",
+    "code": "90BB 21/220",
+    "hex": "#7b78a3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Playhouse Purple",
+    "code": "90BB 22/247",
+    "hex": "#807bab",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Dewy Iris",
+    "code": "90BB 31/208",
+    "hex": "#9490ba",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Ashley's Heather",
+    "code": "90BB 41/168",
+    "hex": "#aaa6c9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Morning Violet",
+    "code": "90BB 43/082",
+    "hex": "#b0adbf",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Empress Lilac",
+    "code": "90BB 47/149",
+    "hex": "#b7b2d1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Violet Shimmer",
+    "code": "90BB 53/129",
+    "hex": "#c3bed9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Icy Spring Violet",
+    "code": "90BB 58/072",
+    "hex": "#cac6d6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Hint Of Heather",
+    "code": "90BB 60/109",
+    "hex": "#cdc9e0",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Lavender Cloud",
+    "code": "90BB 67/069",
+    "hex": "#d6d3e2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Icy Lilac",
+    "code": "90BB 74/038",
+    "hex": "#e1dee7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Krimson Lake Blue",
+    "code": "90BG 08/075",
+    "hex": "#45515b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Approaching Storm",
+    "code": "90BG 11/101",
+    "hex": "#4c5d6b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Connecticut Blue",
+    "code": "90BG 17/090",
+    "hex": "#647481",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pacific Rim Blue",
+    "code": "90BG 18/150",
+    "hex": "#5c778d",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Benton Harbor",
+    "code": "90BG 22/141",
+    "hex": "#698297",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Night Sky Grey",
+    "code": "90BG 25/079",
+    "hex": "#7d8a96",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Winter's Blue Grey Sky",
+    "code": "90BG 29/048",
+    "hex": "#8c959c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Smoke Grey",
+    "code": "90BG 30/073",
+    "hex": "#8995a1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Lakefront Blue",
+    "code": "90BG 31/124",
+    "hex": "#8399ab",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Secret Cove Blue",
+    "code": "90BG 32/199",
+    "hex": "#769dbb",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Blue Grey Shadow",
+    "code": "90BG 35/068",
+    "hex": "#96a1ac",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Country House Blue",
+    "code": "90BG 38/185",
+    "hex": "#84a8c3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Ascot Blue",
+    "code": "90BG 41/040",
+    "hex": "#a5abb3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Island View",
+    "code": "90BG 41/062",
+    "hex": "#a2acb6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Baby Blue Eyes",
+    "code": "90BG 43/171",
+    "hex": "#92b2cc",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sanctuary Blue",
+    "code": "90BG 48/057",
+    "hex": "#b1bac3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Jordan's Blue",
+    "code": "90BG 50/157",
+    "hex": "#a0bdd5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Antique Silver",
+    "code": "90BG 55/051",
+    "hex": "#bdc5ce",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Island Morning Blue",
+    "code": "90BG 56/106",
+    "hex": "#b6c8d8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Tiny Brook Blue",
+    "code": "90BG 57/143",
+    "hex": "#afc9df",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Fostoria Glass Blue",
+    "code": "90BG 63/043",
+    "hex": "#cbd2d9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Blue Veil",
+    "code": "90BG 63/072",
+    "hex": "#c7d2de",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Bastille Blue",
+    "code": "90BG 64/101",
+    "hex": "#c2d3e3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Ethereal Blue",
+    "code": "90BG 72/038",
+    "hex": "#d9dee4",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Big Chill",
+    "code": "90BG 72/063",
+    "hex": "#d5dee8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Cloud Blue",
+    "code": "90BG 72/088",
+    "hex": "#d0deec",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Nassau Night",
+    "code": "90GG 12/168",
+    "hex": "#39676b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Dark Teal Woods",
+    "code": "90GG 17/082",
+    "hex": "#617576",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Teal Lagoon",
+    "code": "90GG 19/151",
+    "hex": "#537d80",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Blue Forest",
+    "code": "90GG 21/076",
+    "hex": "#6e8283",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Batik Green",
+    "code": "90GG 21/219",
+    "hex": "#47878b",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Deep Ocean Teal",
+    "code": "90GG 23/142",
+    "hex": "#628a8c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Teal Riviera",
+    "code": "90GG 24/174",
+    "hex": "#5c8e91",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sailing Ship Teal",
+    "code": "90GG 24/323",
+    "hex": "#1b9299",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Greyed Teal Green",
+    "code": "90GG 26/070",
+    "hex": "#7c8e90",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Island Turquoise",
+    "code": "90GG 29/164",
+    "hex": "#6b9a9c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Teal Lake",
+    "code": "90GG 30/195",
+    "hex": "#649ea1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Blue Green Sea",
+    "code": "90GG 35/153",
+    "hex": "#7aa6a9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sea Of Turquoise",
+    "code": "90GG 37/212",
+    "hex": "#70aeb2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Caribbean Teal",
+    "code": "90GG 39/272",
+    "hex": "#5fb3b8",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Gentle Turquoise",
+    "code": "90GG 41/143",
+    "hex": "#8cb3b6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Prince Edward Teal",
+    "code": "90GG 42/171",
+    "hex": "#84b6b9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Timberlake Teal",
+    "code": "90GG 45/254",
+    "hex": "#71bec3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Trattoria Teal",
+    "code": "90GG 48/132",
+    "hex": "#9bc0c2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Bermuda Bay",
+    "code": "90GG 51/211",
+    "hex": "#8bc8cb",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Aqua Chintz",
+    "code": "90GG 57/146",
+    "hex": "#a5cfd1",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Soft Aqua Stone",
+    "code": "90GG 58/171",
+    "hex": "#a0d1d3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Glistening Teal",
+    "code": "90GG 59/196",
+    "hex": "#9cd4d7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Freshwater",
+    "code": "90GG 66/134",
+    "hex": "#b5dbdc",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Aqua Seawind",
+    "code": "90GG 66/157",
+    "hex": "#b0dddf",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sea Breeze Teal",
+    "code": "90GG 68/203",
+    "hex": "#a6e0e3",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Lagoon Green",
+    "code": "90GG 74/092",
+    "hex": "#cae3e5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Misty Aqua",
+    "code": "90GG 74/108",
+    "hex": "#c7e5e7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Alpine Air Aqua",
+    "code": "90GG 83/069",
+    "hex": "#dceeef",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Whimsical Green",
+    "code": "90GY 42/355",
+    "hex": "#6dbd91",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Ferndale",
+    "code": "90GY 47/328",
+    "hex": "#7dc69c",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Pillow Mint",
+    "code": "90GY 54/334",
+    "hex": "#87d2a7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Jacob's Jade",
+    "code": "90GY 65/275",
+    "hex": "#a3e1bd",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Graceful Green",
+    "code": "90GY 70/221",
+    "hex": "#b7e6c9",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Mint Shadow",
+    "code": "90GY 72/040",
+    "hex": "#d8dfdb",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "New Mint Green",
+    "code": "90GY 75/139",
+    "hex": "#cbe8d6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Elf Hat Green",
+    "code": "90GY 76/158",
+    "hex": "#c8ead5",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Glacier Lake",
+    "code": "90GY 82/028",
+    "hex": "#e6ebe7",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Sublime Lime",
+    "code": "90GY 83/114",
+    "hex": "#d9f1e2",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Nighttime Purple",
+    "code": "90RB 07/075",
+    "hex": "#53454f",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Delicious Plum",
+    "code": "90RB 08/113",
+    "hex": "#5e4958",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Light Mulberry",
+    "code": "90RB 67/074",
+    "hex": "#e3d1de",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Scent Of Lilac",
+    "code": "90RB 75/051",
+    "hex": "#eadce6",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Elizabethan Ice Pink",
+    "code": "90RB 83/030",
+    "hex": "#f2e9ef",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Wild Cranberry",
+    "code": "90RR 10/119",
+    "hex": "#6f5153",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Tomahawk Red",
+    "code": "90RR 11/257",
+    "hex": "#8b4e52",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Rose Wine",
+    "code": "90RR 13/321",
+    "hex": "#9f5057",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Attic Trunk Red",
+    "code": "90RR 14/151",
+    "hex": "#866063",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  },
+  {
+    "name": "Painted Desert Red",
+    "code": "90RR 16/298",
+    "hex": "#a65b61",
+    "brand": "Glidden",
+    "retailer": "The Home Depot",
+    "available": true
+  }
+]

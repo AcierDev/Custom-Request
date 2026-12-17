@@ -11,6 +11,8 @@ export const PAINT_BRANDS = {
   valspar: { dir: "valspar", label: "Valspar", codePrefix: null },
   behr: { dir: "behr", label: "Behr", codePrefix: null },
   ppg: { dir: "ppg", label: "PPG", codePrefix: null },
+  glidden: { dir: "glidden", label: "Glidden", codePrefix: null },
+  dunn_edwards: { dir: "dunn_edwards", label: "Dunn-Edwards", codePrefix: null },
   benjamin_moore: {
     dir: "benjamin_moore",
     label: "Benjamin Moore",

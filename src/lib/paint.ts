@@ -3,11 +3,18 @@
 // A catalog code identifies a manufacturer's color, not local stock or a
 // guarantee that a particular base or finish can be tinted at a given store.
 
+// Shared by every browser viewer and by full-catalog ranking tests.
+export const PAINT_CATALOGS = [
+  "behr", "sherwin", "valspar", "ppg", "benjamin_moore", "hgtv_home", "dunn_edwards", "glidden",
+] as const;
+
 export type Brand =
   | "Behr"
   | "Sherwin-Williams"
   | "Valspar"
   | "PPG"
+  | "Dunn-Edwards"
+  | "Glidden"
   | "Benjamin Moore"
   | "HGTV Home by Sherwin-Williams";
 
@@ -24,6 +31,8 @@ export interface PaintColor {
   previousName?: string;
   /** false = reference only, never recommended as a purchase. */
   available?: boolean;
+  /** Off the current wall, but still sold by the manufacturer. */
+  archived?: boolean;
   /** Light Reflectance Value (0–100), if the source provides it. */
   lrv?: number;
   /** Official manufacturer collection names, when provided by the source. */
@@ -42,6 +51,8 @@ export const BRAND_RETAILER: Record<Brand, string> = {
   "Sherwin-Williams": "Sherwin-Williams",
   Behr: "The Home Depot",
   PPG: "The Home Depot",
+  "Dunn-Edwards": "Dunn-Edwards",
+  Glidden: "The Home Depot",
   Valspar: LOWES_RETAILER,
   "HGTV Home by Sherwin-Williams": LOWES_RETAILER,
   "Benjamin Moore": "Benjamin Moore",
@@ -67,6 +78,8 @@ export const BRAND_OPTIONS = [
   "Benjamin Moore",
   "Behr",
   "PPG",
+  "Dunn-Edwards",
+  "Glidden",
 ] as const;
 export type BrandOption = (typeof BRAND_OPTIONS)[number];
 
@@ -74,12 +87,15 @@ export const PAINT_SEARCH_BRANDS = BRAND_OPTIONS.filter(
   (brand) => brand !== LOWES_WITH_FALLBACK,
 );
 
-// Only verified brands with a code qualify. PPG is name/hex only.
+// Only orderable manufacturer codes qualify. Reference swatches stay searchable.
 export const VERIFIED_BRANDS: ReadonlySet<string> = new Set([
   "Sherwin-Williams",
   "Valspar",
   "Benjamin Moore",
   "Behr",
+  "PPG",
+  "Dunn-Edwards",
+  "Glidden",
   "HGTV Home by Sherwin-Williams",
 ]);
 
@@ -162,6 +178,7 @@ export function brandDisplayName(brand: string): string {
  */
 export function purchaseLabel(c: PaintColor): string {
   const suffix = c.available === false ? " (reference only)"
+    : c.archived ? " (archive)"
     : c.brand === "Valspar" && !isLowesMatchColor(c) ? " (dealer)" : "";
   const brand = brandDisplayName(c.brand) + suffix;
   return c.code

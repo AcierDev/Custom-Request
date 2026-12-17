@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { ANY_PAINT_BRAND, LOWES_MATCHES, LOWES_WITH_FALLBACK, isLowesMatchColor, purchaseLabel } from "./paint.ts";
+import { PAINT_CATALOGS, VERIFIED_PAINT_COLORS, ANY_PAINT_BRAND, LOWES_MATCHES, LOWES_WITH_FALLBACK, isLowesMatchColor, purchaseLabel } from "./paint.ts";
 import { buildPaintList, paintListHtml, paintListText } from "./paintList.ts";
 
-const catalog = ["sherwin", "valspar", "hgtv_home", "behr", "ppg", "benjamin_moore"].flatMap(
+const catalog = PAINT_CATALOGS.flatMap(
   (key) => JSON.parse(readFileSync(new URL("../../public/paints/" + key + "/colors.json", import.meta.url))),
 );
 const options = { title: "Nevada", size: "Quart", sheen: "Satin" };
@@ -58,4 +58,23 @@ test("print labels paginate, repeat settings and escape titles and paint names",
   assert.equal(html.match(/Satin · Quart/g)?.length, 3);
   assert.equal(html.match(/<li>/g)?.length, 11);
   assert.match(html, /3 \/ 3/);
+});
+
+test("Nevada matches include the orderable archive and keep the Lowe’s list separate", () => {
+  const palette = [
+    { hex: "#723b24" }, { hex: "#573020" },
+    { hex: "#4f3426", paintSourceHex: "#41281b", name: "French Roast" },
+    { hex: "#352d2b", paintSourceHex: "#2b1f16", name: "Bucktrout Brown" },
+  ];
+  const rank = (brand) => buildPaintList(catalog, palette, brand, "independent").flat();
+  for (const brand of [ANY_PAINT_BRAND, VERIFIED_PAINT_COLORS]) {
+    const matches = rank(brand);
+    assert.deepEqual(matches.map(r => r.primary.paintColor.code), ["2011-6", "SW 6048", "SW 2924", "SW 2927"]);
+    assert.deepEqual(matches.slice(2).map(r => r.primary.distance.toFixed(1)), ["1.8", "1.9"]);
+    assert.match(paintListText(buildPaintList(catalog, palette, brand, "independent"), options), /archive.*SW 2927.*Weathervane/);
+  }
+  const lowes = rank(LOWES_WITH_FALLBACK);
+  assert.deepEqual(lowes.slice(2).map(r => r.backup.paintColor.code), ["SW 2924", "SW 2927"]);
+  assert.ok(lowes.slice(2).every(r => r.outside && r.backup.distance < r.primary.distance));
+  assert.ok(rank(LOWES_MATCHES).every(r => isLowesMatchColor(r.primary.paintColor) && isLowesMatchColor(r.backup.paintColor)));
 });

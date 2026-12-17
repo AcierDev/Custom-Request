@@ -499,20 +499,20 @@ export function AddColorButton({
               <TabsContent value="codes" className="space-y-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="paint-codes" className="text-xs">
-                    Valspar, HGTV Home and Sherwin-Williams codes
+                    Paint codes
                   </Label>
                   <p className="text-xs text-slate-400">
-                    Paste codes separated by commas or new lines — e.g.{" "}
+                    Paste codes separated by commas or new lines, like{" "}
                     <span className="font-mono text-slate-300">
-                      HGSW6348, 8004-38E, SW 6910
+                      HGSW6348, 8004-38E, SW 2927, DE5000, PPG0993-1
                     </span>
-                    . Former HGTV codes resolve to current ones.
+                    . Use “BM” before a Benjamin Moore code shared with Valspar.
                   </p>
                   <textarea
                     id="paint-codes"
                     value={codeInput}
                     onChange={(e) => setCodeInput(e.target.value)}
-                    placeholder="HGSW6348, 8004-38E, SW 6910 …"
+                    placeholder="HGSW6348, 8004-38E, SW 2927, DE5000, PPG0993-1 …"
                     className="h-28 w-full rounded-md border border-white/10 bg-gray-800/40 p-3 font-mono text-sm text-white focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>

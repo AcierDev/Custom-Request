@@ -73,7 +73,8 @@ test("normalizes official collection metadata without changing availability", ()
   const archived = colors.find(
     ({ code }) => code === `SW ${ARCHIVED_HISTORIC_NUMBER}`,
   );
-  assert.equal(archived?.available, false);
+  assert.equal(archived?.available, true);
+  assert.equal(archived?.archived, true);
 });
 
 test("omits empty collection metadata and de-duplicates color numbers", () => {
