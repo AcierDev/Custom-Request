@@ -10,10 +10,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import {
-  handMixMatchPercent,
-  type HandMixSimulation,
-} from "@/lib/paintMixSimulator";
+import type { HandMixSimulation } from "@/lib/paintMixSimulator";
+import { formatPaintMatchPercent } from "@/lib/paintMatch";
 import { cn } from "@/lib/utils";
 import {
   PALETTE_WIDE_BLEND_CONFIG,
@@ -239,7 +237,7 @@ export function MixControls({
                     />
                     <span className="truncate">{mix.label}</span>
                     <span className="shrink-0 tabular-nums opacity-80">
-                      · {handMixMatchPercent(mix.deltaE)}%
+                      · {formatPaintMatchPercent(mix.deltaE)}
                     </span>
                   </div>
                 </TooltipTrigger>
@@ -249,7 +247,7 @@ export function MixControls({
                     <div>Target {mix.targetHex}</div>
                     <div>Hand mix {mix.predictedHex}</div>
                     <div>
-                      {handMixMatchPercent(mix.deltaE)}% match · ΔE {mix.deltaE}
+                      {formatPaintMatchPercent(mix.deltaE)}
                     </div>
                   </div>
                 </TooltipContent>

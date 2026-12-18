@@ -20,7 +20,7 @@ import {
 } from "@/lib/paint";
 import { PaintSearchResults } from "@/components/preview/PaintColorPicker";
 import { paintSearchLabel } from "@/lib/paintSearch";
-import { findClosestPaintMatches, formatPaintMatchDeltaE } from "@/lib/paintMatch";
+import { findClosestPaintMatches, formatPaintMatchPercent } from "@/lib/paintMatch";
 import { hexToLab } from "@/lib/paintMixSimulator";
 
 type PaintColorSearchProps = {
@@ -93,7 +93,7 @@ export function PaintColorSearch({
             <button type="button" className="mt-2 flex w-full items-center gap-2 text-left text-sky-200 hover:underline"
               onClick={() => onSelect(nearest.paintColor)}>
               <span className="h-5 w-5 shrink-0 rounded" style={{ backgroundColor: nearest.paintColor.hex }} />
-              Use closest Lowe’s color · {nearest.paintColor.name} {nearest.paintColor.code} · ΔE {formatPaintMatchDeltaE(nearest.distance)}
+              Use closest Lowe’s color · {nearest.paintColor.name} {nearest.paintColor.code} · {formatPaintMatchPercent(nearest.distance)}
             </button>
           )}
           {selectedPaint.archived && (

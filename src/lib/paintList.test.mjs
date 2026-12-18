@@ -26,6 +26,13 @@ test("paint lists preserve source colors, group repeated codes and leave saved d
   assert.match(text, /Satin · Quart/);
   assert.equal(text.match(/8004-38E/g)?.length, 1);
   assert.doesNotMatch(text, /V138-4/);
+  const group = structuredClone(list[0]);
+  group[0].primary.distance = 1;
+  group[1].primary.distance = 2.3;
+  for (const output of [paintListText([group], options), paintListHtml([group], options)]) {
+    assert.match(output, /97[.]7% match minimum/);
+    assert.doesNotMatch(output, /ΔE/);
+  }
 });
 
 test("different counter identifiers with identical RGB keep their original brand", () => {
@@ -42,9 +49,9 @@ test("the Nevada dark brown calls for a sample, with any outside alternative kep
   assert.equal(row.primary.paintColor.code, "HGSW6006");
   assert.ok(!isLowesMatchColor(row.backup.paintColor));
   const text = paintListText(list, options);
-  assert.match(text, /Check sample/);
+  assert.match(text, /92[.]4% match · Check sample/);
   assert.ok(!text.includes(row.backup.paintColor.code));
-  assert.match(paintListHtml(list, options), /Outside Lowe’s/);
+  assert.match(paintListHtml(list, options), /Outside Lowe’s.*Weathervane · 98[.]1% match/);
 });
 
 test("print labels paginate, repeat settings and escape titles and paint names", () => {

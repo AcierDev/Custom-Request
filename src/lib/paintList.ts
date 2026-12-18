@@ -9,6 +9,7 @@ import {
   LOWES_FALLBACK_MIN_DELTA_E,
   findClosestPaintMatches,
   findGroundedPaintMatches,
+  formatPaintMatchPercent,
   getGroundablePaintColors,
   getLowesFallbackPaintColors,
   paintSourceHexOf,
@@ -107,12 +108,20 @@ function slots(rows: PaintListRow[]) {
   return rows.map((r) => r.position).join(", ");
 }
 
+// Multiple swatches can use the same paint. Show the least similar
+// match so the printed or copied list never overstates their similarity.
+function groupMatch(distances: number[]) {
+  const worst = Math.max(...distances);
+  return formatPaintMatchPercent(worst) + (distances.some((d) => d < worst) ? " minimum" : "");
+}
+
 export function paintListText(list: PaintList, options: PaintListOptions) {
   const allLowes = list.every(([row]) => isLowesMatchColor(row.primary.paintColor));
   const lines = list.map((rows) => {
     const paint = rows[0].primary.paintColor;
     const sample = rows.some((row) => row.checkSample) ? " · Check sample" : "";
-    return purchaseLabel(paint) + " · #" + slots(rows) + sample;
+    const match = groupMatch(rows.map((r) => r.primary.distance));
+    return purchaseLabel(paint) + " · #" + slots(rows) + " · " + match + sample;
   });
   return [
     options.title + (allLowes ? " · Lowe’s" : "") + " · Paint list",
@@ -135,17 +144,19 @@ export function paintListHtml(list: PaintList, options: PaintListOptions) {
   for (let i = 0; i < pageCount; i++) {
     const entries = list.slice(i * perPage, (i + 1) * perPage).map((rows) => {
       const { primary, backup, outside } = rows[0];
-      const sharedBackup = backup && rows.every((row) => row.backup?.paintColor === backup.paintColor);
+      const backups = rows.flatMap((row) => row.backup ? [row.backup] : []);
+      const sharedBackup = backup && backups.length === rows.length &&
+        backups.every((match) => match.paintColor === backup.paintColor);
       const alternative = sharedBackup
         ? '<small>' + (outside ? 'Outside Lowe’s' : 'Backup') + ' · ' +
-          escapeHtml(purchaseLabel(backup.paintColor)) + '</small>'
+          escapeHtml(purchaseLabel(backup.paintColor)) + ' · ' +
+          groupMatch(backups.map((b) => b.distance)) + '</small>'
         : '';
-      const worst = Math.max(...rows.map((r) => r.primary.distance));
+      const match = groupMatch(rows.map((r) => r.primary.distance));
       const check = rows.some((row) => row.checkSample) ? ' · Check sample' : '';
       const index = rows.length > 10 ? rows.length + ' swatches' : '#' + slots(rows);
       return '<li><b>' + escapeHtml(purchaseLabel(primary.paintColor)) + '</b>' +
-        '<div>' + index + ' · ' + (rows.length > 1 ? 'Max ' : '') +
-        'ΔE ' + worst.toFixed(1) + check + '</div>' + alternative + '</li>';
+        '<div>' + index + ' · ' + match + check + '</div>' + alternative + '</li>';
     });
     pages.push('<section><header>EVERWOOD &nbsp; / &nbsp; PAINT LIST <span>' +
       (i + 1) + ' / ' + pageCount + '</span></header><h1>' + escapeHtml(options.title) +

@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { usePaintCatalog } from "@/hooks/usePaintCatalog";
 import { LOWES_MATCHES, VERIFIED_PAINT_COLORS, brandDisplayName, isLowesMatchColor, purchaseLabel, type BrandOption } from "@/lib/paint";
-import { formatPaintMatchDeltaE, paintPoolLabel } from "@/lib/paintMatch";
+import { formatPaintMatchPercent, paintPoolLabel } from "@/lib/paintMatch";
 import {
   buildPaintList, paintListHtml, paintListText,
   type PaintLightnessMode, type PaintListRow, type SourceSwatch,
@@ -53,14 +53,14 @@ function MatchRow({ row }: { row: PaintListRow }) {
         <span className="min-w-0 flex-1">
           <span className="block break-words font-medium leading-snug text-white">{paint.name}</span>
           <span className="block text-xs text-slate-400">
-            {brand} {paint.code && <b className="font-medium text-blue-200">{paint.code}</b>}
+            {brand} {paint.code && <b className="whitespace-nowrap font-medium text-blue-200">{paint.code}</b>}
             {paint.archived && " · Archive"}
             {paint.brand === "Valspar" && !isLowesMatchColor(paint) && " · Dealer"}
           </span>
         </span>
         <span className="shrink-0 text-right text-[11px] tabular-nums sm:text-xs">
-          <span className={row.checkSample ? "text-amber-300" : "text-teal-200"}>{label}</span>
-          <span className="block text-slate-400">ΔE {formatPaintMatchDeltaE(primary.distance)}</span>
+          <span className={row.checkSample ? "text-amber-300" : "text-teal-200"}>{formatPaintMatchPercent(primary.distance)}</span>
+          <span className="block text-slate-400">{label}</span>
         </span>
         <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform group-open:rotate-180" />
       </summary>
@@ -70,7 +70,7 @@ function MatchRow({ row }: { row: PaintListRow }) {
           <span className={row.outside ? "text-amber-200" : "text-slate-400"}>
             {row.outside ? "Closer outside Lowe’s" : "Backup"}
           </span>
-          {" · "}{purchaseLabel(backup.paintColor)} · ΔE {formatPaintMatchDeltaE(backup.distance)}
+          {" · "}{purchaseLabel(backup.paintColor)} · {formatPaintMatchPercent(backup.distance)}
         </p>}
       </div>
     </details>
@@ -172,7 +172,7 @@ export function PaintListDialog({
             </div>
             <div className="min-h-0 overflow-y-auto overscroll-contain px-3 sm:px-4" key={String(checksOnly)}>
               <div className="sticky top-0 flex justify-between gap-1 bg-slate-950 py-2 text-[11px] text-slate-400">
-                <span>Original → Paint</span><span>Lower ΔE is closer</span>
+                <span>Original → Paint</span><span>Estimated digital match</span>
               </div>
               {(checksOnly ? checks : rows).map((row) => <MatchRow key={row.position} row={row} />)}
             </div>

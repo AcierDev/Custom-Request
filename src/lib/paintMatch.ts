@@ -65,7 +65,7 @@ const EXACT_MATCH_MAX_DELTA_E = 0.1;
 const VERY_CLOSE_MATCH_MAX_DELTA_E = 2;
 const CLOSE_MATCH_MAX_DELTA_E = 4;
 const NOTICEABLE_MATCH_MAX_DELTA_E = 8;
-const PAINT_MATCH_DELTA_E_DECIMAL_PLACES = 1;
+const PAINT_MATCH_DISPLAY_SCALE = 10;
 
 export type PaintMatchQuality =
   | "Exact"
@@ -89,23 +89,28 @@ export type GroundedPaintMatches = PaintMatchSelection & {
   matches: PaintMatch[];
 };
 
-export function paintMatchPercent(deltaE: number): number {
-  return Math.round(
-    Math.max(
-      PAINT_MATCH_PERCENT_MIN,
-      Math.min(
-        PAINT_MATCH_PERCENT_MAX,
-        PAINT_MATCH_PERCENT_MAX - deltaE * PAINT_MATCH_DE_FALLOFF,
-      ),
-    ),
-  );
+// Studio similarity score derived from CIEDE2000. Rank paints and flag
+// samples using the original distance, never the rounded display score.
+function paintMatchScore(deltaE: number): number {
+  return Math.max(PAINT_MATCH_PERCENT_MIN, Math.min(
+    PAINT_MATCH_PERCENT_MAX,
+    PAINT_MATCH_PERCENT_MAX - deltaE * PAINT_MATCH_DE_FALLOFF,
+  ));
 }
 
-/**
- * Describe the perceptual Delta E 2000 distance without presenting it as a
- * made-up percentage. These are deliberately app-level display bands; the
- * exact Delta E remains available beside the label.
- */
+// Keep the whole-number score for previously saved palette data.
+export function paintMatchPercent(deltaE: number): number {
+  return Math.round(paintMatchScore(deltaE));
+}
+
+export function formatPaintMatchPercent(deltaE: number): string {
+  const scale = PAINT_MATCH_DISPLAY_SCALE;
+  const rounded = Math.round(paintMatchScore(deltaE) * scale) / scale;
+  // Rounding a very close color up to 100 would imply identical RGB.
+  const ceiling = PAINT_MATCH_PERCENT_MAX - (deltaE > 0 ? 1 / scale : 0);
+  return Math.min(rounded, ceiling) + "% match";
+}
+
 export function assessPaintMatch(deltaE: number): PaintMatchAssessment {
   if (deltaE <= EXACT_MATCH_MAX_DELTA_E) return { label: "Exact" };
   if (deltaE <= VERY_CLOSE_MATCH_MAX_DELTA_E) return { label: "Very close" };
@@ -114,10 +119,6 @@ export function assessPaintMatch(deltaE: number): PaintMatchAssessment {
     return { label: "Noticeable difference" };
   }
   return { label: "Poor match" };
-}
-
-export function formatPaintMatchDeltaE(deltaE: number): string {
-  return deltaE.toFixed(PAINT_MATCH_DELTA_E_DECIMAL_PLACES);
 }
 
 /** User-facing labels make broad pools and Lowe's translation unambiguous. */

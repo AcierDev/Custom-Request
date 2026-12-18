@@ -162,7 +162,7 @@ type GroundSelection = {
 const YIELD_DELAY_MS = 0;
 const VERIFIED_BRAND_BADGE_LABEL = "Verified";
 const PAINT_MATCH_HELP_TEXT =
-  "Lowe’s matches use current Valspar and HGTV Home codes. Lower ΔE is closer. For amber scores, bring a physical sample for custom matching.";
+  "Percentages estimate how closely the digital colors match. Bring a sample for amber scores. Lowe’s matches use current Valspar and HGTV Home codes.";
 
 const paintMatchKey = (match: PaintMatch) => purchaseLabel(match.paintColor);
 const paintBrandPickerLabel = (brand: BrandOption) => paintPoolLabel(brand);

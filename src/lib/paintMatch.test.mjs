@@ -4,6 +4,16 @@ import test from "node:test";
 import { deltaE2000, hexToLab } from "./paintMixSimulator.ts";
 import { PAINT_CATALOGS, BRAND_OPTIONS, LOWES_MATCHES, purchaseLabel } from "./paint.ts";
 import * as paintMatchModule from "./paintMatch.ts";
+
+test("match labels preserve close differences and reserve 100% for identical digital colors", () => {
+  const format = paintMatchModule.formatPaintMatchPercent;
+  assert.equal(format(0), "100% match");
+  assert.equal(format(0.01), "99.9% match");
+  assert.equal(format(1.81), "98.2% match");
+  assert.equal(format(1.94), "98.1% match");
+  assert.equal(format(3), "97% match");
+  assert.equal(format(120), "0% match");
+});
 import {
   findClosestPaintMatches,
   getGroundablePaintColors,

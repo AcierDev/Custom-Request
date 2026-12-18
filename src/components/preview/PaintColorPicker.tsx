@@ -11,7 +11,7 @@ import {
   previousPaintLabel,
   rankPaintSearch,
 } from "@/lib/paintSearch";
-import { formatPaintMatchDeltaE, LOWES_FALLBACK_MIN_DELTA_E } from "@/lib/paintMatch";
+import { formatPaintMatchPercent, LOWES_FALLBACK_MIN_DELTA_E } from "@/lib/paintMatch";
 
 const NAMED_PAINT_SEARCH_ID = "named-paint-search";
 
@@ -185,7 +185,7 @@ export function PaintSearchResults({
           <span className="h-5 w-5 rounded-md ring-1 ring-white/25" style={{ backgroundColor: targetHex }} />
           <span className="font-mono text-white">{targetHex}</span>
           <span>Input left · Paint right</span>
-          <span>Lower ΔE is closer.</span>
+          <span>Estimated digital match</span>
         </div>
       )}
       <ul
@@ -235,7 +235,7 @@ export function PaintSearchResults({
                 <span className="shrink-0 text-right text-[11px] tabular-nums">
                   {distance !== undefined && (
                     <span className={cn("block", distance >= LOWES_FALLBACK_MIN_DELTA_E ? "text-amber-200" : "text-emerald-200")}>
-                      ΔE {formatPaintMatchDeltaE(distance)}
+                      {formatPaintMatchPercent(distance)}
                     </span>
                   )}
                   {!compact && (

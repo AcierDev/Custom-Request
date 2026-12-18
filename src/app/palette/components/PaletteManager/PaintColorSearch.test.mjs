@@ -124,10 +124,10 @@ const renderSearch = (query, colors) => renderToStaticMarkup(
   }),
 );
 
-test("RGB chip, matching distance and nearest paint are shown together", () => {
+test("RGB chip, match percentage and nearest paint are shown together", () => {
   const markup = renderSearch("33, 57, 75", [SEA_SALT, INDIGO_STREAMER]);
-  assert.match(markup, /Lower ΔE is closer/);
-  assert.match(markup, /ΔE 0[.]0/);
+  assert.match(markup, /100% match/);
+  assert.doesNotMatch(markup, /ΔE/);
   assert.match(markup, /background-color:#21394B/);
   assert.ok(markup.indexOf(">Indigo Streamer<") < markup.indexOf(">Sea Salt<"));
   assert.doesNotMatch(markup, /Next paint results/);

@@ -24,10 +24,9 @@ import {
 import { cn } from "@/lib/utils";
 import { toast } from "@/lib/toast";
 import {
-  formatPaintMatchDeltaE,
+  formatPaintMatchPercent,
   LOWES_FALLBACK_MIN_DELTA_E,
 } from "@/lib/paintMatch";
-import { handMixMatchPercent } from "@/lib/paintMixSimulator";
 import type { ColorSwatchProps } from "./types";
 import { swatchParts } from "./mixTotals";
 import { formatGrams } from "./paintEstimate";
@@ -147,7 +146,7 @@ export function ColorSwatch({
     typeof paintMatchDeltaE === "number" || typeof paintMatch === "number";
   const paintMatchSummary =
     typeof paintMatchDeltaE === "number"
-      ? `ΔE ${formatPaintMatchDeltaE(paintMatchDeltaE)}`
+      ? formatPaintMatchPercent(paintMatchDeltaE)
       : typeof paintMatch === "number"
         ? `${paintMatch}% match`
         : undefined;
@@ -259,7 +258,7 @@ export function ColorSwatch({
 
       {/* Mixed-color marker: primary colors have none, so absence tells
           them apart at a glance. */}
-      {mixed && (
+      {mixed && !(isPaintCard && hasPaintMatch) && (
         <TooltipProvider delayDuration={225}>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -327,7 +326,7 @@ export function ColorSwatch({
             <span className="text-[10px] font-semibold opacity-80" aria-label={`Color ${index + COLOR_NUMBER_OFFSET}`}>#{index + COLOR_NUMBER_OFFSET}</span>
             {paintMatchSummary && (
               <span className={cn(
-                "whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums",
+                "whitespace-nowrap rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums",
                 paintMatchDeltaE !== undefined && paintMatchDeltaE >= LOWES_FALLBACK_MIN_DELTA_E
                   ? "bg-amber-950 text-amber-200 ring-1 ring-amber-300/60"
                   : "bg-black/70 text-white"
@@ -346,6 +345,9 @@ export function ColorSwatch({
           title={isPaintCard ? undefined : "Click to copy hex"}
           className={cn("min-w-0 text-left rounded-sm", isPaintCard ? "flex-1" : "cursor-pointer hover:opacity-80 transition-opacity pointer-events-none sm:pointer-events-auto")}
         >
+          {mixed && isPaintCard && hasPaintMatch && (
+            <Blend aria-label="Mixed color" className="float-left mr-1 mt-0.5 h-3 w-3" style={textColorStyle} />
+          )}
           {(() => {
             const { brand, code, name: readable } = splitPaintLabel(
               name || color
@@ -432,8 +434,8 @@ export function ColorSwatch({
             >
               <span className="font-semibold text-amber-200">
                 Outside Lowe’s{typeof paintBackupDeltaE === "number"
-                  ? ` · ΔE ${formatPaintMatchDeltaE(paintBackupDeltaE)}`
-                  : typeof paintBackupMatch === "number" ? ` · ${paintBackupMatch}%` : ""}
+                  ? ` · ${formatPaintMatchPercent(paintBackupDeltaE)}`
+                  : typeof paintBackupMatch === "number" ? ` · ${paintBackupMatch}% match` : ""}
               </span>
               <span className="mt-1 block whitespace-normal break-words font-medium">
                 {compactPaintLabel(paintBackup)}
@@ -465,15 +467,14 @@ export function ColorSwatch({
                             .join(" : ")}
                     </span>
                     <span className="shrink-0 tabular-nums opacity-80">
-                      · {paintMixRecipe.matchPercent}%
+                      · {formatPaintMatchPercent(paintMixRecipe.deltaE)}
                     </span>
                     <span className="ml-auto">Recipe ▾</span>
                 </summary>
                 <div className="mt-2 rounded-lg bg-black/75 p-3 text-white">
                   <div className="space-y-2 text-xs">
                     <div className="font-medium">
-                      {paintMixRecipe.matchPercent}% match · ΔE{" "}
-                      {formatPaintMatchDeltaE(paintMixRecipe.deltaE)}
+                      {formatPaintMatchPercent(paintMixRecipe.deltaE)}
                     </div>
                     <div className="rounded bg-amber-500/15 px-2 py-1 text-amber-100">
                       {MIX_MODEL_DISCLAIMER}
@@ -538,7 +539,7 @@ export function ColorSwatch({
                     })()}
                     <span className="min-w-0 whitespace-normal break-words">{handMix.label}</span>
                     <span className="shrink-0 tabular-nums opacity-80">
-                      · {handMixMatchPercent(handMix.deltaE)}%
+                      · {formatPaintMatchPercent(handMix.deltaE)}
                     </span>
                     <span className="ml-auto">Recipe ▾</span>
                 </summary>
@@ -559,8 +560,7 @@ export function ColorSwatch({
                       />
                     </div>
                     <div>
-                      {handMixMatchPercent(handMix.deltaE)}% match · ΔE{" "}
-                      {formatPaintMatchDeltaE(handMix.deltaE)} · {handMix.recipe}
+                      {formatPaintMatchPercent(handMix.deltaE)} · {handMix.recipe}
                     </div>
                     <div className="rounded bg-amber-500/15 px-2 py-1 text-amber-100">
                       {MIX_MODEL_DISCLAIMER}

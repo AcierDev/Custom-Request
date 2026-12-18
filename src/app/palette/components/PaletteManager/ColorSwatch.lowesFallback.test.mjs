@@ -162,13 +162,13 @@ test("shows a poor Lowe's warning with the other-brand alternative", () => {
   );
 
   assert.match(markup, /Lowe.*differs/);
-  assert.match(markup, /ΔE 3[.]0/);
+  assert.match(markup, /97% match/);
   assert.match(markup, /Closer alternative/);
   assert.match(markup, /SW 9178/);
-  assert.match(markup, /ΔE 1[.]0/);
+  assert.match(markup, /99% match/);
 });
 
-test("shows the full source-to-Lowe's translation and measured distance", () => {
+test("shows the full source-to-Lowe's translation and match percentage", () => {
   const markup = renderToStaticMarkup(
     React.createElement(ColorSwatch, {
       color: "#018d82",
@@ -193,7 +193,8 @@ test("shows the full source-to-Lowe's translation and measured distance", () => 
   assert.match(markup, /From SW/);
   assert.match(markup, /SW 6941/);
   assert.match(markup, /Nifty Turquoise/);
-  assert.match(markup, /ΔE 1[.]5/);
+  assert.match(markup, /98[.]5% match/);
+  assert.doesNotMatch(markup, /ΔE/);
   assert.doesNotMatch(markup, /Very close|legacy score/);
   assert.doesNotMatch(markup.replace(/<[^>]*>/g, ""), /#[0-9a-f]{6}/i);
   assert.doesNotMatch(markup, /title=/);
@@ -245,7 +246,8 @@ test("labels black-white recipes as digital estimates", () => {
 
   assert.match(markup, /<details[ >]/);
   assert.match(markup, /<summary[ >]/);
-  assert.match(markup, /96% match/);
+  assert.match(markup, /95[.]8% match/);
+  assert.doesNotMatch(markup, /ΔE/);
   assert.match(markup, /Digital estimate only/);
   assert.match(markup, /Tricorn Black/);
   assert.match(markup, /Plain Untinted White/);
