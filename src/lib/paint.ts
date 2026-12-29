@@ -44,6 +44,7 @@ export interface PaintColor {
 }
 
 export const HGTV_HOME = "HGTV Home by Sherwin-Williams";
+export const SHERWIN = "Sherwin-Williams";
 export const LOWES_RETAILER = "Lowe's";
 export const SHERWIN_HISTORIC_INTERIOR_COLLECTION =
   "Historic Interior Color Wall";
@@ -69,13 +70,13 @@ export const LOWES_WITH_FALLBACK = "Lowe's + fallback";
 // "Any" disables brand filtering. Lowe’s includes all three groups
 // selectable by code in its online paint configurator.
 export const BRAND_OPTIONS = [
-  ANY_PAINT_BRAND,
+  SHERWIN,
   VERIFIED_PAINT_COLORS,
+  ANY_PAINT_BRAND,
   LOWES_WITH_FALLBACK,
   LOWES_MATCHES,
   HGTV_HOME,
   "Valspar",
-  "Sherwin-Williams",
   "Benjamin Moore",
   "Behr",
   "PPG",
@@ -115,14 +116,58 @@ export function configuredPaintMixAnchors(catalog: PaintColor[]): PaintColor[] {
 
 type RetailPaint = Pick<PaintColor, "brand" | "retailer" | "code" | "available" | "archived">;
 
+/** Native color identity only. The product, base and local stock need a separate check. */
+export function isSherwinColor(paint: RetailPaint): boolean {
+  return paint.available !== false && paint.brand === SHERWIN && /^SW\s*\d{4}$/i.test(paint.code?.trim() ?? "");
+}
+
+/** Text to paste into the SW color box or the PRO+ custom-color field. */
+export function sherwinReference(paint: PaintColor): string {
+  if (isSherwinColor(paint)) return "SW " + paint.code!.trim().slice(-4);
+  return [brandDisplayName(paint.brand), paint.code, paint.name].filter(Boolean).join(" ");
+}
+
+// The US product picker accepted these color + line combinations for a
+// one-gallon satin can on Dec 29, 2026. This says nothing about store stock.
+const SHERWIN_PRODUCTS = {
+  "All Surface Enamel Latex": "all-surface-enamel-latex",
+  "Duration Home": "duration-home-interior-acrylic-latex",
+  "SuperPaint Interior": "superpaint-interior-acrylic-latex",
+} as const;
+const SATIN_LINES: Readonly<Record<string, keyof typeof SHERWIN_PRODUCTS>> = {
+  "SW 0008": "SuperPaint Interior",
+  "SW 2839": "SuperPaint Interior",
+  "SW 2924": "All Surface Enamel Latex",
+  "SW 2927": "All Surface Enamel Latex",
+  "SW 6048": "SuperPaint Interior",
+  "SW 6636": "Duration Home",
+  "SW 7105": "SuperPaint Interior",
+  "SW 7722": "SuperPaint Interior",
+  "SW 9011": "SuperPaint Interior",
+};
+
+export function sherwinSatinLine(paint: PaintColor) {
+  return isSherwinColor(paint) ? SATIN_LINES[sherwinReference(paint)] : undefined;
+}
+
+// Product pages can reset sheen and size. Never claim a link adds a specific can.
+export function sherwinProductUrl(paint: PaintColor, satinGallon: boolean) {
+  const base = "https://www.sherwin-williams.com/homeowners/products/";
+  if (!isSherwinColor(paint)) return base + SHERWIN_PRODUCTS["SuperPaint Interior"];
+  const code = sherwinReference(paint).replace(" ", "");
+  const line = satinGallon && sherwinSatinLine(paint);
+  return line ? base + SHERWIN_PRODUCTS[line] + "?colorPartNumber=" + code + "&colorType=PALETTE"
+    : base + "interior-paint-coatings/interior-paint?selectedColorNumber=" + code;
+}
+
 function listedSherwin(c: RetailPaint) {
   return c.brand === "Sherwin-Williams" && !!c.code && c.available !== false &&
     !c.archived && isLowesSherwinCode(c.code);
 }
 
-/** Prefer the Lowe’s counter for dual-listed codes without mutating the source. */
+/** Keep the native seller independent from availability at other retailers. */
 export function retailerFor(c: RetailPaint): string {
-  if (listedSherwin(c)) return LOWES_RETAILER;
+  if (isSherwinColor(c)) return SHERWIN;
   if (c.retailer) return c.retailer;
   return BRAND_RETAILER[c.brand as Brand] ?? "";
 }
@@ -156,6 +201,7 @@ export function verifyLowesChip(paint: RetailPaint) {
 
 export function inPaintPool(color: PaintColor, brand: string): boolean {
   if (color.available === false) return false;
+  if (brand === SHERWIN) return isSherwinColor(color);
   if (brand === LOWES_MATCHES || brand === LOWES_WITH_FALLBACK) return isLowesMatchColor(color);
   if (brand === VERIFIED_PAINT_COLORS) return isVerifiedPaint(color);
   return brand === ANY_PAINT_BRAND || color.brand === brand;

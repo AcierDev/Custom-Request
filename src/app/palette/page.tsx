@@ -159,7 +159,7 @@ type GroundSelection = {
 const YIELD_DELAY_MS = 0;
 const VERIFIED_BRAND_BADGE_LABEL = "Verified";
 const PAINT_MATCH_HELP_TEXT =
-  "Digital estimates favor Lowe’s on ties. Check flagged colors against a physical sample.";
+  "Sherwin-Williams comes first on equal matches across brands. Check flagged colors against a physical sample.";
 
 const paintMatchKey = (match: PaintMatch) => purchaseLabel(match.paintColor);
 const paintBrandPickerLabel = (brand: BrandOption) => paintPoolLabel(brand);

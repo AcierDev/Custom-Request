@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   PAINT_CATALOGS, ANY_PAINT_BRAND, HGTV_HOME, LOWES_MATCHES, LOWES_WITH_FALLBACK, VERIFIED_PAINT_COLORS,
   configuredPaintMixAnchors, isLowesMatchColor, purchaseLabel, retailerFor, lowesLookupCode, verifyLowesChip,
+  SHERWIN, isSherwinColor, sherwinReference,
 } from "./paint.ts";
 import {
   getGroundablePaintColors, getLowesFallbackPaintColors, selectPaintMatchResults,
@@ -21,6 +22,35 @@ const paints = PAINT_CATALOGS
 const wall = getGroundablePaintColors(paints, LOWES_MATCHES);
 const search = (query, brand = ANY_PAINT_BRAND) => searchPaints(paints, brand, query);
 const dealer = paints.find((c) => c.code === "V138-4");
+
+test("Sherwin leads name ties while manufacturer, exact code and pool choices stay authoritative", () => {
+  assert.equal(search("Terra Brun")[0].code, "SW 6048");
+  assert.equal(search("Weathervane")[0].code, "SW 2927");
+  assert.equal(search("SW 2927 Weathervane")[0].code, "SW 2927");
+  assert.equal(search("Black Bean")[0].code, "SW 6006");
+  assert.equal(search("Behr Black Bean")[0].code, "790D-7");
+  assert.equal(search("Valspar Weathervane")[0].code, "M360");
+  assert.equal(search("HGSW6048")[0].brand, HGTV_HOME);
+  assert.equal(search("HGTV Home Terra Brun")[0].code, "HGSW6048");
+  assert.equal(search("M360")[0].brand, "Valspar");
+  assert.deepEqual(search("HGSW6048", SHERWIN), []);
+  assert.deepEqual(search("DE5000", SHERWIN), []);
+  assert.equal(search("PPG 0993-1")[0].code, "PPG0993-1");
+  assert.equal(search("BM 2011-10")[0].brand, "Benjamin Moore");
+  assert.equal(search("Valspar 2011-10")[0].brand, "Valspar");
+  assert.ok(paintSearchLabel(search("SW7105")[0]).includes("Also at Lowe’s"));
+});
+
+test("PRO+ custom references can be searched again without changing the source formula", () => {
+  for (const code of ["SW 2927", "2167-20", "280D-4", "2011-6", "HGSW6048", "DE5000", "PPG0993-1"]) {
+    const original = paints.find(c => c.code === code);
+    assert.equal(search(sherwinReference(original))[0], original, code);
+  }
+  assert.deepEqual(search("Behr 280D-4 Pumpkin Pie"), []);
+  const q = "Benjamin Moore 2167-20 Pumpkin Pie";
+  assert.deepEqual(paintDeskCandidates(paints, q, rankPaintSearch(paints, LOWES_MATCHES, q).results)
+    .map(paint => paint.code), ["2167-20"]);
+});
 
 test("desk guidance keeps unlisted Nevada formulas separate from similar Lowe’s search hits", () => {
   const desk = query => paintDeskCandidates(paints, query, rankPaintSearch(paints, LOWES_MATCHES, query).results)
@@ -46,7 +76,7 @@ test("Lowe’s catalog matches only current retail codes, including both mixing 
   const alsoAtLowes = wall.filter(c => c.brand === "Sherwin-Williams");
   assert.equal(alsoAtLowes.length, 636);
   assert.equal(wall.length, 3132);
-  assert.ok(wall.every(c => retailerFor(c) === "Lowe's" && c.code && c.available));
+  assert.ok(wall.every(c => retailerFor(c) === (isSherwinColor(c) ? SHERWIN : "Lowe's") && c.code && c.available));
   assert.ok(alsoAtLowes.every(c => !c.archived && c.retailer === "Sherwin-Williams"));
   assert.equal(new Set(wall.map(c => c.code)).size, wall.length);
   for (const c of [dealer, {brand:"Valspar"}, {brand:"PPG", code:"X", retailer:"Lowe's"}]) {
@@ -163,7 +193,8 @@ test("screen colors rank by ΔE with codes from the selected wall and stable ret
   assert.deepEqual(search("7a8f97", LOWES_MATCHES), results.slice(0, MAX_PAINT_RESULTS).map(r => r.paintColor));
   const same = [dealer, results[0].paintColor, { ...dealer, available: false }];
   assert.deepEqual(searchPaints(same, ANY_PAINT_BRAND, "#7a8f97"), [same[1], same[0]]);
-  assert.equal(search("#b46848")[0].code, "HGSW6348");
+  assert.equal(search("#b46848")[0].code, "SW 6348");
+  assert.equal(search("#b46848", LOWES_MATCHES)[0].code, "HGSW6348");
   assert.equal(search("#b46848", "Sherwin-Williams")[0].code, "SW 6348");
   assert.ok(paints.every(p => !Object.hasOwn(p, "distance")));
 });
@@ -185,7 +216,8 @@ test("all catalog sources participate in code lookup, search and verified matchi
   const archive = verified.filter(p => p.brand === "Sherwin-Williams" && p.archived);
   assert.equal(archive.length, 220);
   assert.equal(verified.length, 20280);
-  assert.ok(archive.every(c => !isLowesMatchColor(c) && paintSearchLabel(c).includes("Orderable")));
+  assert.ok(archive.every(c => isSherwinColor(c) && !isLowesMatchColor(c) &&
+    paintSearchLabel(c).includes("Archive · Check paint line")));
   for (const code of ["SW 2927", "SW 2924", "PPG0993-1", "00NN 05/000", "DE5000", "DEBN15", "HC-70", "PM-19"]) {
     const [match] = search(code, VERIFIED_PAINT_COLORS);
     assert.equal(match.code, code);
@@ -208,4 +240,14 @@ test("pasted lists keep every verified paint code and disambiguate the two share
   for (let i = 0; i < all.length; i++) assert.equal(parsed[i].color, all[i], entries[i]);
   assert.deepEqual(parsePaintCodes("BM 2011-10, 2011-10, Behr M500-7, HC-70, 1232", paints)
     .map(hit => hit.color?.brand), ["Benjamin Moore", "Valspar", "Behr", "Benjamin Moore", "Benjamin Moore"]);
+});
+
+test("all PRO+ order references paste back as the exact manufacturer and code", () => {
+  const all = getGroundablePaintColors(paints, VERIFIED_PAINT_COLORS);
+  const parsed = parsePaintCodes(all.map(sherwinReference).join("\n"), paints);
+  assert.equal(parsed.length, all.length);
+  for (let i = 0; i < all.length; i++) assert.equal(parsed[i].color, all[i], sherwinReference(all[i]));
+  for (const wrong of ["Valspar 280D-4", "Behr 280D-4 Pumpkin Pie", "HGTV Home SW 2927"]) {
+    assert.deepEqual(parsePaintCodes(wrong, paints), [{ code: wrong, color: undefined }]);
+  }
 });

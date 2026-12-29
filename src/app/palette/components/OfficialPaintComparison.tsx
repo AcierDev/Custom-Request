@@ -9,36 +9,46 @@ import { brandDisplayName, lowesAlternateName, lowesLookupCode, verifyLowesChip 
 import { PaintCodeButton } from "./PaintCodeButton";
 import { formatPaintMatchPercent, type PaintMatch } from "@/lib/paintMatch";
 import {
-  askDesk, compareOfficialPaints, comparisonCsv, comparisonGroups, needsSample,
+  compareOfficialPaints, comparisonCsv, comparisonGroups, customReference, needsSample,
   type ComparisonFilter, type ComparisonRow, type OfficialSource,
 } from "@/lib/officialComparison";
 import { downloadPaletteFile } from "./paletteDownload";
 
 const PAGE_SIZE = 20;
 
-function Match({ match, lowes = false, desk = false }: { match: PaintMatch; lowes?: boolean; desk?: boolean }) {
+const HEADINGS = { sherwin: "Sherwin-Williams", best: "Best overall", lowes: "Lowe’s catalog" };
+
+function Match({ match, column, reference }: { match: PaintMatch; column: keyof typeof HEADINGS; reference?: string }) {
   const paint = match.paintColor;
   const sample = needsSample(match);
+  const lowes = column === "lowes";
   const code = lowes ? lowesLookupCode(paint) : paint.code;
   const alternateName = lowes && lowesAlternateName(paint);
   return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <div className="text-xs font-medium text-slate-300 sm:hidden">{lowes ? "Lowe’s catalog" : "Best overall"}</div>
-      <div className="flex min-w-0 items-start gap-1.5 sm:gap-2">
-        <span aria-hidden data-color-swatch style={{ backgroundColor: paint.hex }}
-          className="size-6 shrink-0 rounded-md ring-1 ring-inset ring-white/15 sm:size-10 sm:rounded-lg" />
-        <div className="min-w-0 break-words">
-          <p className="text-sm font-medium leading-tight text-white">{paint.name}</p>
-          <p className="mt-0.5 text-xs leading-snug text-slate-300">{brandDisplayName(paint.brand)}{paint.archived && " · Archive"}</p>
-          {code && <PaintCodeButton code={code} lowes={lowes} />}
-          {alternateName && <p className="text-xs text-slate-300">Listed as {alternateName}</p>}
-        </div>
+    <div role="group" aria-label={HEADINGS[column]}
+      className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 md:grid-cols-[auto_minmax(0,1fr)] md:content-start md:items-start">
+      <span aria-hidden data-color-swatch style={{ backgroundColor: paint.hex }} title={paint.hex.toUpperCase()}
+        className="size-8 rounded-lg ring-1 ring-inset ring-white/15 lg:size-10" />
+      <div className="min-w-0 break-words">
+        <span className={column === "sherwin" ? "text-xs font-medium text-sky-200 md:hidden" : "text-xs text-slate-400 md:hidden"}>
+          {HEADINGS[column]}
+        </span>
+        <p className="text-sm font-medium leading-tight text-white">{paint.name}</p>
+        {column !== "sherwin" && <p className="mt-0.5 text-xs text-slate-300">{brandDisplayName(paint.brand)}</p>}
+        {paint.archived && <p className="text-xs text-slate-300">Archive · Check product</p>}
+        {alternateName && <p className="text-xs text-slate-300">Listed as {alternateName}</p>}
+        {lowes && verifyLowesChip(paint) && <p className="text-xs text-amber-200">Verify chip</p>}
       </div>
-      <span className={sample ? "text-xs font-medium text-amber-200" : "text-xs text-teal-200"}>
-        {formatPaintMatchPercent(match.distance)}{sample && <span className="block sm:inline"><span className="hidden sm:inline"> · </span>Check sample</span>}
-      </span>
-      {desk && <span className="text-xs font-medium text-sky-200">Ask desk</span>}
-      {lowes && verifyLowesChip(paint) && <span className="text-xs text-amber-200">Confirm the color chip</span>}
+      <div className="flex max-w-28 flex-col items-end text-right md:col-start-2 md:max-w-none md:items-start md:text-left">
+        {code && <PaintCodeButton code={code} lowes={lowes} />}
+        <span className={sample ? "text-xs font-medium text-amber-200" : "text-xs text-teal-200"}>
+          {formatPaintMatchPercent(match.distance)}
+          {sample && <span className="block">Check sample</span>}
+        </span>
+      </div>
+      {reference && <div className="col-span-2 col-start-2 md:col-span-1 md:col-start-2">
+        <PaintCodeButton code={reference} custom />
+      </div>}
     </div>
   );
 }
@@ -93,12 +103,12 @@ export function OfficialPaintComparison({ palettes }: { palettes: OfficialSource
           <ArrowLeftRight className="size-4" /> Compare paints
         </Button>
       </DialogTrigger>
-      <DialogContent className="flex h-[min(92dvh,48rem)] max-h-[92dvh] max-w-4xl flex-col gap-3 overflow-hidden rounded-2xl border-white/10 bg-[#111827] p-4 sm:p-6 [@media(max-height:540px)]:gap-2 [@media(max-height:540px)]:p-3">
+      <DialogContent className="flex h-[min(92dvh,48rem)] max-h-[92dvh] max-w-5xl flex-col gap-3 overflow-hidden rounded-2xl border-white/10 bg-[#111827] p-4 sm:p-6 [@media(max-height:540px)]:gap-2 [@media(max-height:540px)]:p-3">
         <DialogHeader className="pr-6 text-left">
           <DialogTitle>Official paint matches</DialogTitle>
           <DialogDescription className="text-xs leading-relaxed text-slate-300 sm:text-sm [@media(max-height:540px)]:sr-only">
-            Digital estimates, lowest first. Confirm tinting and test a sample.
-            {" "}“Ask desk” means Lowe’s doesn’t list the best code.
+            Digital matches, lowest first. Confirm the SW product and stock.
+            {" "}For other brands, paste the request into “Add a Custom Color” in PRO+ and test a sample.
           </DialogDescription>
         </DialogHeader>
         {error || failed ? (
@@ -119,30 +129,34 @@ export function OfficialPaintComparison({ palettes }: { palettes: OfficialSource
                   className="h-10 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-slate-400 sm:text-sm" />
               </label>
               <select aria-label="Filter paint comparisons" value={filter} onChange={e => { setFilter(e.target.value as ComparisonFilter); setPage(0); }}
-                className="h-10 rounded-xl border border-white/15 bg-slate-800 px-3 text-sm text-slate-100 sm:h-auto">
+                className="h-10 min-w-0 max-w-full rounded-xl border border-white/15 bg-slate-800 px-3 text-sm text-slate-100 sm:h-auto">
                 <option value="all">All colors ({groups.all.length})</option>
-                <option value="desk">Ask desk ({groups.desk.length})</option>
+                <option value="sherwin">Check sample · SW ({groups.sherwin.length})</option>
+                <option value="custom">Closer custom references ({groups.custom.length})</option>
                 <option value="sample">Check sample · Best ({groups.sample.length})</option>
                 <option value="lowes">Check sample · Lowe’s ({groups.lowes.length})</option>
+                <option value="outsideLowes">Best code outside Lowe’s ({groups.outsideLowes.length})</option>
               </select>
             </div>
-            <div className="hidden grid-cols-[.8fr_1fr_1fr] gap-4 border-b border-white/10 px-2 pb-2 text-xs font-medium text-slate-300 sm:grid">
-              <span>Original</span><span>Best overall</span><span>Lowe’s catalog</span>
+            <div className="hidden grid-cols-[.85fr_1fr_1.1fr_1fr] gap-4 border-b border-white/10 px-2 pb-2 text-xs font-medium text-slate-300 md:grid">
+              <span>Original</span><span className="text-sky-200">{HEADINGS.sherwin}</span>
+              <span>{HEADINGS.best}</span><span>{HEADINGS.lowes}</span>
             </div>
             <div ref={body} tabIndex={0} aria-label="Paint comparison results" role="region" className="min-h-0 flex-1 divide-y divide-white/10 overflow-y-auto overscroll-contain pr-1">
               {!visible.length && <p role="status" className="py-8 text-center text-sm text-slate-300">No matches. Try a different search or filter.</p>}
               {visible.slice(start, end).map(row => (
                 <article key={row.design + row.position} aria-label={row.design + " " + row.position}
-                  className="grid grid-cols-2 gap-3 py-4 first:pt-1 sm:grid-cols-[.8fr_1fr_1fr] sm:gap-4 sm:px-2">
-                  <div className="col-span-2 flex min-w-0 items-center gap-2 sm:col-span-1 sm:items-start">
+                  className="grid grid-cols-1 gap-2.5 py-4 first:pt-1 md:grid-cols-[.85fr_1fr_1.1fr_1fr] md:gap-4 md:px-2">
+                  <div className="flex min-w-0 items-center gap-2 md:items-start">
                     <span data-color-swatch aria-hidden className="size-8 shrink-0 rounded-lg ring-1 ring-inset ring-white/15 sm:size-10" style={{ backgroundColor: row.hex }} />
-                    <div className="flex min-w-0 flex-1 items-center justify-between gap-1 sm:block">
+                    <div className="flex min-w-0 flex-1 items-center justify-between gap-1 md:block">
                       <h3 className="text-sm font-semibold text-white">{row.design} #{row.position}</h3>
                       <span className="select-all font-mono text-xs uppercase text-slate-300">{row.hex}</span>
                     </div>
                   </div>
-                  <Match match={row.best} desk={askDesk(row)} />
-                  <Match match={row.lowes} lowes />
+                  <Match match={row.sherwin} column="sherwin" />
+                  <Match match={row.best} column="best" reference={customReference(row)} />
+                  <Match match={row.lowes} column="lowes" />
                 </article>
               ))}
             </div>

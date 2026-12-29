@@ -1,6 +1,6 @@
 import {
-  ANY_PAINT_BRAND, inPaintPool,
-  brandDisplayName, isLowesMatchColor, isVerifiedPaint, lowesAlternateName, LOWES_MATCHES,
+  ANY_PAINT_BRAND, BRAND_RETAILER, HGTV_HOME, SHERWIN, inPaintPool,
+  brandDisplayName, isLowesMatchColor, isSherwinColor, isVerifiedPaint, lowesAlternateName, LOWES_MATCHES,
   type PaintColor,
 } from "./paint.ts";
 import { findClosestPaintMatches, preparePaintLabs } from "./paintMatch.ts";
@@ -17,8 +17,8 @@ export const normalizePaintCode = (code: string) =>
 export function paintSearchLabel(color: PaintColor): string {
   const display = [brandDisplayName(color.brand), color.code];
   if (color.available === false) display.push("Reference only");
-  else if (color.archived) display.push("Archive · Orderable");
-  else if (isLowesMatchColor(color)) display.push("Lowe’s");
+  else if (color.archived) display.push("Archive · Check paint line");
+  else if (isLowesMatchColor(color)) display.push(isSherwinColor(color) ? "Also at Lowe’s" : "Lowe’s");
   else if (color.brand === "Valspar") display.push("Independent retailer");
   return display.filter(Boolean).join(" · ");
 }
@@ -51,14 +51,34 @@ export interface PaintSearchResult {
   distance?: number;
 }
 
+// Keep manufacturer-qualified lookups (including a copied PRO+ reference)
+// distinct from same-name colors and shared numbers in the other catalogs.
+const manufacturerPrefixes = [
+  ...Object.keys(BRAND_RETAILER).map(brand => [brand.toLowerCase(), brand]),
+  ["hgtv home", HGTV_HOME], ["bm", "Benjamin Moore"], ["sherwin williams", SHERWIN],
+];
+
+function searchTerms(query: string) {
+  const text = query.trim().toLowerCase().replace(/\s+/g, " ");
+  // PPG is also a code prefix. Keep spaced PPG codes equivalent to PPG0993-1.
+  const prefix = /^ppg \d/.test(text) ? undefined
+    : manufacturerPrefixes.find(([name]) => text.startsWith(name + " "));
+  const q = prefix ? text.slice(prefix[0].length + 1) : text;
+  return { q, code: normalizePaintCode(q), manufacturer: prefix?.[1] };
+}
+
+function matchesCodeAndName(color: PaintColor, code: string, current = normalizePaintCode(color.code ?? "")) {
+  return !!current && code.startsWith(current) && code === normalizePaintCode(color.code + " " + color.name);
+}
+
 // Never imply that "Pumpkin Pie Oh My!" or a partial code is an exact
 // match for a missing formula. Disambiguate names before giving guidance.
 export function paintDeskCandidates(colors: PaintColor[], query: string, results: PaintSearchResult[]): PaintColor[] {
-  const q = query.trim().toLowerCase();
+  const { q, code, manufacturer } = searchTerms(query);
   if (!q) return [];
-  const code = normalizePaintCode(q);
-  const exact = (c: PaintColor) => normalizePaintCode(c.code ?? "") === code ||
-    c.name.toLowerCase() === q;
+  const exact = (c: PaintColor) => (!manufacturer || c.brand === manufacturer) &&
+    (normalizePaintCode(c.code ?? "") === code || c.name.toLowerCase() === q ||
+      matchesCodeAndName(c, code));
   if (results.some(({ paintColor: c }) => exact(c) ||
     c.previousCode === code || c.previousName?.toLowerCase() === q ||
     lowesAlternateName(c)?.toLowerCase() === q)) return [];
@@ -69,14 +89,14 @@ export function paintDeskCandidates(colors: PaintColor[], query: string, results
       target.hex.toLowerCase() === paintColor.hex.toLowerCase()));
 }
 
-// A stable tie resolves to a Lowe’s code, then another coded paint, then
-// a name-only chip. The UI can page through all matches without re-sorting.
+// Match by distance first. Shared lab preparation prefers Sherwin-Williams
+// in ties, without changing what an explicit code or narrower filter means.
 export function rankPaintSearch(colors: PaintColor[], brand: string, query: string) {
   // DE5000 and DEA100 are paint identifiers as well as valid bare HEX.
   // An explicit # always means RGB, even if a paint has the same code.
   const code = normalizePaintCode(query);
   const identifier = /^DE[A-F0-9]{4}$/.test(code) &&
-    colors.some(c => c.code === code && inPaintPool(c, brand));
+    colors.some(c => c.code === code);
   const targetHex = identifier ? undefined : parsePaintQuery(query);
   if (!targetHex) return { targetHex, results: searchByNameOrCode(colors, brand, query) };
 
@@ -92,17 +112,17 @@ export function searchPaints(colors: PaintColor[], brand: string, query: string)
 }
 
 function searchByNameOrCode(colors: PaintColor[], brand: string, query: string): PaintSearchResult[] {
-  const q = query.trim().toLowerCase();
-  const code = normalizePaintCode(q);
+  const { q, code, manufacturer } = searchTerms(query);
   if (!q && brand === ANY_PAINT_BRAND) return [];
   // Only map a SW number to an HGTV listing when both current manufacturer
   // records actually agree. Never infer a tint by changing prefixes alone.
-  const equivalent = brand === LOWES_MATCHES && /^SW\d{4}$/.test(code)
-    ? colors.find(c => c.brand === "Sherwin-Williams" && c.available !== false &&
+  const equivalent = !manufacturer && brand === LOWES_MATCHES && /^SW\d{4}$/.test(code)
+    ? colors.find(c => isSherwinColor(c) &&
         !c.archived && normalizePaintCode(c.code ?? "") === code)
     : undefined;
   const hits: { paintColor: PaintColor; rank: number }[] = [];
   for (const color of colors) {
+    if (manufacturer && manufacturer !== color.brand) continue;
     const allowReference = color.available === false && !!q &&
       (brand === ANY_PAINT_BRAND || brand === color.brand);
     if (!allowReference && !inPaintPool(color, brand)) continue;
@@ -111,7 +131,7 @@ function searchByNameOrCode(colors: PaintColor[], brand: string, query: string):
     const name = color.name.toLowerCase();
     const prior = color.previousName?.toLowerCase();
     const alias = lowesAlternateName(color)?.toLowerCase();
-    const exactCode = !!code && current === code;
+    const exactCode = !!code && (current === code || matchesCodeAndName(color, code, current));
     const exactName = !!q && name === q;
     // Discontinued chips can be used as a visual source only by exact search.
     if (color.available === false && !(exactCode || exactName)) continue;
@@ -129,7 +149,11 @@ function searchByNameOrCode(colors: PaintColor[], brand: string, query: string):
     else if (!name.includes(q) && !current.includes(code) &&
              !color.previousCode?.includes(code) && !prior?.includes(q) && !alias?.includes(q) &&
              !color.collections?.some((s) => s.toLowerCase().includes(q))) continue;
-    hits.push({ paintColor: color, rank: rank * 3 + (lowes ? 0 : color.available === false ? 2 : 1) });
+    // Native SW first only within a relevance tier. For instance, an exact
+    // Valspar code always beats a partial SW name or collection match.
+    const priority = brand !== LOWES_MATCHES && isSherwinColor(color)
+      ? 0 : lowes ? 1 : color.available === false ? 3 : 2;
+    hits.push({ paintColor: color, rank: rank * 4 + priority });
   }
   return hits.sort((a, b) => a.rank - b.rank);
 }
@@ -140,6 +164,8 @@ const PAINT_CODE = /\b(?:(?:PPG|COL)[\s-]*(?:\d{4}-\d|\d{2}-\d{2})|DE[A-Z]{0,2}\
 
 export function parsePaintCodes(text: string, colors: PaintColor[]) {
   if (!text.trim()) return [];
+  const entries = text.split(/[,;\n]+/).map(part => ({ part: part.trim(), ...searchTerms(part) }));
+  const brands = new Set(entries.map(entry => entry.manufacturer));
   const index = new Map<string, PaintColor>();
   for (const color of colors) {
     if (!isVerifiedPaint(color)) continue;
@@ -148,19 +174,21 @@ export function parsePaintCodes(text: string, colors: PaintColor[]) {
     // Valspar and Benjamin Moore share two identifiers (2011-10 and 2009-10).
     // Existing bare codes use Valspar. "BM 2011-10" selects the other formula.
     if (!index.has(code) || color.brand === "Valspar") index.set(code, color);
-    if (color.brand === "Benjamin Moore") index.set("BM:" + code, color);
-    if (color.brand === "Behr") index.set("BEHR:" + code, color);
+    if (brands.has(color.brand)) {
+      const prefix = color.brand + ":";
+      index.set(prefix + code, color);
+      if (color.previousCode) index.set(prefix + normalizePaintCode(color.previousCode), color);
+      // A copied PRO+ reference includes the exact name. A few Valspar
+      // names contain a comma, which is also the list delimiter.
+      index.set(prefix + normalizePaintCode(color.code + " " + color.name.split(",")[0]), color);
+    }
   }
-  return text.split(/[,;\n]+/).flatMap((entry) => {
-    const part = entry.trim();
-    const prefix = part.match(/^(BM|Benjamin Moore|Behr)\s+(.+)$/i);
-    const key = prefix
-      ? (/^Behr$/i.test(prefix[1]) ? "BEHR:" : "BM:") + normalizePaintCode(prefix[2])
-      : normalizePaintCode(part);
+  return entries.flatMap(({ part, manufacturer, code }) => {
+    const key = manufacturer ? manufacturer + ":" + code : code;
     // Exact delimited codes include numeric and irregular dealer identifiers.
     // Free text and numbered lists still require an unmistakable paint pattern.
     const exact = index.get(key);
-    if (prefix || exact) return [{ code: exact?.code ?? part, color: exact }];
+    if (manufacturer || exact) return [{ code: exact?.code ?? part, color: exact }];
     return Array.from(part.matchAll(PAINT_CODE), ([token]) => {
       const code = normalizePaintCode(token).replace(/^(HGSW|SW)(\d+)$/, (_, brand, n) =>
         brand + n.padStart(4, "0"));

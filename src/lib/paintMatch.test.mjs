@@ -161,7 +161,7 @@ test("Any brand returns imported SW 2704 Merlot", () => {
   assert.equal(match.paintColor.name, MERLOT_NAME);
 });
 
-test("default matching finds the closest verified color across brands", () => {
+test("default matching selects SW codes and the verified filter preserves all manufacturers", () => {
   const lowesPaint = {
     name: "Lowe's candidate",
     code: "LOWES 1",
@@ -177,10 +177,14 @@ test("default matching finds the closest verified color across brands", () => {
     retailer: "The Home Depot",
   };
 
-  const pool = getGroundablePaintColors([otherPaint, lowesPaint, { ...otherPaint, available: false }]);
-
-  assert.equal(paintMatchModule.DEFAULT_PAINT_MATCH_BRAND, VERIFIED_COLORS_OPTION);
-  assert.deepEqual(pool, [otherPaint, lowesPaint]);
+  const sw = { name: "Weathervane", brand: "Sherwin-Williams", code: "SW 2927", hex: "#2f231b", archived: true };
+  const catalog = [otherPaint, lowesPaint, sw, { ...sw, available: false }, { ...sw, code: undefined }];
+  assert.equal(paintMatchModule.DEFAULT_PAINT_MATCH_BRAND, "Sherwin-Williams");
+  assert.deepEqual(getGroundablePaintColors(catalog), [sw]);
+  assert.deepEqual(getGroundablePaintColors(catalog, VERIFIED_COLORS_OPTION), [otherPaint, lowesPaint, sw]);
+  const duplicate = { ...lowesPaint, hex: sw.hex };
+  const labs = paintMatchModule.preparePaintLabs([duplicate, sw], VERIFIED_COLORS_OPTION);
+  assert.equal(paintMatchModule.findClosestPaintMatches(sw.hex, labs, 1)[0].paintColor, sw);
 });
 
 test("Lowe's + fallback keeps the primary pool at Lowe's", () => {

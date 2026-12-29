@@ -14,14 +14,18 @@ import {
   ANY_PAINT_BRAND,
   PAINT_SEARCH_BRANDS,
   LOWES_MATCHES,
+  SHERWIN,
   brandDisplayName,
   isLowesMatchColor,
+  isSherwinColor,
+  isVerifiedPaint,
+  sherwinReference,
   type PaintColor,
 } from "@/lib/paint";
 import { PaintSearchResults } from "@/components/preview/PaintColorPicker";
 import { paintSearchLabel } from "@/lib/paintSearch";
-import { findClosestPaintMatches, formatPaintMatchPercent } from "@/lib/paintMatch";
-import { hexToLab } from "@/lib/paintMixSimulator";
+import { findClosestPaintMatches, formatPaintMatchPercent, preparePaintLabs } from "@/lib/paintMatch";
+import { PaintCodeButton } from "../PaintCodeButton";
 
 type PaintColorSearchProps = {
   colors: PaintColor[];
@@ -46,12 +50,18 @@ export function PaintColorSearch({
   onBrandChange,
   onSelect,
 }: PaintColorSearchProps) {
-  const nearest = useMemo(() => {
-    if (!selectedPaint || isLowesMatchColor(selectedPaint)) return;
-    const labs = colors.filter(isLowesMatchColor).map((paintColor) => ({
-      paintColor, lab: hexToLab(paintColor.hex),
-    }));
-    return findClosestPaintMatches(selectedPaint.hex, labs, 1)[0];
+  // Alternatives are explicit choices. A matching RGB alone never changes
+  // the selected manufacturer's code or implies a compatible paint line.
+  const alternatives = useMemo(() => {
+    if (!selectedPaint) return [];
+    const closest = (pool: string) =>
+      findClosestPaintMatches(selectedPaint.hex, preparePaintLabs(colors, pool), 1)[0];
+    const sw = isSherwinColor(selectedPaint) ? undefined : closest(SHERWIN);
+    const lowes = isLowesMatchColor(selectedPaint) ? undefined : closest(LOWES_MATCHES);
+    return [
+      ...(sw ? [{ label: SHERWIN, match: sw }] : []),
+      ...(lowes && lowes.paintColor !== sw?.paintColor ? [{ label: "Lowe’s", match: lowes }] : []),
+    ];
   }, [colors, selectedPaint]);
 
   return (
@@ -87,20 +97,41 @@ export function PaintColorSearch({
       </div>
 
       {selectedPaint && (
-        <div className="rounded-xl border border-white/10 bg-white/5 p-2.5 text-xs text-slate-300">
-          <p className="font-medium text-white">{selectedPaint.name} · {paintSearchLabel(selectedPaint)}</p>
-          {nearest && (
-            <button type="button" className="mt-2 flex w-full items-center gap-2 text-left text-sky-200 hover:underline"
-              onClick={() => onSelect(nearest.paintColor)}>
-              <span className="h-5 w-5 shrink-0 rounded" style={{ backgroundColor: nearest.paintColor.hex }} />
-              Use closest Lowe’s color · {nearest.paintColor.name} {nearest.paintColor.code} · {formatPaintMatchPercent(nearest.distance)}
-            </button>
+        <div key={sherwinReference(selectedPaint)}
+          className="rounded-xl border border-white/10 bg-white/5 p-2.5 text-xs leading-snug text-slate-300">
+          {isSherwinColor(selectedPaint) ? (
+            <>
+              <div className="flex flex-wrap items-center gap-x-2">
+                <strong className="text-white">{selectedPaint.name}</strong>
+                <PaintCodeButton code={sherwinReference(selectedPaint)} />
+              </div>
+              <p>{selectedPaint.archived && "Archive color. "}Check the paint line and sheen at Sherwin-Williams.</p>
+            </>
+          ) : isVerifiedPaint(selectedPaint) ? (
+            <>
+              <p className="font-medium text-white">PRO+ · Add a Custom Color</p>
+              <PaintCodeButton code={sherwinReference(selectedPaint)} />
+              <p>Confirm the paint line and base with the store. A new match may need a chip.</p>
+            </>
+          ) : (
+            <p>{selectedPaint.name} · {paintSearchLabel(selectedPaint)}. Bring a physical sample for a custom match.</p>
           )}
-          {selectedPaint.archived && (
-            <p className="mt-1">Sherwin-Williams sells this archive color as paint or a Color to Go sample.</p>
-          )}
-          {selectedPaint.available === false && (
-            <p className="mt-1">This code is off the current wall. Bring a physical sample for a custom match.</p>
+          {alternatives.length > 0 && (
+            <div className="mt-2 border-t border-white/10 pt-1.5">
+              <p className="text-[11px] text-slate-400">Alternatives · Estimated digital match</p>
+              {alternatives.map(({ label, match: { paintColor, distance } }) => (
+                <button key={label} type="button"
+                  className="flex min-h-10 w-full items-center gap-2 rounded py-1 text-left hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-sky-300"
+                  onClick={() => onSelect(paintColor)}>
+                  <span aria-hidden className="size-6 shrink-0 rounded ring-1 ring-white/20" style={{ backgroundColor: paintColor.hex }} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium text-sky-200">Use {label} · {paintColor.code}</span>
+                    <span>{paintColor.name}{paintColor.archived && " · Archive"}</span>
+                  </span>
+                  <span className="shrink-0 tabular-nums">{formatPaintMatchPercent(distance)}</span>
+                </button>
+              ))}
+            </div>
           )}
         </div>
       )}
@@ -110,12 +141,17 @@ export function PaintColorSearch({
           Loading paint colors…
         </div>
       ) : !query.trim() && brand === ANY_PAINT_BRAND ? (
-        <p className="px-1 py-3 text-xs text-slate-400">
-          Try a name, current or former code, #7A8F97 or 122, 143, 151.{" "}
-          <button type="button" className="font-medium text-sky-200 hover:underline" onClick={() => onBrandChange(LOWES_MATCHES)}>
-            Browse Lowe’s colors
-          </button>
-        </p>
+        <div className="px-1 py-2 text-xs text-slate-400">
+          Try SW 2927, a brand and code, #7A8F97 or 122, 143, 151.
+          <div className="mt-2 flex flex-wrap items-center gap-x-3">
+            <button type="button" className="min-h-9 rounded-lg bg-sky-300/10 px-2.5 font-medium text-sky-200 hover:bg-sky-300/20" onClick={() => onBrandChange(SHERWIN)}>
+              Browse Sherwin-Williams
+            </button>
+            <button type="button" className="min-h-9 text-slate-300 hover:underline" onClick={() => onBrandChange(LOWES_MATCHES)}>
+              Browse Lowe’s
+            </button>
+          </div>
+        </div>
       ) : (
         <PaintSearchResults
           key={brand + "|" + query}

@@ -5,10 +5,10 @@ import test from "node:test";
 import { matchesSwatchStrip } from "../app/palette/components/ImageColorExtractor/recommendPhotoColors.ts";
 import { recommendationSize } from "../app/palette/components/ImageColorExtractor/photoPicker.ts";
 import {
-  LOWES_MATCHES, PAINT_CATALOGS, VERIFIED_PAINT_COLORS,
+  LOWES_MATCHES, PAINT_CATALOGS, SHERWIN, VERIFIED_PAINT_COLORS,
   isLowesMatchColor, isVerifiedPaint,
 } from "./paint.ts";
-import { compareOfficialPaints, comparisonCsv, comparisonGroups, needsSample } from "./officialComparison.ts";
+import { compareOfficialPaints, comparisonCsv, comparisonGroups, customReference, needsSample } from "./officialComparison.ts";
 import { buildPaintList } from "./paintList.ts";
 import { DEFAULT_PAINT_MATCH_BRAND, LOWES_FALLBACK_MIN_DELTA_E } from "./paintMatch.ts";
 import { deltaE2000, hexToLab } from "./paintMixSimulator.ts";
@@ -60,7 +60,7 @@ test("all exported official PNG strips identify one ordered design, even with re
   }
 });
 
-test("comparison searches keep desk checks separate from sample checks and export exact lookup codes", async () => {
+test("comparison distinguishes native SW codes, custom references, Lowe’s coverage and sample checks", async () => {
   const catalog = PAINT_CATALOGS.flatMap((id) =>
     JSON.parse(readFileSync(new URL(`../../public/paints/${id}/colors.json`, import.meta.url), "utf8")),
   );
@@ -68,17 +68,36 @@ test("comparison searches keep desk checks separate from sample checks and expor
   const rows = [...compareOfficialPaints(catalog, [{ design: "Nevada", colors }])];
   const groups = comparisonGroups(rows, "nevAda");
   assert.equal(groups.all.length, 10);
-  assert.deepEqual(groups.desk.map(row => row.position).sort((a, b) => a - b), [3, 4, 9, 10]);
+  const positions = (matches) => matches.map(row => row.position).sort((a, b) => a - b);
+  assert.deepEqual(positions(groups.sherwin), [6, 7, 8]);
+  assert.deepEqual(positions(groups.custom), [3, 4, 6, 7]);
+  assert.deepEqual(positions(groups.outsideLowes), [3, 4, 8, 9, 10]);
+  assert.equal(groups.all[0].position, 7);
+  assert.ok(groups.all.slice(1).every((row, i) => row.sherwin.distance <= groups.all[i].sherwin.distance));
   assert.deepEqual(groups.sample.map(row => row.position), [8]);
   assert.ok(groups.lowes.some(row => row.position === 10));
   for (const query of ["Nevada #1", "Nevada 1", "#1", "SW7105", "sw 7105", "#F6EEDD"]) {
     assert.deepEqual(comparisonGroups(rows, query).all.map(row => row.position), [1], query);
   }
-  assert.deepEqual(comparisonGroups(rows, "SW2927").desk.map(row => row.position), [10]);
-  const csv = comparisonCsv(groups.desk);
-  assert.equal(csv.split("\r\n").length, 6);
-  assert.match(csv, /"SW 2927","Weathervane".*"Archive".*"Ask desk","HGSW6006"/);
-  assert.match(comparisonCsv(groups.all), /"SW 7105","Paperwhite".*"Listed","SW7105"/);
+  assert.deepEqual(positions(comparisonGroups(rows, "SW2927").outsideLowes), [10]);
+  for (const query of ["SW 0008", "Cajun Red", "Valspar 8002-12F Red Maple", "8002_12F"]) {
+    assert.deepEqual(positions(comparisonGroups(rows, query).custom), [6], query);
+  }
+  assert.equal(customReference(rows[2]), "Behr 280D-4 Caramel Sundae");
+  assert.equal(customReference(rows[3]), "Benjamin Moore 2167-20 Pumpkin Pie");
+  assert.equal(customReference(rows[5]), "Valspar 8002-12F Red Maple");
+  assert.equal(customReference(rows[9]), "");
+  // Terra Brun has equal published swatches for distinct SW and HGTV codes.
+  assert.equal(rows[7].best.paintColor.code, "SW 6048");
+  assert.equal(rows[7].lowes.paintColor.code, "HGSW6048");
+  assert.equal(customReference({ ...rows[7], best: rows[7].lowes }), "");
+  const csv = comparisonCsv(groups.outsideLowes);
+  assert.equal(csv.split("\r\n").length, 7);
+  assert.match(csv, /"Sherwin-Williams code".*"Best overall code".*"PRO\+ custom reference .*"Lowe’s code"/);
+  assert.match(csv, /"SW 2927","Weathervane".*"Archive".*"Catalog code only · Confirm product and stock".*"Not listed","HGSW6006"/);
+  assert.doesNotMatch(csv, /Ask desk/);
+  assert.match(comparisonCsv(groups.custom), /"SW 0008","Cajun Red".*"Valspar 8002-12F Red Maple"/);
+  assert.match(comparisonCsv(groups.all), /"SW 7105","Paperwhite".*"Sherwin-Williams".*"Lowe's".*"Listed","SW7105"/);
   // Catalog listings and online chip discrepancies are distinct.
   const alias = catalog.find(paint => paint.code === "SW 7520");
   const check = catalog.find(paint => paint.code === "HGSW2503");
@@ -88,21 +107,23 @@ test("comparison searches keep desk checks separate from sample checks and expor
   assert.match(comparisonCsv(samples), /"HGSW2503","","Yes"/);
 });
 
-test("every official swatch gets the nearest verified and Lowe's paints and correct sample flags", async (t) => {
-  assert.equal(DEFAULT_PAINT_MATCH_BRAND, VERIFIED_PAINT_COLORS);
+test("every official swatch gets the nearest SW, verified and Lowe's paints and correct sample flags", async (t) => {
+  assert.equal(DEFAULT_PAINT_MATCH_BRAND, SHERWIN);
   const palettes = await officialPalettes();
   const catalog = PAINT_CATALOGS.flatMap((id) =>
     JSON.parse(readFileSync(new URL(`../../public/paints/${id}/colors.json`, import.meta.url), "utf8")),
   );
-  const pools = [DEFAULT_PAINT_MATCH_BRAND, LOWES_MATCHES];
+  const pools = [SHERWIN, VERIFIED_PAINT_COLORS, LOWES_MATCHES];
   const key = (color) => JSON.stringify([color.brand, color.code, color.hex]);
   const eligible = new Map(pools.map((pool) => [pool, new Set()]));
   const candidates = catalog.map((color) => {
     const verified = isVerifiedPaint(color);
     const lowes = isLowesMatchColor(color);
-    if (verified) eligible.get(DEFAULT_PAINT_MATCH_BRAND).add(key(color));
+    const sherwin = verified && color.brand === "Sherwin-Williams" && /^SW\s*\d{4}$/.test(color.code);
+    if (sherwin) eligible.get(SHERWIN).add(key(color));
+    if (verified) eligible.get(VERIFIED_PAINT_COLORS).add(key(color));
     if (lowes) eligible.get(LOWES_MATCHES).add(key(color));
-    return { color, verified, lowes, lab: hexToLab(color.hex) };
+    return { color, verified, lowes, sherwin, lab: hexToLab(color.hex) };
   });
 
   // Exhaustive reference scan. No ranking, pruning, lightness filter or
@@ -112,11 +133,11 @@ test("every official swatch gets the nearest verified and Lowe's paints and corr
     if (cache.has(hex)) return cache.get(hex);
     const target = hexToLab(hex);
     const best = new Map();
-    for (const { color, verified, lowes, lab } of candidates) {
+    for (const { color, verified, lowes, sherwin, lab } of candidates) {
       if (!verified && !lowes) continue;
       const distance = deltaE2000(target, lab);
       for (const pool of pools) {
-        if (!(pool === LOWES_MATCHES ? lowes : verified)) continue;
+        if (!(pool === SHERWIN ? sherwin : pool === LOWES_MATCHES ? lowes : verified)) continue;
         if (!best.has(pool) || distance < best.get(pool).distance) best.set(pool, { color, distance });
       }
     }
@@ -143,7 +164,7 @@ test("every official swatch gets the nearest verified and Lowe's paints and corr
         assert.equal(comparison.design, design);
         assert.equal(comparison.hex, hex);
         assert.equal(comparison.position, row.position);
-        const match = pool === LOWES_MATCHES ? comparison.lowes : comparison.best;
+        const match = pool === SHERWIN ? comparison.sherwin : pool === LOWES_MATCHES ? comparison.lowes : comparison.best;
         assert.deepEqual(match, row.primary);
         assert.equal(needsSample(match), row.checkSample);
         const { paintColor, distance } = row.primary;
@@ -163,6 +184,7 @@ test("every official swatch gets the nearest verified and Lowe's paints and corr
   assert.match(csv, /"Nevada","10","#2B1F16".*"SW 2927","Weathervane"/i);
   assert.match(comparisonCsv([{...report[0], design: '=1,"swatch"'}]), /"'=1,""swatch"""/);
   assert.throws(() => [...compareOfficialPaints([], [])], /Incomplete catalog/);
+  assert.throws(() => [...compareOfficialPaints(catalog.filter(c => c.brand !== SHERWIN), [])], /Incomplete catalog/);
   // A floor catches accidental omissions while allowing additions automatically.
   assert.ok(palettes.length >= 18 && swatches >= 215, "Official collection lost coverage");
   t.diagnostic(`${palettes.length} palettes, ${swatches} swatches, ${swatches * pools.length} paint selections`);

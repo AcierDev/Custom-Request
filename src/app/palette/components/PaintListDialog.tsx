@@ -1,21 +1,23 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
-import { Check, ChevronDown, Clipboard, Download, Link2, Printer } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, Clipboard, Download, Link2, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import { usePaintCatalog } from "@/hooks/usePaintCatalog";
 import {
-  LOWES_MATCHES, VERIFIED_PAINT_COLORS, brandDisplayName, configuredPaintMixAnchors,
-  isLowesMatchColor, lowesAlternateName, lowesLookupCode, purchaseLabel, verifyLowesChip,
+  LOWES_MATCHES, LOWES_WITH_FALLBACK, SHERWIN, VERIFIED_PAINT_COLORS, brandDisplayName, configuredPaintMixAnchors,
+  isLowesMatchColor, isSherwinColor, lowesAlternateName, lowesLookupCode, purchaseLabel, verifyLowesChip,
+  sherwinProductUrl, sherwinReference, sherwinSatinLine,
   type BrandOption, type PaintColor,
 } from "@/lib/paint";
 import { findCloserPaintMix } from "@/lib/paintMixOptimizer";
 import { DEFAULT_PAINT_MATCH_BRAND, formatPaintMatchPercent, paintPoolLabel } from "@/lib/paintMatch";
 import {
   buildPaintList, hasSelectedPaint, paintListHtml, paintListSubset, paintListText, officialPaintQuery,
+  usesMixedSatinLines, SATIN_COMPARISON_NOTE,
   PAINT_SHEENS, PAINT_CAN_SIZES, type OfficialPaintLink,
   type PaintLightnessMode, type PaintListRow, type PaintListScope, type SourceSwatch,
 } from "@/lib/paintList";
@@ -42,7 +44,9 @@ function printLabels(html: string) {
 
 type PaletteMix = { paints: PaintColor[]; anchors: PaintColor[] };
 
-function MatchRow({ row, mix, best }: { row: PaintListRow; mix?: PaletteMix; best?: PaintListRow }) {
+function MatchRow({ row, mix, best, lowes, satinGallon }: {
+  row: PaintListRow; mix?: PaletteMix; best?: PaintListRow; lowes: boolean; satinGallon: boolean;
+}) {
   const { primary, sourceHex, backup } = row;
   const [expanded, setExpanded] = useState(false);
   const details = useRef<HTMLDetailsElement>(null);
@@ -53,10 +57,13 @@ function MatchRow({ row, mix, best }: { row: PaintListRow; mix?: PaletteMix; bes
     if (expanded) details.current?.scrollIntoView({ block: "nearest" });
   }, [expanded]);
   const paint = primary.paintColor;
+  const native = isSherwinColor(paint);
+  const line = !lowes && satinGallon && sherwinSatinLine(paint);
   const lookup = lowesLookupCode(paint);
   const alternateName = lowesAlternateName(paint);
-  const closer = best && best.primary.distance < primary.distance &&
-    !isLowesMatchColor(best.primary.paintColor) ? best.primary : undefined;
+  const eligible = lowes ? isLowesMatchColor : isSherwinColor;
+  const closer = best && best.primary.distance < primary.distance && !eligible(best.primary.paintColor)
+    ? best.primary : undefined;
   const brand = brandDisplayName(paint.brand);
   return (
     <details ref={details} onToggle={(event) => setExpanded(event.currentTarget.open)}
@@ -71,26 +78,46 @@ function MatchRow({ row, mix, best }: { row: PaintListRow; mix?: PaletteMix; bes
         <span className="min-w-0 flex-1">
           <span className="block break-words font-medium leading-snug text-white">{paint.name}</span>
           <span className="block text-xs text-slate-400">
-            {brand} {paint.code && <b className="whitespace-nowrap font-medium text-blue-200">{paint.code}</b>}
+            {(!native || lowes) && brand} {paint.code && <b className="whitespace-nowrap font-medium text-blue-200">{paint.code}</b>}
             {paint.archived && " · Archive"}
+            {line && <> · {line}</>}
           </span>
         </span>
         <span className="shrink-0 text-right text-[11px] tabular-nums sm:text-xs">
           <span className={row.checkSample ? "text-amber-300" : "text-teal-200"}>{formatPaintMatchPercent(primary.distance)}</span>
-          <span className={lookup ? "block text-slate-300" : "block text-amber-200"}>
-            {lookup ? "Lowe’s" : "Ask desk"}
+          <span className={(lowes ? lookup : native) ? "block text-slate-300" : "block text-amber-200"}>
+            {lowes ? lookup ? "Lowe’s" : "Ask desk" : native ? "SW code" : "PRO+ custom"}
           </span>
           {row.checkSample && <span className="block text-amber-300">Check sample</span>}
         </span>
         <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform group-open:rotate-180" />
         {closer && (
-          <span className="col-start-2 col-end-6 text-xs leading-snug text-amber-200 sm:col-start-3">
-            Ask desk · {closer.paintColor.code} {closer.paintColor.name} · {formatPaintMatchPercent(closer.distance)}
+          <span className="col-start-2 col-end-6 text-xs leading-snug text-slate-300 sm:col-start-3">
+            {lowes ? "Ask desk" : "Closer reference"} · {brandDisplayName(closer.paintColor.brand)} {closer.paintColor.code} · {formatPaintMatchPercent(closer.distance)}
           </span>
         )}
       </summary>
       <div className="space-y-1 bg-white/[.035] px-3 py-2.5 text-xs leading-relaxed text-slate-300 sm:pl-11">
-        {lookup ? (
+        {!lowes ? (
+          <>
+            {native ? (
+              <p>
+                <PaintCodeButton code={sherwinReference(paint)} /> · {paint.archived && "Archive color. "}
+                Confirm the {line ? "sheen, size and base" : "paint line, sheen and size"} before adding.
+              </p>
+            ) : (
+              <p>Choose “Add a Custom Color” in PRO+ and paste <strong>{sherwinReference(paint)}</strong>.
+                Ask the store to confirm the base and formula with a physical chip.</p>
+            )}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              {!native && <PaintCodeButton code={sherwinReference(paint)} custom />}
+              <a href={sherwinProductUrl(paint, satinGallon)} target="_blank" rel="noopener noreferrer"
+                className="inline-flex min-h-8 items-center gap-1 font-medium text-sky-200 hover:text-white hover:underline">
+                {line || (native ? "View paints" : "Open SuperPaint")} at Sherwin-Williams <ArrowUpRight className="size-3.5 shrink-0" />
+              </a>
+            </div>
+          </>
+        ) : lookup ? (
           <p>Search Lowe’s for <PaintCodeButton code={lookup} lowes />
             {alternateName && <> · Listed as {alternateName}</>}
             {verifyLowesChip(paint) && " Check the physical chip before tinting."}
@@ -104,7 +131,8 @@ function MatchRow({ row, mix, best }: { row: PaintListRow; mix?: PaletteMix; bes
         )}
         {closer && (
           <p className="text-amber-100">
-            {purchaseLabel(closer.paintColor)}. Choose Best matches to save the paint desk list.
+            {purchaseLabel(closer.paintColor)}. Choose Best matches to include this reference.
+            {!lowes && <> <PaintCodeButton code={sherwinReference(closer.paintColor)} custom /></>}
           </p>
         )}
         <p>Original {sourceHex.toUpperCase()} → Paint {paint.hex.toUpperCase()}</p>
@@ -147,10 +175,11 @@ export function PaintListDialog({
   const [open, setOpen] = useState(!!initialList);
   // The editor already has a brand selector. Official palette cards open
   // this dialog directly, so expose the full catalog there as well.
-  const [listBrand, setListBrand] = useState<BrandOption>(initialList?.catalog ? LOWES_MATCHES : DEFAULT_PAINT_MATCH_BRAND);
+  const [listBrand, setListBrand] = useState<BrandOption>(initialList?.catalog ? LOWES_MATCHES
+    : initialList && !initialList.sherwin ? VERIFIED_PAINT_COLORS : DEFAULT_PAINT_MATCH_BRAND);
   const brand = selectedBrand ?? listBrand;
-  const [sheen, setSheen] = useState(initialList?.sheen ?? "Semi-Gloss");
-  const [size, setSize] = useState(initialList?.size ?? "Sample (8 oz)");
+  const [sheen, setSheen] = useState(initialList?.sheen ?? "Satin");
+  const [size, setSize] = useState(initialList?.size ?? "Gallon");
   const [copied, setCopied] = useState(false);
   const [checksOnly, setChecksOnly] = useState(false);
   const [scope, setScope] = useState<PaintListScope>(initialList?.scope ?? "all");
@@ -172,18 +201,25 @@ export function PaintListDialog({
     paints: list.map(([row]) => row.primary.paintColor),
     anchors: configuredPaintMixAnchors(colors),
   }, [selectedBrand, list, colors]);
+  const catalog = brand === LOWES_MATCHES || brand === LOWES_WITH_FALLBACK;
+  const lowes = catalog || scope === "listed" || scope === "desk";
+  const native = paintListSubset(list, "native").length;
+  const custom = list.length - native;
   const listed = paintListSubset(list, "listed").length;
-  const desk = list.length - listed;
-  const canFilter = (listed > 0 && desk > 0) || scope !== "all";
+  const desk = paintListSubset(list, "desk").length;
+  const splitLowes = !catalog && (brand === VERIFIED_PAINT_COLORS || !!selectedBrand) &&
+    ((listed > 0 && desk > 0) || lowes);
+  const splitSherwin = !catalog && ((native > 0 && custom > 0) || scope === "native" || scope === "custom");
+  const canFilter = splitLowes || splitSherwin;
   const visibleList = paintListSubset(list, scope);
   const rows = visibleList.flat().sort((a, b) => a.position - b.position);
   const checks = rows.filter((row) => row.checkSample);
   const review = checksOnly && checks.length > 0;
-  const options = { title, sheen, size, scope };
+  const options = { title, sheen, size, scope, catalog, sherwin: brand === SHERWIN };
   const copyLink = async () => {
     try {
       const url = new URL(window.location.pathname, window.location.origin);
-      url.search = officialPaintQuery({ ...options, catalog: brand === LOWES_MATCHES });
+      url.search = officialPaintQuery(options);
       await navigator.clipboard.writeText(url.href);
       toast.success("Link copied. It opens these settings with the latest matches.");
     } catch {
@@ -197,7 +233,9 @@ export function PaintListDialog({
   };
   const saveList = () => {
     const blob = new Blob([paintListText(list, options)], { type: "text/plain;charset=utf-8" });
-    const suffix = scope === "desk" ? "paint-desk" : scope === "listed" ? "lowes-listed" : "paint-list";
+    const suffix = scope === "desk" ? "paint-desk" : scope === "listed" ? "lowes-listed"
+      : scope === "native" ? "sw-codes" : scope === "custom" ? "sw-custom"
+      : catalog ? "lowes-catalog" : brand === SHERWIN ? "sherwin-williams" : "paint-list";
     downloadPaletteFile(blob, (title.replace(/[^a-z0-9]+/gi, "-").slice(0, 70) || "Everwood") + "-" + suffix + ".txt");
   };
   const copyList = async () => {
@@ -234,18 +272,18 @@ export function PaintListDialog({
           </DialogDescription>
           {!selectedBrand && (
             <div role="group" aria-label="Paint selection" className="flex rounded-lg bg-white/5 p-1 text-xs">
-              {([VERIFIED_PAINT_COLORS, LOWES_MATCHES] as const).map(option => (
+              {([SHERWIN, VERIFIED_PAINT_COLORS, LOWES_MATCHES] as const).map(option => (
                 <button
                   key={option}
                   type="button"
                   aria-pressed={option === brand}
-                  className="min-h-9 flex-1 rounded-md px-2 font-medium text-slate-300 hover:text-white aria-pressed:bg-blue-600 aria-pressed:text-white"
+                  className="min-h-10 min-w-0 flex-1 rounded-md px-1 font-medium text-slate-300 hover:text-white aria-pressed:bg-blue-600 aria-pressed:text-white"
                   onClick={() => {
                     setListBrand(option);
                     switchScope("all");
                   }}
                 >
-                  {option === LOWES_MATCHES ? "Lowe’s catalog" : "Best matches"}
+                  {option === SHERWIN ? "Sherwin-Williams" : option === LOWES_MATCHES ? "Lowe’s catalog" : "Best matches"}
                 </button>
               ))}
             </div>
@@ -268,16 +306,19 @@ export function PaintListDialog({
           <>
             <div className="flex shrink-0 flex-wrap items-center justify-between gap-1.5 border-y border-white/10 bg-white/[.04] px-3 py-2 text-xs sm:px-5">
               {canFilter ? (
-                <div role="group" aria-label="Filter paint list" className="flex flex-wrap gap-1">
-                  {([["all", "All", list.length], ["listed", "Lowe’s", listed], ["desk", "Paint desk", desk]] as const)
-                    .map(([key, name, count]) => (
-                      <button key={key} type="button" aria-pressed={key === scope} disabled={!count}
-                        onClick={() => switchScope(key)}
-                        className="min-h-8 rounded-full px-2 text-slate-300 hover:bg-white/10 aria-pressed:bg-slate-700 aria-pressed:text-white sm:px-2.5">
-                        {name} · {count}
-                      </button>
-                    ))}
-                </div>
+                <select aria-label="Filter paint list" value={scope}
+                  onChange={event => switchScope(event.target.value as PaintListScope)}
+                  className="h-9 min-w-0 max-w-full rounded-lg border border-slate-700 bg-slate-900 px-2 text-slate-100">
+                  <option value="all">All paints · {list.length}</option>
+                  {splitSherwin && <optgroup label="Sherwin-Williams">
+                    <option value="native" disabled={!native}>SW codes · {native}</option>
+                    <option value="custom" disabled={!custom}>PRO+ custom · {custom}</option>
+                  </optgroup>}
+                  {splitLowes && <optgroup label="Lowe’s">
+                    <option value="listed" disabled={!listed}>Lowe’s listed · {listed}</option>
+                    <option value="desk" disabled={!desk}>Paint desk · {desk}</option>
+                  </optgroup>}
+                </select>
               ) : (
                 <span>{palette.length} {palette.length === 1 ? "swatch" : "swatches"} · {list.length} distinct {list.length === 1 ? "paint" : "paints"}</span>
               )}
@@ -294,6 +335,7 @@ export function PaintListDialog({
                 <span>Estimated match</span>
               </div>
               {(review ? checks : rows).map((row) => <MatchRow key={row.position} row={row}
+                lowes={lowes} satinGallon={sheen === "Satin" && size === "Gallon"}
                 best={bestByPosition.get(row.position)} mix={scope === "all" ? mix : undefined} />)}
             </div>
             <div className="shrink-0 space-y-2 border-t border-white/10 bg-slate-900 px-4 py-3 sm:px-5">
@@ -301,9 +343,13 @@ export function PaintListDialog({
                 {review ? <>Exports include all {visibleList.length} paints in this list. Check flagged colors with a physical sample.</>
                   : scope === "desk" ? "Only desk requests will be saved. Ask for the exact formula or bring a dried sample."
                   : scope === "listed" ? "Only listed matches will be saved. Expand a color for its Lowe’s search code."
-                  : !selectedBrand && brand === LOWES_MATCHES ? "Includes Valspar, HGTV Home and listed Sherwin-Williams codes. Desk suggestions won’t be added."
-                  : canFilter ? "Choose Lowe’s or Paint desk to save separate lists. Expand a color for details."
+                  : catalog ? "Expand a color for its Lowe’s lookup code. Confirm the paint line and base at the store."
+                  : scope === "custom" ? "Custom requests use other brands’ colors as references. Confirm the formula and base with a physical chip."
+                  : scope === "native" ? "Only Sherwin-Williams codes will be saved. Expand a paint to check its product line."
+                  : custom > 0 ? <>{native} SW {native === 1 ? "code" : "codes"} · {custom} PRO+ custom {custom === 1 ? "request" : "requests"}. Verify custom tints with a chip.</>
+                  : !selectedBrand && brand === SHERWIN ? "Expand to shop. Best matches also includes other brands."
                   : "Check physical samples before tinting. Expand a color for details."}
+                {usesMixedSatinLines(visibleList, options) && <span className="block text-amber-200">{SATIN_COMPARISON_NOTE}</span>}
               </p>
               <div className="grid grid-cols-2 gap-3">
                 {[

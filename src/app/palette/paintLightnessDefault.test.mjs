@@ -158,24 +158,23 @@ test("paint matching initially finds the nearest color without a lightness const
     /<button[^>]*aria-label="How paint matches may shift in lightness"[^>]*>[\s\S]*?<\/button>/,
   )?.[0];
 
-  assert.match(markup, /data-select-value="Verified colors"/);
+  assert.match(markup, /data-select-value="Sherwin-Williams"/);
   assert.ok(trigger, "expected the paint-lightness control to render");
   assert.match(trigger, /data-select-value="independent"/);
 });
 
-test("every official swatch defaults to its nearest verified paint, preferring Lowe’s on ties", async () => {
+test("every official swatch defaults to its nearest Sherwin-Williams color, including archive codes", async () => {
   const { DESIGN_COLORS } = await import("@/typings/color-maps");
   const { ItemDesigns } = await import("@/typings/types");
-  const { PAINT_CATALOGS, isVerifiedPaint, isLowesMatchColor } = await import("@/lib/paint");
+  const { PAINT_CATALOGS, isSherwinColor } = await import("@/lib/paint");
   const { DEFAULT_PAINT_MATCH_BRAND } = await import("@/lib/paintMatch");
   const { buildPaintList } = await import("@/lib/paintList");
   const { hexToLab, deltaE2000 } = await import("@/lib/paintMixSimulator");
   const catalog = PAINT_CATALOGS.flatMap((brand) =>
     JSON.parse(readFileSync(resolvePath(PROJECT_ROOT, "public/paints", brand, "colors.json"), "utf8"))
   );
-  const candidates = catalog.filter(isVerifiedPaint).map((paint) => ({
-    lab: hexToLab(paint.hex), lowes: isLowesMatchColor(paint),
-  }));
+  const candidates = catalog.filter((paint) => paint.brand === "Sherwin-Williams" &&
+    paint.available !== false && /^SW\s*\d{4}$/i.test(paint.code?.trim() ?? "")).map((paint) => hexToLab(paint.hex));
   // Exhaustive reference search, independent of the optimized shortlist.
   const best = new Map();
   for (const design of Object.values(ItemDesigns)) {
@@ -189,22 +188,16 @@ test("every official swatch defaults to its nearest verified paint, preferring L
       if (!best.has(hex)) {
         const target = hexToLab(hex);
         let distance = Infinity;
-        let lowes = false;
         for (const candidate of candidates) {
-          const d = deltaE2000(target, candidate.lab);
-          if (d < distance || (d === distance && candidate.lowes)) {
-            distance = d;
-            lowes = candidate.lowes;
-          }
+          distance = Math.min(distance, deltaE2000(target, candidate));
         }
-        best.set(hex, { distance, lowes });
+        best.set(hex, distance);
       }
       const { primary, sourceHex } = rows[i];
       const label = design + " #" + (i + 1);
       assert.equal(sourceHex, hex, label);
-      assert.ok(isVerifiedPaint(primary.paintColor), label);
-      assert.equal(primary.distance, best.get(hex).distance, label);
-      assert.equal(isLowesMatchColor(primary.paintColor), best.get(hex).lowes, label);
+      assert.ok(isSherwinColor(primary.paintColor), label);
+      assert.equal(primary.distance, best.get(hex), label);
     }
   }
 });
