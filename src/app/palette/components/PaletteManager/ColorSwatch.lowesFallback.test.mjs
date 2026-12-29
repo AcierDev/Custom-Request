@@ -200,7 +200,7 @@ test("shows the full source-to-Lowe's translation and match percentage", () => {
   assert.doesNotMatch(markup, /title=/);
 });
 
-test("labels black-white recipes as digital estimates", () => {
+test("black-white recipes keep their ratio, component weights and separate palette total", () => {
   const markup = renderToStaticMarkup(
     React.createElement(ColorSwatch, {
       color: "#708090",
@@ -208,6 +208,8 @@ test("labels black-white recipes as digital estimates", () => {
       index: 0,
       layout: "card",
       isSelected: false,
+      paintAmount: { grams: 10, shortLabel: "0.02 pt" },
+      paintTotalLabel: "0 g",
       paintMixRecipe: {
         components: [
           {
@@ -250,6 +252,9 @@ test("labels black-white recipes as digital estimates", () => {
   assert.match(markup, /95[.]8% match/);
   assert.doesNotMatch(markup, /ΔE/);
   assert.match(markup, /Digital estimate only/);
-  assert.match(markup, /Tuxedo/);
-  assert.match(markup, /Ultra White/);
+  assert.match(markup, /Mix 1 : 3/);
+  assert.match(markup, /2[.]5 g.*8006-8G.*Tuxedo/);
+  assert.match(markup, /7[.]5 g.*7006-24.*Ultra White/);
+  assert.match(markup, /Total · 0 g/);
+  assert.doesNotMatch(markup, /∞|0[.]02 pt/);
 });

@@ -2,13 +2,54 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { PAINT_CATALOGS, VERIFIED_PAINT_COLORS, ANY_PAINT_BRAND, LOWES_MATCHES, LOWES_WITH_FALLBACK, isLowesMatchColor, purchaseLabel } from "./paint.ts";
-import { buildPaintList, paintListHtml, paintListText } from "./paintList.ts";
+import {
+  buildPaintList, officialPaintQuery, paintListHtml, paintListSubset, paintListText, readOfficialPaintLink,
+} from "./paintList.ts";
 
 const catalog = PAINT_CATALOGS.flatMap(
   (key) => JSON.parse(readFileSync(new URL("../../public/paints/" + key + "/colors.json", import.meta.url))),
 );
 const options = { title: "Nevada", size: "Quart", sheen: "Satin" };
 const color = (code) => catalog.find((c) => c.code === code);
+
+test("phone links retain only valid official settings and keep the catalog and desk lists distinct", () => {
+  for (const [scope, catalog] of [["desk", false], ["listed", false], ["all", false], ["all", true]]) {
+    const settings = { title: "Nevada", size: "Gallon", sheen: "Satin", scope, catalog };
+    const params = new URLSearchParams(officialPaintQuery({ ...settings, id: "private", draft: "unpublished" }));
+    assert.equal(params.get("tab"), "official");
+    assert.equal(params.get("list"), catalog ? "catalog" : scope);
+    assert.equal(params.has("id") || params.has("draft"), false);
+    assert.deepEqual(readOfficialPaintLink(params, ["Nevada"]), settings);
+  }
+  for (const bad of ["paint=private", "paint=Nevada&list=xyz", "paint=Nevada&id=other",
+    "paint=Nevada&sheen=unknown", "paint=Nevada&size=2"]) {
+    assert.equal(readOfficialPaintLink(new URLSearchParams(bad), ["Nevada"]), undefined);
+  }
+});
+
+test("Nevada exports six direct Showcase choices and four paint desk requests without substitution", () => {
+  const palette = ["F6EEDD","EDD3B1","E2A573","D4743B","BA5D32","8D4628","723B24","573020","41281B","2B1F16"]
+    .map(hex => ({hex: "#" + hex}));
+  const list = buildPaintList(catalog, palette, VERIFIED_PAINT_COLORS, "independent");
+  const subset = scope => paintListSubset(list, scope).flat().map(r => [r.position, r.primary.paintColor.code]);
+  assert.deepEqual(subset("listed"), [[1,"SW 7105"],[2,"SW 7722"],[5,"SW 6636"],[6,"8002-12F"],[7,"2011-6"],[8,"HGSW6048"]]);
+  assert.deepEqual(subset("desk"), [[3,"280D-4"],[4,"2167-20"],[9,"SW 2924"],[10,"SW 2927"]]);
+  const print = (scope, renderer) => renderer(list, { ...options, size: "Gallon", scope });
+  for (const renderer of [paintListText, paintListHtml]) {
+    const counter = print("desk", renderer);
+    assert.match(counter, /paint desk/i);
+    assert.match(counter, /Satin · Gallon/);
+    assert.match(counter, /SW 2927.*#10 · 98[.]1% match/);
+    assert.doesNotMatch(counter, /Paperwhite|Black Bean|HGSW|Backup/);
+    const online = print("listed", renderer);
+    assert.match(online, /SW7105/);
+    assert.match(online, /HGSW6048/);
+    assert.doesNotMatch(online, /292[47]|Pumpkin Pie|Caramel Sundae|Backup|Black Bean/);
+  }
+  assert.equal(list.length, 10);
+  assert.equal((print("desk", paintListHtml).match(/<li>/g) ?? []).length, 4);
+  assert.equal((print("listed", paintListHtml).match(/<li>/g) ?? []).length, 6);
+});
 
 test("paint lists preserve source colors, group repeated codes and leave saved data unchanged", () => {
   const palette = [
@@ -39,6 +80,34 @@ test("different counter identifiers with identical RGB keep their original brand
   const palette = ["HGSW6348", "SW 6348"].map(color).map(c => ({ hex: c.hex, name: purchaseLabel(c) }));
   assert.equal(buildPaintList(catalog, palette, ANY_PAINT_BRAND, "independent").length, 2);
   assert.equal(buildPaintList(catalog, palette, LOWES_MATCHES, "independent").length, 1);
+});
+
+test("a reopened Lowe’s conversion keeps its chosen paint and backup, even with new filter defaults", () => {
+  const [[saved]] = buildPaintList(catalog, [{ hex: "#2B1F16" }], LOWES_WITH_FALLBACK, "independent");
+  const swatch = {
+    name: purchaseLabel(saved.primary.paintColor), hex: saved.primary.paintColor.hex.toUpperCase(),
+    paintSourceHex: saved.sourceHex, paintMatch: 92, paintBackup: purchaseLabel(saved.backup.paintColor),
+    paintLowesWarning: true,
+  };
+  const reopened = buildPaintList(catalog, [swatch], VERIFIED_PAINT_COLORS, "independent");
+  assert.deepEqual(reopened, [[saved]]);
+  assert.match(paintListText(reopened, options), /Lowe’s.*\n.*\n.*HGSW6006.*92[.]4% match · Check sample/);
+  assert.doesNotMatch(paintListText(reopened, options), /SW 2927/);
+  assert.match(paintListHtml(reopened, options), /HGSW6006.*Outside Lowe’s.*SW 2927/);
+});
+
+test("partial conversions keep exact codes and only match the remaining colors through the current filter", () => {
+  const chosen = color("SW 6348");
+  const swatch = {
+    hex: chosen.hex, name: purchaseLabel(chosen), paintSourceHex: chosen.hex, paintMatch: 100,
+  };
+  const list = buildPaintList(catalog, [swatch, { hex: chosen.hex }], LOWES_MATCHES, "lighter");
+  assert.deepEqual(list.map(([row]) => row.primary.paintColor.code), ["SW 6348", "HGSW6348"]);
+  assert.doesNotMatch(paintListText(list, options), /Nevada · Lowe’s/);
+  // A removed, retired or reassigned formula must never silently become another purchase.
+  for (const paints of [[], [{ ...chosen, available: false }], [{ ...chosen, hex: "#aaaaaa" }]]) {
+    assert.deepEqual(buildPaintList([...paints, color("HGSW6348")], [swatch, { hex: chosen.hex }], LOWES_MATCHES, "independent"), []);
+  }
 });
 
 test("the Nevada dark brown calls for a sample, with any outside alternative kept off the purchase list", () => {

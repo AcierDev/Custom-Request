@@ -4,9 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, Check, Loader2, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePaintCatalog } from "@/hooks/usePaintCatalog";
-import { ANY_PAINT_BRAND, PAINT_SEARCH_BRANDS, brandDisplayName, type PaintColor } from "@/lib/paint";
+import {
+  ANY_PAINT_BRAND, LOWES_MATCHES, PAINT_SEARCH_BRANDS, brandDisplayName,
+  lowesAlternateName, purchaseLabel, verifyLowesChip, type PaintColor,
+} from "@/lib/paint";
 import {
   MAX_PAINT_RESULTS,
+  paintDeskCandidates,
   paintSearchLabel,
   previousPaintLabel,
   rankPaintSearch,
@@ -166,7 +170,18 @@ export function PaintSearchResults({
   );
   const start = page * MAX_PAINT_RESULTS;
   const end = Math.min(start + MAX_PAINT_RESULTS, results.length);
+  const desk = useMemo(() => brand === LOWES_MATCHES && !targetHex
+    ? paintDeskCandidates(colors, query, results) : [], [brand, targetHex, colors, query, results]);
+  const guidance = desk.length > 0 && (
+    <p role="status" className="rounded-lg bg-amber-200/10 p-2 text-xs leading-relaxed text-amber-100">
+      {desk.length > 1 ? "Multiple formulas share this name or code." : "This formula isn’t listed at Lowe’s."}
+      {desk.map(paint => <b key={purchaseLabel(paint)} className="block py-0.5">{purchaseLabel(paint)}</b>)}
+      Ask the paint desk to check the exact code or match a dried sample.
+      {results.length > 0 && " The results below are different colors."}
+    </p>
+  );
   if (!results.length) {
+    if (guidance) return guidance;
     return (
       <p role="status" className="px-1 py-3 text-xs text-slate-400">
         {/^(?:#|rgb|\d+\s*,)/i.test(query.trim()) && !targetHex
@@ -180,6 +195,7 @@ export function PaintSearchResults({
     "inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-white/10 text-slate-200 hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-sky-300 disabled:opacity-35";
   return (
     <>
+      {guidance}
       {targetHex && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-300">
           <span className="h-5 w-5 rounded-md ring-1 ring-white/25" style={{ backgroundColor: targetHex }} />
@@ -200,6 +216,7 @@ export function PaintSearchResults({
             ? paint === selectedPaint
             : selectedHex?.toLowerCase() === paint.hex.toLowerCase();
           const former = previousPaintLabel(paint, query);
+          const alias = lowesAlternateName(paint);
           const year = paint.collections?.find((s) => s.endsWith(" Color of the Year"));
           return (
             <li key={[paint.brand, paint.code ?? paint.name, paint.hex].join("-")}>
@@ -226,6 +243,11 @@ export function PaintSearchResults({
                   <span className={cn("block text-slate-400", compact ? "text-[10px]" : "text-xs")}>
                     {paintSearchLabel(paint)}
                   </span>
+                  {verifyLowesChip(paint) && (
+                    <span className="block text-[11px] text-amber-200">
+                      {alias && <>Listed as {alias} · </>}Verify chip
+                    </span>
+                  )}
                   {(former || year) && (
                     <span className="block text-[11px] text-sky-200/80">
                       {former ? "Formerly " + former : year}

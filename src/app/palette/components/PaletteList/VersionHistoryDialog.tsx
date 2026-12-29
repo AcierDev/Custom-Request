@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { nanoid } from "nanoid";
+import { usePaletteLoadConfirm } from "@/hooks/usePaletteLoadConfirm";
+import { PaletteLoadConfirmDialog } from "@/components/PaletteLoadConfirmDialog";
 import { GitBranch, PenLine, Trash2, X } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { useCustomStore, type PaletteVersion } from "@/store/customStore";
@@ -111,11 +112,13 @@ export function VersionHistoryDialog() {
   const renamePaletteVersion = useCustomStore((s) => s.renamePaletteVersion);
   const restorePaletteVersion = useCustomStore((s) => s.restorePaletteVersion);
   const deletePaletteVersion = useCustomStore((s) => s.deletePaletteVersion);
-  const setCustomPalette = useCustomStore((s) => s.setCustomPalette);
-  const setEditingPaletteId = useCustomStore((s) => s.setEditingPaletteId);
+  const loadPaletteForEditing = useCustomStore((s) => s.loadPaletteForEditing);
+  const { paletteToLoad, requestPaletteLoad, handleConfirm, handleCancel } =
+    usePaletteLoadConfirm();
   const setActiveTab = useCustomStore((s) => s.setActiveTab);
 
   const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
 
   // Chronological order (creation order = append order in the store).
@@ -130,20 +133,9 @@ export function VersionHistoryDialog() {
 
   if (!historyPaletteId || !palette) return null;
 
-  const currentVersionId =
-    palette.currentVersionId ?? ordered[ordered.length - 1]?.id ?? null;
+  const currentVersionId = ordered.find((v) => v.id === palette.currentVersionId)?.id ??
+    ordered[ordered.length - 1]?.id ?? null;
   const posById = new Map(nodes.map((n) => [n.version.id, n]));
-
-  // The tip of a lane is its highest-row node. Branching from a tip is
-  // identical to just editing it (the branch would have no siblings), so
-  // we only offer Branch on versions that already have a continuation.
-  const tipByCol = new Map<number, string>();
-  for (const n of nodes) {
-    const tip = tipByCol.get(n.col);
-    if (tip == null || n.row > (posById.get(tip)?.row ?? -1)) {
-      tipByCol.set(n.col, n.version.id);
-    }
-  }
 
   const canvasW = cols * COL_W - COL_GAP + PAD * 2;
   const canvasH = rows * ROW_H - ROW_GAP + PAD * 2;
@@ -153,29 +145,28 @@ export function VersionHistoryDialog() {
 
   const close = () => {
     setRenamingId(null);
+    setDeletingId(null);
     setHistoryPaletteId(null);
   };
 
   const handleEdit = (version: PaletteVersion) => {
-    // Load this version's colors into the editor, replacing whatever was
-    // there (fresh ids so nothing collides) and jump to the editor.
-    const colors = version.colors.map((c) => ({
-      id: nanoid(),
-      hex: c.hex,
-      name: c.name ?? "",
-    }));
-    setCustomPalette(colors);
-    // Stay tied to this saved palette so saving stacks a new version
-    // instead of creating an entirely new palette.
-    setEditingPaletteId(palette.id);
-    setActiveTab("create");
-    close();
-    toast.success(`Editing "${palette.name}"`);
-  };
-
-  const handleBranch = (versionId: string) => {
-    restorePaletteVersion(palette.id, versionId);
-    toast.success("Created a new branch from this version");
+    const branch = version.id !== currentVersionId;
+    const openEditor = () => {
+      setActiveTab("create");
+      close();
+    };
+    // Historical colors must never be saved onto the wrong branch. Confirm
+    // pending edits first, then open exactly the version we just created.
+    requestPaletteLoad(
+      { name: palette.name, type: branch ? "version" : "saved", id: palette.id },
+      () => {
+        if (branch) restorePaletteVersion(palette.id, version.id);
+        loadPaletteForEditing(palette.id);
+        openEditor();
+        if (branch) toast.success("Created a new branch from this version");
+      },
+      openEditor,
+    );
   };
 
   const commitRename = () => {
@@ -186,13 +177,22 @@ export function VersionHistoryDialog() {
   };
 
   const handleDelete = (versionId: string) => {
-    if ((palette.versions?.length ?? 0) <= 1) {
-      toast.error("A design must keep at least one version");
-      return;
-    }
+    if (versionId === currentVersionId) return;
+    setDeletingId(null);
     deletePaletteVersion(palette.id, versionId);
     toast.success("Version deleted");
   };
+
+  if (paletteToLoad) {
+    return (
+      <PaletteLoadConfirmDialog
+        isOpen
+        onClose={handleCancel}
+        onConfirm={handleConfirm}
+        paletteToLoad={paletteToLoad}
+      />
+    );
+  }
 
   return (
     <div
@@ -223,6 +223,7 @@ export function VersionHistoryDialog() {
             size="icon"
             className="h-8 w-8"
             onClick={close}
+            aria-label="Close version history"
           >
             <X className="h-4 w-4" />
           </Button>
@@ -282,7 +283,6 @@ export function VersionHistoryDialog() {
             {nodes.map((n) => {
               const v = n.version;
               const isCurrent = v.id === currentVersionId;
-              const isTip = tipByCol.get(n.col) === v.id;
               return (
                 <div
                   key={v.id}
@@ -312,8 +312,10 @@ export function VersionHistoryDialog() {
                         className="h-7 flex-1 border-white/10 bg-gray-900/60 text-sm"
                       />
                     ) : (
-                      <span
+                      <button
+                        type="button"
                         title="Click to rename"
+                        aria-label={"Rename " + (v.label || "version")}
                         onClick={() => {
                           setRenamingId(v.id);
                           setRenameValue(v.label || "");
@@ -324,7 +326,7 @@ export function VersionHistoryDialog() {
                           /^Version (\d+)$/,
                           "v$1"
                         )}
-                      </span>
+                      </button>
                     )}
                     {isCurrent && (
                       <span className="shrink-0 rounded-full bg-green-900/40 px-2 py-0.5 text-[10px] text-green-300 ring-1 ring-green-400/30">
@@ -348,35 +350,35 @@ export function VersionHistoryDialog() {
                   </div>
 
                   <div className="mt-2 flex flex-wrap gap-1">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-7 gap-1 px-2 text-xs"
-                      onClick={() => handleEdit(v)}
-                    >
-                      <PenLine className="h-3.5 w-3.5" />
-                      Edit
-                    </Button>
-                    {!isTip && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-7 gap-1 px-2 text-xs"
-                        onClick={() => handleBranch(v.id)}
-                      >
-                        <GitBranch className="h-3.5 w-3.5" />
-                        Branch
-                      </Button>
+                    {deletingId === v.id && !isCurrent ? (
+                      <>
+                        <Button size="sm" variant="destructive" className="h-7 px-2 text-xs"
+                          onClick={() => handleDelete(v.id)}>
+                          Delete version
+                        </Button>
+                        <Button size="sm" variant="outline" className="h-7 px-2 text-xs"
+                          onClick={() => setDeletingId(null)}>
+                          Cancel
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <Button size="sm" variant="outline" className="h-7 gap-1 px-2 text-xs"
+                          onClick={() => handleEdit(v)}>
+                          {isCurrent ? <PenLine className="size-3.5" /> : <GitBranch className="size-3.5" />}
+                          {isCurrent ? "Edit" : "Branch & edit"}
+                        </Button>
+                        {!isCurrent && (
+                          <Button size="icon" variant="ghost"
+                            className="ml-auto h-7 w-7 text-red-300 hover:bg-red-500/10 hover:text-red-200"
+                            aria-label={"Delete " + (v.label || "version")}
+                            title="Delete version"
+                            onClick={() => setDeletingId(v.id)}>
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        )}
+                      </>
                     )}
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="h-7 w-7 text-red-300 hover:bg-red-500/10 hover:text-red-200"
-                      title="Delete"
-                      onClick={() => handleDelete(v.id)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
                   </div>
                 </div>
               );

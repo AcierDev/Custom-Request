@@ -1,6 +1,6 @@
 import {
   ANY_PAINT_BRAND, inPaintPool,
-  brandDisplayName, isLowesMatchColor, isVerifiedPaint,
+  brandDisplayName, isLowesMatchColor, isVerifiedPaint, lowesAlternateName, LOWES_MATCHES,
   type PaintColor,
 } from "./paint.ts";
 import { findClosestPaintMatches, preparePaintLabs } from "./paintMatch.ts";
@@ -9,6 +9,8 @@ export const MAX_PAINT_RESULTS = 48;
 
 export const normalizePaintCode = (code: string) =>
   code.toUpperCase().replace(/\s+/g, "").replace(/^(HGSW|SW|PPG|COL)-/, "$1")
+    // Lowe's cart separates the parts of Valspar numbers with an underscore.
+    .replace(/^(\d{4})_(?=\d)/, "$1-")
     // Glidden publishes both COL and PPG identifiers for the same formula.
     .replace(/^COL(?=\d)/, "PPG");
 
@@ -49,6 +51,24 @@ export interface PaintSearchResult {
   distance?: number;
 }
 
+// Never imply that "Pumpkin Pie Oh My!" or a partial code is an exact
+// match for a missing formula. Disambiguate names before giving guidance.
+export function paintDeskCandidates(colors: PaintColor[], query: string, results: PaintSearchResult[]): PaintColor[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const code = normalizePaintCode(q);
+  const exact = (c: PaintColor) => normalizePaintCode(c.code ?? "") === code ||
+    c.name.toLowerCase() === q;
+  if (results.some(({ paintColor: c }) => exact(c) ||
+    c.previousCode === code || c.previousName?.toLowerCase() === q ||
+    lowesAlternateName(c)?.toLowerCase() === q)) return [];
+  const requested = colors.filter(c => isVerifiedPaint(c) && exact(c));
+  return requested.filter(target => !isLowesMatchColor(target) &&
+    !results.some(({ paintColor }) => paintColor.code === "HG" + code &&
+      target.name.toLowerCase() === paintColor.name.toLowerCase() &&
+      target.hex.toLowerCase() === paintColor.hex.toLowerCase()));
+}
+
 // A stable tie resolves to a Lowe’s code, then another coded paint, then
 // a name-only chip. The UI can page through all matches without re-sorting.
 export function rankPaintSearch(colors: PaintColor[], brand: string, query: string) {
@@ -75,6 +95,12 @@ function searchByNameOrCode(colors: PaintColor[], brand: string, query: string):
   const q = query.trim().toLowerCase();
   const code = normalizePaintCode(q);
   if (!q && brand === ANY_PAINT_BRAND) return [];
+  // Only map a SW number to an HGTV listing when both current manufacturer
+  // records actually agree. Never infer a tint by changing prefixes alone.
+  const equivalent = brand === LOWES_MATCHES && /^SW\d{4}$/.test(code)
+    ? colors.find(c => c.brand === "Sherwin-Williams" && c.available !== false &&
+        !c.archived && normalizePaintCode(c.code ?? "") === code)
+    : undefined;
   const hits: { paintColor: PaintColor; rank: number }[] = [];
   for (const color of colors) {
     const allowReference = color.available === false && !!q &&
@@ -84,6 +110,7 @@ function searchByNameOrCode(colors: PaintColor[], brand: string, query: string):
     const current = normalizePaintCode(color.code ?? "");
     const name = color.name.toLowerCase();
     const prior = color.previousName?.toLowerCase();
+    const alias = lowesAlternateName(color)?.toLowerCase();
     const exactCode = !!code && current === code;
     const exactName = !!q && name === q;
     // Discontinued chips can be used as a visual source only by exact search.
@@ -93,11 +120,14 @@ function searchByNameOrCode(colors: PaintColor[], brand: string, query: string):
       const year = color.collections?.find((s) => s.endsWith(" Color of the Year"));
       if (year && lowes) rank = -Number(year.slice(0, 4));
     } else if (exactCode) rank = 0;
+    else if (equivalent && current === "HG" + code && name === equivalent.name.toLowerCase()
+        && color.hex.toLowerCase() === equivalent.hex.toLowerCase()) rank = 0;
+    else if (/^SW\d{4}$/.test(code) && current.startsWith("HG")) continue;
     else if (color.previousCode === code) rank = 1;
-    else if (exactName || prior === q) rank = 2;
+    else if (exactName || prior === q || alias === q) rank = 2;
     else if (name.startsWith(q) || current.startsWith(code)) rank = 3;
     else if (!name.includes(q) && !current.includes(code) &&
-             !color.previousCode?.includes(code) && !prior?.includes(q) &&
+             !color.previousCode?.includes(code) && !prior?.includes(q) && !alias?.includes(q) &&
              !color.collections?.some((s) => s.toLowerCase().includes(q))) continue;
     hits.push({ paintColor: color, rank: rank * 3 + (lowes ? 0 : color.available === false ? 2 : 1) });
   }
@@ -106,7 +136,7 @@ function searchByNameOrCode(colors: PaintColor[], brand: string, query: string):
 
 // Match full identifiers only. An HGSW number must never resolve to SW,
 // even when the current retailer catalog lacks the HGSW number.
-const PAINT_CODE = /\b(?:(?:PPG|COL)[\s-]*(?:\d{4}-\d|\d{2}-\d{2})|DE[A-Z]{0,2}\s*\d{2,4}|\d{2}[A-Z]{2}\s*\d{2}\/\d{3}|(?:HG)?SW[\s-]*\d{1,4}|\d{4}\s*-\s*\d{1,2}[A-Z]?|[MPTV]\d{3}(?:-\d)?|CI\d+)\b(?!-\w)/gi;
+const PAINT_CODE = /\b(?:(?:PPG|COL)[\s-]*(?:\d{4}-\d|\d{2}-\d{2})|DE[A-Z]{0,2}\s*\d{2,4}|\d{2}[A-Z]{2}\s*\d{2}\/\d{3}|(?:HG)?SW[\s-]*\d{1,4}|\d{4}\s*[-_]\s*\d{1,2}[A-Z]?|[MPTV]\d{3}(?:-\d)?|CI\d+)\b(?!-\w)/gi;
 
 export function parsePaintCodes(text: string, colors: PaintColor[]) {
   if (!text.trim()) return [];

@@ -12,6 +12,7 @@ const COMMON_TESTS = [
 ];
 const ROUTE_TESTS = [
   "src/lib/auth-context.paths.test.mjs",
+  "src/lib/studioNavigation.test.mjs",
   "src/lib/dataSyncRoute.test.mjs",
   "src/lib/urlUtils.test.mjs",
   "src/lib/toast.test.mjs",

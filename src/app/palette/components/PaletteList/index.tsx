@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Search,
-  SlidersHorizontal,
   Palette,
   Layers,
   X,
@@ -15,27 +14,21 @@ import {
 } from "lucide-react";
 import { PaletteCard } from "./PaletteCard";
 import { FolderSection } from "./FolderSection";
-import { toast } from "@/lib/toast";
 import { useRouter } from "next/navigation";
 import { usePaletteLoadConfirm } from "@/hooks/usePaletteLoadConfirm";
 import { PaletteLoadConfirmDialog } from "@/components/PaletteLoadConfirmDialog";
 import { ShareSetDialog } from "@/components/ShareSetDialog";
 import { VersionHistoryDialog } from "./VersionHistoryDialog";
 
-interface PaletteListProps {
-  onOpenImport: () => void;
-  onImportById: (id: string) => void;
-}
-
-export function PaletteList({ onOpenImport, onImportById }: PaletteListProps) {
+export function PaletteList() {
   const {
     savedPalettes,
     deletePalette,
-    applyPalette,
     loadPaletteForEditing,
     editingPaletteId,
   } = useCustomStore();
   const [searchQuery, setSearchQuery] = useState("");
+  const [filter, setFilter] = useState("all");
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -54,34 +47,35 @@ export function PaletteList({ onOpenImport, onImportById }: PaletteListProps) {
     handleCancel,
   } = usePaletteLoadConfirm();
 
-  // Filter palettes based on search query, newest first
-  const filteredPalettes = savedPalettes
-    .filter(
-      (palette) =>
-        palette.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+  const query = searchQuery.trim().toLowerCase();
+  const filtering = Boolean(query) || filter !== "all";
+  const filteredPalettes = filtering ? savedPalettes
+    .filter((palette) => {
+      if (filter === "public" && !palette.isPublic) return false;
+      if (filter === "private" && palette.isPublic) return false;
+      if (filter === "versions" && (palette.versions?.length ?? 1) < 2) return false;
+      return !query || palette.name.toLowerCase().includes(query) ||
         palette.colors.some((color) =>
-          color.name?.toLowerCase().includes(searchQuery.toLowerCase())
-        )
-    )
-    .sort(
-      (a, b) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
+          [color.name, color.hex, color.paintSourceName, color.paintSourceHex]
+            .some((value) => value?.toLowerCase().includes(query)),
+        );
+    })
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)) : [];
+
+  const openPalette = (palette: SavedPalette, preview: boolean) => {
+    const navigate = () => {
+      if (preview) router.push("/viewer");
+      else setActiveTab("create");
+    };
+    requestPaletteLoad({ name: palette.name, type: "saved", id: palette.id }, () => {
+      loadPaletteForEditing(palette.id);
+      navigate();
+    }, navigate);
+  };
 
   const handleEdit = (id: string) => {
     const palette = savedPalettes.find((p) => p.id === id);
-    if (!palette) return;
-
-    requestPaletteLoad({ name: palette.name, type: "saved", id: id }, () => {
-      // Load the palette into the editor
-      loadPaletteForEditing(id);
-
-      // Switch to the Create tab
-      setActiveTab("create");
-
-      // Store the palette ID for later saving
-      useCustomStore.setState({ editingPaletteId: id });
-    });
+    if (palette) openPalette(palette, false);
   };
 
   const handleDelete = (id: string) => {
@@ -95,13 +89,7 @@ export function PaletteList({ onOpenImport, onImportById }: PaletteListProps) {
     }
   };
 
-  const handleVisualize = (palette: SavedPalette) => {
-    applyPalette(palette.id);
-    router.push("/viewer");
-    toast.success(
-      `Applied "${palette.name}" palette and navigating to preview`
-    );
-  };
+  const handleVisualize = (palette: SavedPalette) => openPalette(palette, true);
 
   const isSelected = (id: string) => selectedIds.includes(id);
 
@@ -129,16 +117,24 @@ export function PaletteList({ onOpenImport, onImportById }: PaletteListProps) {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
           <Input
-            placeholder="Search palettes..."
+            aria-label="Search saved palettes"
+            placeholder="Search palettes, paints or hex codes"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9 bg-gray-800/40 border-white/10"
           />
         </div>
-        <Button variant="outline" className="flex items-center gap-2">
-          <SlidersHorizontal className="h-4 w-4" />
-          <span>Filter</span>
-        </Button>
+        <select
+          aria-label="Filter saved palettes"
+          value={filter}
+          onChange={(event) => setFilter(event.target.value)}
+          className="h-10 rounded-lg border border-white/10 bg-gray-900 px-3 text-sm text-slate-200"
+        >
+          <option value="all">All palettes</option>
+          <option value="public">Public</option>
+          <option value="private">Private</option>
+          <option value="versions">Multiple versions</option>
+        </select>
       </div>
 
       {/* Multi-select action bar */}
@@ -181,7 +177,7 @@ export function PaletteList({ onOpenImport, onImportById }: PaletteListProps) {
       </div>
 
       {/* Palettes section */}
-      {searchQuery ? (
+      {filtering ? (
         // When searching, show flat list of palettes
         filteredPalettes.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
@@ -211,8 +207,15 @@ export function PaletteList({ onOpenImport, onImportById }: PaletteListProps) {
               No palettes found
             </h3>
             <p className="text-slate-400 max-w-md">
-              No palettes match "{searchQuery}". Try a different search term.
+              Try a different search or filter.
             </p>
+            <Button
+              variant="outline"
+              className="mt-3"
+              onClick={() => { setSearchQuery(""); setFilter("all"); }}
+            >
+              Clear filters
+            </Button>
           </div>
         )
       ) : (
@@ -222,8 +225,6 @@ export function PaletteList({ onOpenImport, onImportById }: PaletteListProps) {
             onEdit={handleEdit}
             onDelete={handleDelete}
             onVisualize={handleVisualize}
-            onImport={onOpenImport}
-            onIdImport={onImportById}
             selectionMode={selectionMode}
             isSelected={isSelected}
             onToggleSelected={toggleSelected}

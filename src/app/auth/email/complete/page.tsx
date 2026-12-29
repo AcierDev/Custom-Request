@@ -1,81 +1,65 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { Loader2 } from "lucide-react";
+import { appPath } from "@/lib/appPaths";
+import { finishProviderSignIn } from "@/lib/studioNavigation";
 
 export default function EmailAuthComplete() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    const completeAuth = async () => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    async function complete() {
       try {
-        // Get the user data from the URL
-        const userParam = searchParams.get("user");
-
-        if (!userParam) {
-          setError("No user data found");
+        const response = await fetch(appPath("/api/auth/email/session"), {
+          credentials: "same-origin",
+          cache: "no-store",
+          signal,
+        });
+        if (signal.aborted) return;
+        if (response.status === 401) {
+          setError("Your session has expired. Allow cookies and request a new email link.");
           return;
         }
-
-        // Parse the user data
-        const userData = JSON.parse(decodeURIComponent(userParam));
-
-        if (!userData || !userData.email) {
-          setError("Invalid user data");
-          return;
+        if (!response.ok) throw new Error();
+        const { user } = await response.json();
+        if (signal.aborted) return;
+        if (user?.provider !== "email" || !user.id?.startsWith("email-") || !user.email) {
+          throw new Error();
         }
-
-        // Store the user data in localStorage (in a real app, this would be a secure cookie or token)
-        localStorage.setItem("everwood_user", JSON.stringify(userData));
-
-        // Check if there's a redirect URL saved
-        const redirectUrl = localStorage.getItem(
-          "everwood_redirect_after_signin"
-        );
-
-        if (redirectUrl) {
-          localStorage.removeItem("everwood_redirect_after_signin");
-          router.push(redirectUrl);
-        } else {
-          // Default redirect to order page
-          router.push("/sign-in?onboarding=true");
-        }
-      } catch (error) {
-        console.error("Error completing email authentication:", error);
-        setError("An error occurred while completing authentication");
+        finishProviderSignIn(user);
+      } catch {
+        if (!signal.aborted) setError("We couldn’t finish signing you in. Check your connection and allow browser storage.");
       }
-    };
-
-    completeAuth();
-  }, [router, searchParams]);
+    }
+    void complete();
+    return () => controller.abort();
+  }, [attempt]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4 bg-gradient-to-br from-background to-muted/50">
-      <div className="w-full max-w-md text-center space-y-4 p-8 rounded-lg border border-border bg-background/95 backdrop-blur-sm shadow-lg">
+    <div className="grid min-h-dvh place-items-center p-4">
+      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-900 p-7 text-center">
         {error ? (
-          <div className="text-destructive">
-            <h2 className="text-xl font-semibold mb-2">Authentication Error</h2>
-            <p>{error}</p>
-            <button
-              onClick={() => router.push("/sign-in")}
-              className="mt-4 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
-            >
-              Return to Sign In
-            </button>
-          </div>
-        ) : (
           <>
-            <h2 className="text-xl font-semibold">Completing Authentication</h2>
-            <div className="flex justify-center">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <h1 className="text-xl font-semibold text-white">Sign-in interrupted</h1>
+            <p role="alert" className="mt-2 text-sm text-slate-300">{error}</p>
+            <div className="mt-4 flex justify-center gap-4 text-sm text-sky-200">
+              <button type="button" className="min-h-11" onClick={() => {
+                setError(null);
+                setAttempt((value) => value + 1);
+              }}>Try again</button>
+              <Link href="/sign-in" className="inline-flex min-h-11 items-center">Return to sign-in</Link>
             </div>
-            <p className="text-muted-foreground">
-              Please wait while we complete your sign in...
-            </p>
           </>
+        ) : (
+          <p role="status" className="flex items-center justify-center gap-3 text-sm text-slate-200">
+            <Loader2 aria-hidden className="size-5 animate-spin" />
+            Finishing sign-in…
+          </p>
         )}
       </div>
     </div>

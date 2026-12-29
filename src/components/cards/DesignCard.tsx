@@ -61,7 +61,8 @@ export function DesignCard({
   compact = false,
   bare = false,
 }: DesignCardProps) {
-  const { selectedDesign, setSelectedDesign } = useCustomStore();
+  const selectedDesign = useCustomStore((s) => s.selectedDesign);
+  const previewDesign = useCustomStore((s) => s.previewOfficialPalette);
   const [isOpen, setIsOpen] = useState(false);
 
   if (compact) {
@@ -70,7 +71,7 @@ export function DesignCard({
             <PopoverTrigger asChild>
               <button
                 type="button"
-                className={`${DESIGN_PILL_FULL} ${DESIGN_PILL_INTERACTIVE} w-auto !h-7 leading-none`}
+                className={`${DESIGN_PILL_FULL} ${DESIGN_PILL_INTERACTIVE} w-auto !h-10 leading-none`}
                 style={{ background: createDesignBackground(selectedDesign) }}
               >
                 <span className="truncate leading-none">{selectedDesign}</span>
@@ -79,7 +80,7 @@ export function DesignCard({
             <PopoverContent
               align="start"
               sideOffset={8}
-              className="w-72 p-3 bg-gray-900 border border-white/10"
+              className="max-h-[var(--radix-popover-content-available-height)] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain border border-white/10 bg-gray-900 p-3"
             >
               <div className="flex flex-wrap gap-1.5">
                 {Object.values(ItemDesigns).map((design) => {
@@ -89,7 +90,7 @@ export function DesignCard({
                       key={design}
                       type="button"
                       onClick={() => {
-                        setSelectedDesign(design);
+                        previewDesign(design);
                         setIsOpen(false);
                       }}
                       className={`${DESIGN_PILL_FULL} ${DESIGN_PILL_INTERACTIVE} ${

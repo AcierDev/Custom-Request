@@ -35,8 +35,8 @@ ordering policy before interpreting archive flags.
 [Sherwin-Williams sells archived colors](https://www.sherwin-williams.com/en-us/color/color-family/archived-paint-colors)
 as paint and Color to Go samples online and in stores. The importer marks
 those colors with `archived: true` and `available: true`. Current codes
-come first for equally close matches. Neither group establishes a Lowe’s
-code. Only the separate HGTV Home and Valspar Lowe’s catalogs do that.
+come first for equally close matches. A manufacturer listing alone does not
+establish availability at Lowe’s. Check the retailer’s color selector by number.
 
 Behr is imported from the same first-party index that powers its current
 color-detail pages. The importer rejects duplicate codes, malformed rows,
@@ -58,11 +58,23 @@ Dunn-Edwards uses the live paint cards, excluding specialty coating decks.
 
 ## Matching and purchasing
 
-The December 14, 2026 refresh checks 2,496 Lowe’s codes. The default finds
-the nearest current color per swatch by CIEDE2000. At ΔE 3 or higher, an
-outside alternative appears only if it has a manufacturer code and improves
-on the Lowe’s result. The strict Lowe’s option keeps both choices on that wall.
-Tricorn Black uses HGSW6258 in Lowe’s recipes. The white remains untinted.
+On December 29, 2026 the US [Lowe’s paint configurator](https://www.lowes.com/configure/paint?catalog=Paint&omniItemId=1000404469&itemNumber=935236)
+listed 3,132 matching numbers from our catalogs. These include 1,596 Valspar,
+900 HGTV Home and 636 regular Sherwin-Williams numbers. The regular SW
+allowlist in `src/lib/lowesPaintCodes.ts` is independent of the HGTV wall.
+Use the picker in Showcase Interior, Satin, 1 Gallon. Check all matching
+number ranges, expand the results and verify the visible names. Search
+SW numbers without spaces. Exclude any number that is merely a similar
+name. Recheck the exceptions for different retailer names and older chips
+each refresh. Color listing does not establish local inventory or guarantee
+a tint in any given base.
+
+Use manufacturer sRGB for CIEDE2000 so one formula has one score regardless
+of the retailer preview. Favor a listed code for ties. For Lowe’s plus
+fallback, a closer outside alternative is shown starting at a distance of 3.
+The strict option restricts the shopping list to catalog codes. Desk requests
+are separate. Valspar Tuxedo 8006-8G and Ultra White 7006-24 are the two
+mixing paints.
 
 The dealer and Lowe’s versions of a color may use different numbers or RGB
 values. Never infer a counter code from a name, an SW prefix, or a collection.

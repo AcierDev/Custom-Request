@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sendEmail } from "@/lib/email";
 import { generateToken, generateMagicLink } from "@/lib/token";
+import { normalizeEmailAddress } from "@/lib/emailIdentity";
 
 // Email authentication endpoint
 export async function POST(request: NextRequest) {
   try {
-    const { email } = await request.json();
+    const email = normalizeEmailAddress((await request.json())?.email);
 
     if (!email) {
-      return NextResponse.json({ error: "Email is required" }, { status: 400 });
+      return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
     }
 
     // Generate a secure token

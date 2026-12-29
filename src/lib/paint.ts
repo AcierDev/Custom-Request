@@ -1,3 +1,5 @@
+import { isLowesSherwinCode, LOWES_NAME_BY_CODE, VERIFY_CHIP_CODES } from "./lowesPaintCodes.ts";
+
 // Shared paint-color schema + brand/retailer mapping.
 //
 // A catalog code identifies a manufacturer's color, not local stock or a
@@ -64,9 +66,8 @@ export const LOWES_MATCHES = "Lowe's matches";
 export const LOWES_WITH_FALLBACK = "Lowe's + fallback";
 
 // Options for the brand selector used by the palette grounding flow.
-// "Any" disables brand filtering; "Lowe's matches" restricts to the
-// Lowe's paint wall. Ordered code-bearing brands first (those ground to
-// a real, purchasable color number).
+// "Any" disables brand filtering. Lowe’s includes all three groups
+// selectable by code in its online paint configurator.
 export const BRAND_OPTIONS = [
   ANY_PAINT_BRAND,
   VERIFIED_PAINT_COLORS,
@@ -112,8 +113,16 @@ export function configuredPaintMixAnchors(catalog: PaintColor[]): PaintColor[] {
   });
 }
 
-/** Resolve a color's retailer, falling back to the brand map. */
-export function retailerFor(c: Pick<PaintColor, "brand" | "retailer">): string {
+type RetailPaint = Pick<PaintColor, "brand" | "retailer" | "code" | "available" | "archived">;
+
+function listedSherwin(c: RetailPaint) {
+  return c.brand === "Sherwin-Williams" && !!c.code && c.available !== false &&
+    !c.archived && isLowesSherwinCode(c.code);
+}
+
+/** Prefer the Lowe’s counter for dual-listed codes without mutating the source. */
+export function retailerFor(c: RetailPaint): string {
+  if (listedSherwin(c)) return LOWES_RETAILER;
   if (c.retailer) return c.retailer;
   return BRAND_RETAILER[c.brand as Brand] ?? "";
 }
@@ -122,14 +131,27 @@ export function isVerifiedPaint(color: PaintColor): boolean {
   return color.available !== false && !!color.code?.trim() && VERIFIED_BRANDS.has(color.brand);
 }
 
-/** Only active codes from the two Lowe's catalogs. A match by physical
- * sample is a separate service, not evidence that a code is on the wall. */
-export function isLowesMatchColor(
-  color: Pick<PaintColor, "brand" | "retailer" | "code" | "available">
-): boolean {
-  return color.available !== false && !!color.code?.trim() &&
-    (color.brand === "Valspar" || color.brand === HGTV_HOME) &&
-    retailerFor(color) === LOWES_RETAILER;
+/** A desk may match a physical sample even when its code isn't listed.
+ * Preserve that distinction instead of assuming all SW numbers are offered. */
+export function isLowesMatchColor(color: RetailPaint): boolean {
+  return color.available !== false && !!color.code?.trim() && (listedSherwin(color) ||
+    ((color.brand === "Valspar" || color.brand === HGTV_HOME) &&
+      retailerFor(color) === LOWES_RETAILER));
+}
+
+/** Exact search text. The configurator rejects spaces in SW numbers. */
+export function lowesLookupCode(paint: RetailPaint): string | undefined {
+  return isLowesMatchColor(paint) ? paint.code?.replace(/\s+/g, "").toUpperCase() : undefined;
+}
+
+export function lowesAlternateName(paint: RetailPaint): string | undefined {
+  const code = lowesLookupCode(paint);
+  return code ? LOWES_NAME_BY_CODE[code] : undefined;
+}
+
+export function verifyLowesChip(paint: RetailPaint) {
+  const code = lowesLookupCode(paint);
+  return !!code && (VERIFY_CHIP_CODES.has(code) || !!LOWES_NAME_BY_CODE[code]);
 }
 
 export function inPaintPool(color: PaintColor, brand: string): boolean {

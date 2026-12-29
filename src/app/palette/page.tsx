@@ -1,11 +1,14 @@
 "use client";
 
-import { useState, useEffect, useRef, type ChangeEvent } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { motion } from "framer-motion";
-import { nanoid } from "nanoid";
+import { PaletteLoadConfirmDialog } from "@/components/PaletteLoadConfirmDialog";
+import { usePaletteLoadConfirm } from "@/hooks/usePaletteLoadConfirm";
+import { hasPaletteChanges } from "@/lib/paletteDraft";
+import { parsePaletteImport, type ImportedPalette } from "@/lib/paletteImport";
 import { useCustomStore, type CustomColor } from "@/store/customStore";
 import { PaintListDialog } from "./components/PaintListDialog";
-import { preparePaintMatches, type PaintLightnessMode } from "@/lib/paintList";
+import { hasSelectedPaint, preparePaintMatches, type PaintLightnessMode } from "@/lib/paintList";
 import { usePaintCatalog } from "@/hooks/usePaintCatalog";
 import { appPath } from "@/lib/appPaths";
 import { PaletteManager } from "./components/PaletteManager";
@@ -29,13 +32,13 @@ import {
   BookOpen,
   FolderIcon,
   Upload,
-  Lightbulb,
   Loader2,
   Image as ImageIcon,
   BadgeCheck,
   Undo2,
   Redo2,
-  Anchor,
+  PaintBucket,
+  SlidersHorizontal,
   Hash,
   GitBranch,
   Printer,
@@ -43,10 +46,7 @@ import {
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
-  CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -97,18 +97,18 @@ import { findCloserPaintMix, type PaintMixRecipe } from "@/lib/paintMixOptimizer
 //║ 🎨 BUTTON THEME                                                       ║
 //╚═══╝ ════════════════════════════════════════════════════════════════ ╚═══╝
 
-// One shared shape + polish so every action button reads as a single
-// family. Variants differ only by color, never by shape/shadow.
 const BTN_BASE =
-  "flex items-center gap-1.5 rounded-[10px] ring-1 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1px_3px_rgba(0,0,0,0.25)] [text-shadow:_0_1px_2px_rgb(0_0_0_/_48%)] transition-all";
-
-const BTN_PRIMARY = `${BTN_BASE} bg-blue-600 hover:bg-blue-500 ring-blue-400/40`;
-const BTN_INSPIRE = `${BTN_BASE} bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 ring-indigo-400/40`;
-const BTN_IMPORT = `${BTN_BASE} bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 ring-emerald-400/40`;
-const BTN_SECONDARY =
-  "flex items-center gap-1.5 rounded-[10px] ring-1 ring-purple-400/40 bg-purple-600/20 hover:bg-purple-600/30 text-purple-200 transition-all";
+  "inline-flex items-center gap-1.5 rounded-xl border font-medium transition-colors";
+const BTN_PRIMARY = `${BTN_BASE} border-sky-300/20 bg-sky-200 text-slate-950 hover:bg-sky-100`;
+const BTN_SECONDARY = `${BTN_BASE} border-white/15 bg-white/5 text-slate-100 hover:bg-white/10`;
 const PALETTE_PAGE_BACKGROUND =
-  "min-h-[calc(100%+4rem)] -mb-16 w-full bg-gradient-to-b from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-950 p-3 sm:p-4 md:p-8";
+  "min-h-full w-full bg-[#0c111b] p-3 pb-8 sm:p-5 md:p-6 xl:px-8";
+const STUDIO_TABS = [
+  { id: "create", title: "Custom", icon: Palette },
+  { id: "saved", title: "Saved", icon: FolderIcon },
+  { id: "official", title: "Official", icon: BookOpen },
+  { id: "extract", title: "Photo", icon: ImageIcon },
+] as const;
 
 // The palette studio stretches close to the viewport edges on desktop so
 // the vertical color strips have room for their labels; only ultrawide
@@ -159,7 +159,7 @@ type GroundSelection = {
 const YIELD_DELAY_MS = 0;
 const VERIFIED_BRAND_BADGE_LABEL = "Verified";
 const PAINT_MATCH_HELP_TEXT =
-  "We match across verified brands and favor Lowe’s on ties. Percentages are digital estimates. Check amber matches with a sample.";
+  "Digital estimates favor Lowe’s on ties. Check flagged colors against a physical sample.";
 
 const paintMatchKey = (match: PaintMatch) => purchaseLabel(match.paintColor);
 const paintBrandPickerLabel = (brand: BrandOption) => paintPoolLabel(brand);
@@ -174,8 +174,7 @@ function VerifiedBrandBadge() {
 }
 
 function PaintBrandOptionLabel({ brand }: { brand: BrandOption }) {
-  // "Lowe's matches" pools Valspar + HGTV Home, both orderable, so it
-  // earns the same "Verified" trust badge as the single verified brands.
+  // The retailer catalog also includes verified regular SW numbers.
   const verified =
     brand === VERIFIED_PAINT_COLORS ||
     brand === LOWES_MATCHES ||
@@ -197,6 +196,7 @@ const UNTITLED_PALETTE_NAME = "Untitled";
 export default function PalettePage() {
   const {
     customPalette,
+    pieceSize,
     savePalette,
     activeTab,
     setActiveTab,
@@ -212,6 +212,10 @@ export default function PalettePage() {
     setEditingPaletteId,
   } = useCustomStore();
 
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const { paletteToLoad, requestPaletteLoad, handleConfirm, handleCancel } =
+    usePaletteLoadConfirm();
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const [paletteName, setPaletteName] = useState("");
   const paletteNameInputRef = useRef<HTMLInputElement>(null);
@@ -234,23 +238,32 @@ export default function PalettePage() {
   // work in progress — falls back to the "official" inspiration tab.
   const activeTabPersistArmed = useRef(false);
   useEffect(() => {
-    const stored =
-      typeof window !== "undefined"
-        ? localStorage.getItem(ACTIVE_TAB_STORAGE_KEY)
-        : null;
-    if (isPaletteTab(stored)) {
+    if (activeTabPersistArmed.current) return;
+    useCustomStore.getState().resumePaletteEditor();
+    const requested = searchParams?.get("tab");
+    let stored: string | null = null;
+    try { stored = localStorage.getItem(ACTIVE_TAB_STORAGE_KEY); } catch {}
+    if (isPaletteTab(requested)) {
+      setActiveTab(requested);
+      // Consume the shortcut once. Reload should follow subsequent tab changes.
+      const url = new URL(window.location.href);
+      url.searchParams.delete("tab");
+      window.history.replaceState(window.history.state, "", url.href);
+    } else if (isPaletteTab(stored)) {
       setActiveTab(stored);
     } else if (customPalette.length === 0 && !editingPaletteId) {
       setActiveTab("official");
     }
     activeTabPersistArmed.current = true;
-  }, []);
+  }, [customPalette.length, editingPaletteId, searchParams, setActiveTab]);
 
-  // Remember the current tab (after the initial restore) so the next
-  // refresh reopens it. Captures programmatic tab changes too.
   useEffect(() => {
     if (!activeTabPersistArmed.current) return;
-    localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, activeTab);
+    try {
+      localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, useCustomStore.getState().activeTab);
+    } catch {
+      // Some private browsing contexts disable storage.
+    }
   }, [activeTab]);
 
   // Paint color grounding
@@ -279,6 +292,7 @@ export default function PalettePage() {
   );
   // True while a (re-)grounding pass runs — the mix optimizer is heavy,
   // so the convert button shows a spinner and controls lock.
+  const [showMatchSettings, setShowMatchSettings] = useState(false);
   const [isGrounding, setIsGrounding] = useState(false);
   // Serialize grounding passes: a selection change mid-run is parked
   // here and replayed when the in-flight pass finishes, so the last
@@ -289,13 +303,8 @@ export default function PalettePage() {
   // auto re-ground that lands on an empty pool snap the controls back, so
   // the dropdown never claims a brand the palette isn't grounded to.
   const lastGroundedSelectionRef = useRef<GroundSelection | null>(null);
-  // Set when we revert the controls programmatically, so the resulting
-  // brand change doesn't fire a redundant re-ground.
-  const suppressReGroundRef = useRef(false);
-
-  const isPalettePaintConverted =
-    customPalette.length > 0 &&
-    customPalette.every((color) => typeof color.paintMatch === "number");
+  const selectedPaintCount = customPalette.filter(hasSelectedPaint).length;
+  const isPalettePaintConverted = selectedPaintCount > 0 && selectedPaintCount === customPalette.length;
 
   // Ground every palette color to the chosen brand pool. Idempotent:
   // always works from each color's source hex, so it can be re-run when
@@ -336,7 +345,6 @@ export default function PalettePage() {
       // brand it's actually grounded to so the dropdown doesn't lie.
       const lastGood = lastGroundedSelectionRef.current;
       if (lastGood && lastGood.brand !== brand) {
-        suppressReGroundRef.current = true;
         setGroundBrand(lastGood.brand);
       }
       return;
@@ -450,7 +458,7 @@ export default function PalettePage() {
       const lightnessNote =
         resolvedLightnessMode === "independent"
           ? ""
-          : ` · all ${resolvedLightnessMode}`;
+          : ` · preferred ${resolvedLightnessMode} paints`;
       toast.success(
         `Grounded ${groundedColors.length} colors to paint matches${where}${lightnessNote}`
       );
@@ -479,33 +487,17 @@ export default function PalettePage() {
     void runGrounding(currentGroundSelection());
   };
 
-  // Re-ground automatically when the color pool, lightness, or mixing options
-  // change while the palette is already converted — without this,
-  // the controls silently do nothing after the first conversion (the source
-  // of stale matches after changing the selected pool).
-  const skipInitialReGroundRef = useRef(true);
-  useEffect(() => {
-    if (skipInitialReGroundRef.current) {
-      skipInitialReGroundRef.current = false;
-      return;
-    }
-    // Skip the change we triggered ourselves to revert an empty-pool pick.
-    if (suppressReGroundRef.current) {
-      suppressReGroundRef.current = false;
-      return;
-    }
-    if (!isPalettePaintConverted) return;
-    void runGrounding(currentGroundSelection());
-    // runGrounding reads the live palette from the store and is stable
-    // enough for this filter-change trigger; depending on it would loop.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    groundBrand,
-    paintLightnessMode,
-    mixToMatch,
-    mixSource,
-    useMixedColors,
-  ]);
+  // Re-match only on an explicit option change. Opening a saved palette,
+  // undoing or re-mounting the editor must preserve the chosen paint codes.
+  const changeGroundSelection = (changes: Partial<GroundSelection>) => {
+    const next = { ...currentGroundSelection(), ...changes };
+    setGroundBrand(next.brand);
+    setPaintLightnessMode(next.lightnessMode);
+    setMixToMatch(next.mix);
+    setMixSource(next.mixSource);
+    setUseMixedColors(next.useMixedColors);
+    if (isPalettePaintConverted) void runGrounding(next);
+  };
 
   const convertPaintPaletteToHex = () => {
     const restoredColors = customPalette.map((color) => {
@@ -542,9 +534,8 @@ export default function PalettePage() {
     toast.success("Converted palette back to hex");
   };
 
-  // For import functionality
-  const searchParams = useSearchParams();
-  const router = useRouter();
+  const linkedPaletteId = searchParams?.get("id");
+  const importRequest = useRef<AbortController | null>(null);
   const [importLoading, setImportLoading] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const [showImportDialog, setShowImportDialog] = useState(false);
@@ -552,6 +543,8 @@ export default function PalettePage() {
   // Manual import dialog (file / JSON / ID)
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
   const [importText, setImportText] = useState("");
+  const fileRequest = useRef(0);
+  const [importFileName, setImportFileName] = useState("");
   const [importDialogError, setImportDialogError] = useState("");
   const [isImportLoading, setIsImportLoading] = useState(false);
   const [importById, setImportById] = useState(false);
@@ -566,109 +559,73 @@ export default function PalettePage() {
       ? activeTab
       : "official";
 
-  // Handle import from URL parameters
-  useEffect(() => {
-    const paletteId = searchParams?.get("id");
+  const openImportedPalette = useCallback((palette: ImportedPalette) => {
+    setIsImportDialogOpen(false);
+    setShowImportDialog(false);
+    requestPaletteLoad({ name: palette.name, type: "import" }, () => {
+      useCustomStore.getState().importPalette(palette.colors, palette.pieceSize);
+      setSaveMode("new");
+      setConnectTargetId("");
+      setImportText("");
+      setImportIdValue("");
+      setImportDialogError("");
+      toast.success('Imported "' + palette.name + '"');
+    });
+  }, [requestPaletteLoad]);
 
-    if (paletteId) {
+  const importByPaletteId = useCallback(async (id: string, linked: boolean) => {
+    importRequest.current?.abort();
+    const controller = new AbortController();
+    importRequest.current = controller;
+    const { signal } = controller;
+    if (linked) {
+      setImportError(null);
       setImportLoading(true);
       setShowImportDialog(true);
-
-      // Import palette logic
-      async function importPalette() {
-        try {
-          // First check if the palette exists in the user's own saved palettes
-          const localPalette = savedPalettes.find(
-            (palette) => palette.id === paletteId
-          );
-
-          if (localPalette) {
-            useCustomStore.setState({
-              customPalette: localPalette.colors.map((color) => ({
-                id: nanoid(),
-                hex: color.hex,
-                name: color.name || "",
-              })),
-              selectedColors: [],
-            });
-
-            setImportLoading(false);
-
-            // Switch to the Create tab programmatically
-            setActiveTab("create");
-
-            // Clear the URL parameter
-            router.replace("/palette", { scroll: false });
-
-            toast.success(`Imported "${localPalette.name}" successfully!`);
-            setTimeout(() => setShowImportDialog(false), 1500);
-            return;
-          }
-
-          // If not found locally, try to fetch from the API
-          const response = await fetch(appPath(`/api/palettes/${paletteId}`));
-
-          if (!response.ok) {
-            if (response.status === 404) {
-              setImportError("Palette not found. Check the ID and try again.");
-            } else if (response.status === 403) {
-              setImportError("This palette is not shared publicly.");
-            } else {
-              setImportError("Failed to import palette. Please try again.");
-            }
-            setImportLoading(false);
-            return;
-          }
-
-          const data = await response.json();
-
-          if (
-            !data.palette ||
-            !data.palette.colors ||
-            data.palette.colors.length === 0
-          ) {
-            setImportError("Invalid palette data received.");
-            setImportLoading(false);
-            return;
-          }
-
-          // Set the palette in the editor
-          useCustomStore.setState({
-            customPalette: data.palette.colors.map(
-              (color: { hex: string; name?: string }) => ({
-                id: nanoid(),
-                hex: color.hex,
-                name: color.name || "",
-              })
-            ),
-            selectedColors: [],
-          });
-
-          // Switch to the Create tab
-          setActiveTab("create");
-
-          // Clear the URL parameter
-          router.replace("/palette", { scroll: false });
-
-          setImportLoading(false);
-          toast.success(`Imported "${data.palette.name}" successfully!`);
-          setTimeout(() => setShowImportDialog(false), 1500);
-        } catch (error) {
-          console.error("Error importing palette:", error);
-          setImportError(
-            "An unexpected error occurred. Please try again later."
-          );
-          setImportLoading(false);
-        }
-      }
-
-      importPalette();
+    } else {
+      setIsImportLoading(true);
     }
-  }, [searchParams, savedPalettes, setActiveTab, router]);
+    try {
+      // Even a local import may be cancelled by a route change or Strict Mode.
+      await Promise.resolve();
+      if (signal.aborted) return;
+      let data: unknown = useCustomStore.getState().savedPalettes.find((p) => p.id === id);
+      if (!data) {
+        const response = await fetch(appPath("/api/palettes/" + encodeURIComponent(id)), { signal });
+        if (response.status === 404) throw new Error("Palette not found. Check the ID and try again.");
+        if (response.status === 403) throw new Error("This palette is not shared publicly.");
+        if (!response.ok) throw new Error("Could not load this palette. Please try again.");
+        data = (await response.json()).palette;
+      }
+      if (!signal.aborted) openImportedPalette(parsePaletteImport(data));
+    } catch (error) {
+      if (signal.aborted) return;
+      const message = error instanceof Error ? error.message : "Could not import the palette.";
+      if (linked) setImportError(message);
+      else {
+        setImportDialogError(message);
+        toast.error(message);
+      }
+    } finally {
+      if (!signal.aborted) {
+        setIsImportLoading(false);
+        setImportLoading(false);
+        if (linked) router.replace("/palette", { scroll: false });
+      }
+    }
+  }, [openImportedPalette, router]);
+
+  useEffect(() => {
+    if (linkedPaletteId) void importByPaletteId(linkedPaletteId, true);
+    return () => importRequest.current?.abort();
+  }, [linkedPaletteId, importByPaletteId]);
+
+  const editingBasePalette = savedPalettes.find((p) => p.id === editingPaletteId);
+  const hasUnsavedChanges = hasPaletteChanges(customPalette, pieceSize, editingBasePalette);
 
   // Warn before leaving/refreshing when there's an in-progress palette
   useEffect(() => {
-    if (customPalette.length === 0) return;
+    if (!hasUnsavedChanges) return;
 
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
@@ -678,16 +635,18 @@ export default function PalettePage() {
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () =>
       window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [customPalette.length]);
+  }, [hasUnsavedChanges]);
 
   // Add keyboard shortcut handlers
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       // Only apply keyboard shortcuts when on the create tab
-      if (activeTab !== "create") return;
+      if (activeTab !== "create" || e.defaultPrevented) return;
+      if (e.target instanceof Element &&
+        e.target.closest('input, textarea, select, [contenteditable], [role="dialog"]')) return;
 
       // Handle Ctrl+Z / Command+Z for undo
-      if ((e.ctrlKey || e.metaKey) && e.key === "z" && !e.shiftKey) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
         e.preventDefault();
         const success = undoPaletteAction();
         if (success) {
@@ -699,7 +658,7 @@ export default function PalettePage() {
       }
 
       // Handle Ctrl+Shift+Z / Command+Shift+Z for redo
-      if ((e.ctrlKey || e.metaKey) && e.key === "z" && e.shiftKey) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && e.shiftKey) {
         e.preventDefault();
         const success = redoPaletteAction();
         if (success) {
@@ -720,22 +679,6 @@ export default function PalettePage() {
     };
   }, [activeTab, undoPaletteAction, redoPaletteAction]);
 
-  // Whether the open palette differs from its last saved version. Used to
-  // block "Save Version" when nothing changed (saving would only stack an
-  // identical version). Compares the editable color fields, ignoring the
-  // volatile per-color `id` that loading may regenerate.
-  const colorsSignature = (colors: CustomColor[]) =>
-    JSON.stringify(
-      colors.map(({ id, ...rest }) => rest)
-    );
-  const editingBasePalette = editingPaletteId
-    ? savedPalettes.find((p) => p.id === editingPaletteId)
-    : undefined;
-  const hasUnsavedChanges =
-    !editingBasePalette ||
-    colorsSignature(customPalette) !==
-      colorsSignature(editingBasePalette.colors);
-
   const handleSavePalette = () => {
     if (editingPaletteId) {
       // A palette is already open: save it under its existing name as
@@ -754,6 +697,11 @@ export default function PalettePage() {
       // first makes the save stack a version instead of forking a new
       // palette. Stay in the editor like the normal edit flow.
       const target = savedPalettes.find((p) => p.id === connectTargetId);
+      if (!target) {
+        toast.error("That palette is no longer available. Choose another palette.");
+        setConnectTargetId("");
+        return;
+      }
       setEditingPaletteId(connectTargetId);
       savePalette(target?.name ?? "Untitled");
 
@@ -817,6 +765,7 @@ export default function PalettePage() {
     setImportDialogError("");
     setImportById(false);
     setImportIdValue("");
+    setImportFileName("");
   };
 
   const parseTryColorsFormat = (text: string) => {
@@ -881,158 +830,60 @@ export default function PalettePage() {
 
   const handleImportPalette = () => {
     try {
-      let importData: any;
-
+      let data: unknown;
       try {
-        importData = JSON.parse(importText);
+        data = JSON.parse(importText);
       } catch {
-        const tryColorsPalette = parseTryColorsFormat(importText);
-        if (tryColorsPalette) {
-          importData = { colors: tryColorsPalette };
-        } else {
-          setImportDialogError(
-            "Invalid format. Please provide valid JSON or TryColors format."
-          );
-          return;
+        if (/^[\s]*[\[{]/.test(importText)) {
+          throw new Error("Invalid JSON. Check the palette file and try again.");
         }
+        const colors = parseTryColorsFormat(importText);
+        if (!colors) throw new Error("Enter a valid palette file, JSON or TryColors data.");
+        data = { colors };
       }
-
-      const colorsArray = Array.isArray(importData)
-        ? importData
-        : importData.colors;
-
-      if (!colorsArray || !Array.isArray(colorsArray)) {
-        setImportDialogError(
-          "Invalid palette format. Expected an array of colors or an object with a colors array."
-        );
-        return;
-      }
-
-      const validColors = colorsArray.filter((color: any) => {
-        if (!color.hex) return false;
-        return /^#([0-9A-F]{3}){1,2}$/i.test(color.hex);
-      });
-
-      if (validColors.length === 0) {
-        setImportDialogError("No valid colors found in the imported data.");
-        return;
-      }
-
-      const paletteName =
-        importData.name ||
-        `Imported Palette ${new Date().toLocaleDateString()}`;
-
-      useCustomStore.setState({
-        customPalette: validColors.map((color: any) => ({
-          id: nanoid(),
-          hex: color.hex,
-          name: color.name || "",
-        })),
-        selectedColors: [],
-      });
-
-      setIsImportDialogOpen(false);
-      setImportText("");
-      setImportDialogError("");
-      toast.success(`Imported ${validColors.length} colors successfully!`);
-      setActiveTab("create");
+      openImportedPalette(parsePaletteImport(data));
     } catch (error) {
-      setImportDialogError(
-        "An error occurred while importing the palette. Please try again."
-      );
-      console.error("Import error:", error);
+      setImportDialogError(error instanceof Error ? error.message : "Could not import these colors.");
     }
   };
 
-  const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      try {
-        const fileContent = event.target?.result as string;
-        setImportText(fileContent);
-        setImportDialogError("");
-      } catch (error) {
-        setImportDialogError("Failed to read the file.");
-        console.error("File read error:", error);
-      }
-    };
-    reader.readAsText(file);
-  };
-
-  const handleImportById = async (id: string) => {
-    try {
-      setIsImportLoading(true);
-
-      // Check if the palette exists in the user's own saved palettes
-      const localPalette = savedPalettes.find((palette) => palette.id === id);
-
-      if (localPalette) {
-        useCustomStore.setState({
-          customPalette: localPalette.colors.map((color) => ({
-            id: nanoid(),
-            hex: color.hex,
-            name: color.name || "",
-          })),
-          selectedColors: [],
-        });
-
-        setActiveTab("create");
-        toast.success(
-          `Imported "${localPalette.name}" from your palettes!`
-        );
-        return;
-      }
-
-      // If not found locally, try to fetch from the API
-      const response = await fetch(appPath(`/api/palettes/${id}`));
-
-      if (!response.ok) {
-        if (response.status === 404) {
-          toast.error("Palette not found. Check the ID and try again.");
-        } else if (response.status === 403) {
-          toast.error("This palette is not shared publicly.");
-        } else {
-          toast.error("Failed to import palette. Please try again.");
-        }
-        return;
-      }
-
-      const data = await response.json();
-
-      if (!data.palette || !data.palette.colors || data.palette.colors.length === 0) {
-        toast.error("Invalid palette data received.");
-        return;
-      }
-
-      useCustomStore.setState({
-        customPalette: data.palette.colors.map(
-          (color: { hex: string; name?: string }) => ({
-            id: nanoid(),
-            hex: color.hex,
-            name: color.name || "",
-          })
-        ),
-        selectedColors: [],
-      });
-
-      setActiveTab("create");
-      toast.success(`Imported "${data.palette.name}" successfully!`);
-    } catch (error) {
-      console.error("Error importing palette by ID:", error);
-      toast.error("Failed to import palette. Please try again.");
-    } finally {
-      setIsImportLoading(false);
-    }
-  };
-
-  const handleImportIdFromDialog = async () => {
-    if (!importIdValue.trim()) return;
-    await handleImportById(importIdValue.trim());
-    setImportIdValue("");
+  const closeImportDialog = () => {
+    fileRequest.current++;
+    importRequest.current?.abort();
+    setIsImportLoading(false);
     setIsImportDialogOpen(false);
+  };
+
+  const readImportFile = async (file?: File) => {
+    if (!file) return;
+    const request = ++fileRequest.current;
+    setImportText("");
+    setImportFileName("");
+    setImportDialogError("");
+    if (!/\.(json|palette|evpal)$/i.test(file.name)) {
+      setImportDialogError("Choose a .palette, .evpal or .json file.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setImportDialogError("Choose a palette file smaller than 5 MB.");
+      return;
+    }
+    try {
+      const text = await file.text();
+      if (request !== fileRequest.current) return;
+      if (!text.trim()) {
+        setImportDialogError("This file is empty.");
+        return;
+      }
+      setImportText(text);
+      setImportFileName(file.name);
+    } catch {
+      if (request === fileRequest.current) setImportDialogError("Could not read this file.");
+    }
+  };
+
+  const handleImportById = (id: string) => {
+    if (id.trim() && !isImportLoading) void importByPaletteId(id.trim(), false);
   };
 
   const handleImport = () => {
@@ -1061,199 +912,138 @@ export default function PalettePage() {
 
   return (
     <div className={PALETTE_PAGE_BACKGROUND}>
-      {/* Import Dialog */}
-      <Dialog open={showImportDialog} onOpenChange={setShowImportDialog}>
+      {paletteToLoad && (
+        <PaletteLoadConfirmDialog
+          isOpen
+          paletteToLoad={paletteToLoad}
+          onConfirm={handleConfirm}
+          onClose={handleCancel}
+        />
+      )}
+      <Dialog open={showImportDialog} onOpenChange={(open) => {
+        if (!open) {
+          importRequest.current?.abort();
+          setShowImportDialog(false);
+          if (linkedPaletteId) router.replace("/palette", { scroll: false });
+        }
+      }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>
-              {importLoading
-                ? "Importing Palette..."
-                : importError
-                ? "Import Failed"
-                : "Palette Imported!"}
-            </DialogTitle>
+            <DialogTitle>{importLoading ? "Importing palette…" : "Import failed"}</DialogTitle>
             <DialogDescription>
-              {importLoading
-                ? "Please wait while we import your palette..."
-                : importError
-                ? importError
-                : "Your palette has been successfully imported and is ready to use."}
+              {importLoading ? "Loading your shared colors…" : importError}
             </DialogDescription>
           </DialogHeader>
-
-          <div className="flex justify-center py-6">
-            {importLoading ? (
-              <div className="flex flex-col items-center space-y-4">
-                <Loader2 className="w-16 h-16 text-blue-300 animate-spin" />
-                <p className="text-sm text-slate-400">
-                  Loading palette data...
-                </p>
-              </div>
-            ) : importError ? (
-              <Button
-                onClick={() => setShowImportDialog(false)}
-                className="bg-gray-200 dark:bg-gray-700 text-slate-200 hover:bg-gray-300 dark:hover:bg-gray-600 px-8 py-2"
-              >
-                Close
-              </Button>
-            ) : (
-              <div className="flex flex-col items-center space-y-4">
-                <div className="w-16 h-16 bg-gradient-to-r from-blue-500 to-sky-500 rounded-full flex items-center justify-center">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="h-10 w-10 text-white"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M5 13l4 4L19 7"
-                    />
-                  </svg>
-                </div>
-              </div>
-            )}
-          </div>
+          {importLoading && <Loader2 className="mx-auto h-8 w-8 animate-spin text-blue-300" />}
         </DialogContent>
       </Dialog>
 
-      {/* Manual Import Dialog (file / JSON / ID) */}
-      {isImportDialogOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm sm:p-4">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-lg border-2 border-white/10 bg-gray-900 p-4 shadow-2xl sm:p-6"
-          >
-            <h3 className="text-xl font-bold text-white mb-2">
-              Import Palette
-            </h3>
-
-            {/* Tab navigation */}
-            <div className="flex mb-4 border-b border-white/10">
+      <Dialog open={isImportDialogOpen} onOpenChange={(open) => {
+        if (!open) closeImportDialog();
+      }}>
+        <DialogContent className="overscroll-contain border-white/15 bg-slate-950 text-slate-100 sm:max-w-md">
+          <DialogHeader className="text-left">
+            <DialogTitle>Import palette</DialogTitle>
+            <DialogDescription className="text-slate-400">
+              Open a file, paste colors or enter a shared palette ID.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex gap-1 rounded-xl bg-white/5 p-1">
+            {["File or text", "Palette ID"].map((label, i) => (
               <button
-                className={`px-4 py-2 font-medium text-sm ${
-                  !importById
-                    ? "border-b-2 border-blue-500 text-white"
-                    : "text-slate-400"
-                }`}
-                onClick={() => setImportById(false)}
+                key={label}
+                type="button"
+                disabled={isImportLoading}
+                aria-pressed={importById === (i === 1)}
+                className="h-9 flex-1 rounded-lg text-sm text-slate-300 aria-pressed:bg-white/15 aria-pressed:text-white"
+                onClick={() => {
+                  fileRequest.current++;
+                  setImportById(i === 1);
+                  setImportDialogError("");
+                }}
               >
-                File/JSON
+                {label}
               </button>
-              <button
-                className={`px-4 py-2 font-medium text-sm ${
-                  importById
-                    ? "border-b-2 border-blue-500 text-white"
-                    : "text-slate-400"
-                }`}
-                onClick={() => setImportById(true)}
-              >
-                Import by ID
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              {importById ? (
-                <div className="space-y-4">
-                  <p className="text-slate-400">
-                    Enter a palette ID that was shared with you to import it
-                    directly.
-                  </p>
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-slate-300">
-                      Palette ID
-                    </label>
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        value={importIdValue}
-                        onChange={(e) => setImportIdValue(e.target.value)}
-                        placeholder="Enter palette ID"
-                        className="min-w-0 flex-1 rounded-md border border-white/10 bg-gray-900 px-3 py-2 text-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-                    <p className="text-xs text-slate-400">
-                      IDs are unique identifiers for shared palettes.
-                    </p>
-                  </div>
+            ))}
+          </div>
+          <form className="grid min-w-0 gap-4" onSubmit={e => {
+            e.preventDefault();
+            if (importById) handleImportById(importIdValue);
+            else if (importText.trim()) handleImportPalette();
+          }}>
+            {importById ? (
+              <div className="space-y-2">
+                <Label htmlFor="shared-palette-id">Shared palette ID</Label>
+                <Input
+                  id="shared-palette-id"
+                  value={importIdValue}
+                  disabled={isImportLoading}
+                  placeholder="Enter palette ID"
+                  onChange={e => {
+                    setImportIdValue(e.target.value);
+                    setImportDialogError("");
+                  }}
+                />
+              </div>
+            ) : (
+              <>
+                <label
+                  className="flex min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-sky-300/40 bg-sky-200/5 p-4 text-center hover:bg-sky-200/10 focus-within:ring-2 focus-within:ring-sky-200"
+                  onDragOver={e => e.preventDefault()}
+                  onDrop={e => {
+                    e.preventDefault();
+                    void readImportFile(e.dataTransfer.files[0]);
+                  }}
+                >
+                  <Upload className="size-5 text-sky-200" />
+                  <span className="w-full truncate text-sm font-medium">
+                    {importFileName || "Choose a file or drop it here"}
+                  </span>
+                  <span className="text-xs text-slate-400">.palette, .evpal or .json · up to 5 MB</span>
+                  <input
+                    aria-label="Choose palette file"
+                    type="file"
+                    className="sr-only"
+                    accept=".json,.palette,.evpal"
+                    onChange={e => {
+                      void readImportFile(e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                <div className="min-w-0 space-y-2">
+                  <Label htmlFor="import-text">JSON or TryColors text</Label>
+                  <textarea
+                    id="import-text"
+                    className="h-28 w-full rounded-lg border border-white/15 bg-white/5 p-3 font-mono text-sm focus:ring-2 focus:ring-sky-200"
+                    placeholder='[{"hex":"#326579","name":"Bay"}]'
+                    value={importText}
+                    onChange={e => {
+                      fileRequest.current++;
+                      setImportText(e.target.value);
+                      setImportFileName("");
+                      setImportDialogError("");
+                    }}
+                  />
                 </div>
-              ) : (
-                <>
-                  <p className="text-slate-400">
-                    Paste JSON data or upload a palette file (.evpal or .json or
-                    .palette)
-                  </p>
-
-                  <div className="space-y-2">
-                    <textarea
-                      className="h-40 w-full rounded-md border border-white/10 bg-gray-800/40 p-3 text-sm focus:border-transparent focus:ring-2 focus:ring-blue-500"
-                      placeholder='Paste JSON here, e.g. [{"hex":"#ff0000","name":"Red"},{"hex":"#00ff00","name":"Green"}] or TryColors format'
-                      value={importText}
-                      onChange={(e) => setImportText(e.target.value)}
-                    />
-                    {importDialogError && (
-                      <p className="text-sm text-red-500">{importDialogError}</p>
-                    )}
-                  </div>
-
-                  <div className="flex items-center justify-center w-full">
-                    <label
-                      htmlFor="dropzone-file"
-                      className="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed rounded-lg cursor-pointer bg-gray-800/40 border-white/10 hover:bg-gray-100 dark:hover:bg-gray-700"
-                    >
-                      <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                        <Upload className="w-8 h-8 mb-2 text-slate-400" />
-                        <p className="mb-1 text-sm text-slate-400">
-                          <span className="font-semibold">Click to upload</span>{" "}
-                          or drag and drop
-                        </p>
-                        <p className="text-xs text-slate-400">
-                          JSON or EVPAL or Palette files
-                        </p>
-                      </div>
-                      <input
-                        id="dropzone-file"
-                        type="file"
-                        className="hidden"
-                        accept=".json,.palette,.evpal"
-                        onChange={handleFileUpload}
-                      />
-                    </label>
-                  </div>
-                </>
-              )}
-            </div>
-
-            <div className="flex flex-col sm:flex-row gap-3 mt-6">
+              </>
+            )}
+            {importDialogError && (
+              <p role="alert" className="text-sm text-rose-300">{importDialogError}</p>
+            )}
+            <DialogFooter className="gap-2">
+              <Button type="button" variant="outline" onClick={closeImportDialog}>Cancel</Button>
               <Button
-                variant="outline"
-                onClick={() => setIsImportDialogOpen(false)}
-                className="sm:order-1"
+                type="submit"
+                className={BTN_PRIMARY}
+                disabled={isImportLoading || !(importById ? importIdValue : importText).trim()}
               >
-                Cancel
+                {isImportLoading ? "Importing…" : "Import palette"}
               </Button>
-              <Button
-                onClick={
-                  importById ? handleImportIdFromDialog : handleImportPalette
-                }
-                disabled={
-                  importById
-                    ? !importIdValue.trim()
-                    : !importText.trim() || isImportLoading
-                }
-                className={`${BTN_PRIMARY} sm:order-2`}
-              >
-                {isImportLoading ? "Importing..." : "Import Palette"}
-              </Button>
-            </div>
-          </motion.div>
-        </div>
-      )}
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <div
         style={{ maxWidth: STUDIO_MAX_WIDTH_PX }}
@@ -1272,234 +1062,86 @@ export default function PalettePage() {
             setActiveTab(value as "create" | "saved" | "official" | "extract");
           }}
         >
-          <div className="mb-6 flex shrink-0 items-center justify-between">
-            <TabsList className="grid w-full grid-cols-4 sm:max-w-md">
-              <TabsTrigger
-                value="create"
-                className="px-2 text-xs data-[state=active]:bg-blue-900/30 data-[state=active]:text-blue-200 sm:text-sm"
-              >
-                <div className="flex items-center gap-2">
-                  <span>Custom</span>
-                </div>
-              </TabsTrigger>
-
-              <TabsTrigger
-                value="saved"
-                className="px-2 text-xs data-[state=active]:bg-blue-900/30 data-[state=active]:text-blue-200 sm:text-sm"
-              >
-                <div className="flex items-center gap-2">
-                  <Palette className="hidden h-4 w-4 sm:block" />
-                  <span>Saved</span>
-                </div>
-              </TabsTrigger>
-              <TabsTrigger
-                value="official"
-                className="group px-2 text-xs data-[state=active]:bg-blue-900/30 data-[state=active]:text-blue-200 sm:text-sm"
-              >
-                <div className="flex items-center gap-2 relative">
-                  <motion.div
-                    className="absolute inset-0 bg-gradient-to-r from-blue-500/10 via-sky-500/20 to-blue-500/10 rounded-sm opacity-0 group-hover:opacity-100 -z-10"
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{
-                      opacity: [0.1, 0.8, 0.1],
-                      scale: [0.98, 1.02, 0.98],
-                      background: [
-                        "linear-gradient(90deg, rgba(192,132,252,0.1) 0%, rgba(244,114,182,0.2) 20%, rgba(192,132,252,0.1) 40%)",
-                        "linear-gradient(90deg, rgba(192,132,252,0.1) 60%, rgba(244,114,182,0.2) 80%, rgba(192,132,252,0.1) 100%)",
-                        "linear-gradient(90deg, rgba(192,132,252,0.1) 0%, rgba(244,114,182,0.2) 20%, rgba(192,132,252,0.1) 40%)",
-                      ],
-                    }}
-                    transition={{
-                      repeat: Infinity,
-                      duration: 3,
-                      repeatType: "loop",
-                      ease: "easeInOut",
-                    }}
-                  />
-                  <BookOpen className="hidden h-4 w-4 transition-colors duration-300 group-hover:text-blue-400 dark:group-hover:text-blue-300 sm:block" />
-                  <motion.span
-                    className="group-hover:text-blue-400 dark:group-hover:text-blue-300 transition-colors duration-300"
-                    whileHover={{ scale: 1.03 }}
-                    transition={{ type: "spring", stiffness: 400, damping: 17 }}
-                  >
-                    Official
-                  </motion.span>
-                </div>
-              </TabsTrigger>
-              <TabsTrigger
-                value="extract"
-                className="px-2 text-xs data-[state=active]:bg-blue-900/30 data-[state=active]:text-blue-200 sm:text-sm"
-              >
-                <div className="flex items-center gap-2">
-                  <ImageIcon className="hidden h-4 w-4 sm:block" />
-                  <span>Photo</span>
-                </div>
-              </TabsTrigger>
+          <div className="mb-4 flex flex-col gap-3 lg:mb-5 lg:flex-row lg:items-center lg:justify-between lg:gap-5">
+            <div className="flex min-w-0 items-center justify-between gap-2 lg:contents">
+              <h1 className="shrink-0 text-lg font-semibold tracking-tight text-white sm:text-xl">
+                Color Studio
+              </h1>
+              <div className="flex items-center gap-2 lg:order-last">
+                {activeTab !== "create" && (
+                  <Button onClick={handleCreatePalette} aria-label="New palette"
+                    className={`${BTN_PRIMARY} h-9 px-3 text-xs sm:text-sm`}>
+                    <Plus aria-hidden className="size-4" />
+                    <span>New<span className="hidden sm:inline"> palette</span></span>
+                  </Button>
+                )}
+                <Button onClick={handleImport} aria-label="Import palette"
+                  className={`${BTN_SECONDARY} h-9 px-3 text-xs sm:text-sm`}>
+                  <Upload aria-hidden className="size-4" />
+                  Import
+                </Button>
+              </div>
+            </div>
+            <TabsList aria-label="Color Studio" className="grid h-11 w-full grid-cols-4 rounded-xl border border-white/10 bg-white/[.035] p-1 lg:mr-auto lg:max-w-[29rem]">
+              {STUDIO_TABS.map(({id, title, icon: Icon}) => (
+                <TabsTrigger key={id} value={id}
+                  className="h-full gap-2 rounded-lg px-1 text-[13px] text-slate-300 hover:text-white data-[state=active]:bg-slate-700 data-[state=active]:text-white sm:text-sm">
+                  <Icon aria-hidden className="hidden size-4 sm:block" />
+                  {title}
+                </TabsTrigger>
+              ))}
             </TabsList>
-
-            {/* Integrated inspiration/creation/import buttons based on active tab */}
-            {activeTab === "create" ? (
-              <div className="hidden md:flex gap-2">
-                <Button
-                  onClick={() => setActiveTab("official")}
-                  className={`${BTN_INSPIRE} text-xs`}
-                  size="sm"
-                >
-                  <Lightbulb className="h-3.5 w-3.5" />
-                  Get Inspired
-                </Button>
-                <Button
-                  onClick={handleImport}
-                  className={`${BTN_IMPORT} text-xs`}
-                  size="sm"
-                >
-                  <Upload className="h-3.5 w-3.5" />
-                  Import
-                </Button>
-              </div>
-            ) : activeTab === "saved" ? (
-              <div className="hidden md:flex gap-2">
-                <Button
-                  onClick={() => setActiveTab("official")}
-                  className={`${BTN_INSPIRE} text-xs`}
-                  size="sm"
-                >
-                  <Lightbulb className="h-3.5 w-3.5" />
-                  Get Inspired
-                </Button>
-                <Button
-                  onClick={handleCreatePalette}
-                  className={`${BTN_PRIMARY} text-xs`}
-                  size="sm"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Create Palette
-                </Button>
-                <Button
-                  onClick={handleImport}
-                  className={`${BTN_IMPORT} text-xs`}
-                  size="sm"
-                >
-                  <Upload className="h-3.5 w-3.5" />
-                  Import
-                </Button>
-              </div>
-            ) : activeTab === "extract" ? (
-              <div className="hidden md:flex gap-2">
-                <Button
-                  onClick={() => setActiveTab("create")}
-                  className={`${BTN_PRIMARY} text-xs`}
-                  size="sm"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Create Palette
-                </Button>
-                <Button
-                  onClick={() => setActiveTab("official")}
-                  className={`${BTN_INSPIRE} text-xs`}
-                  size="sm"
-                >
-                  <Lightbulb className="h-3.5 w-3.5" />
-                  Get Inspired
-                </Button>
-                <Button
-                  onClick={handleImport}
-                  className={`${BTN_IMPORT} text-xs`}
-                  size="sm"
-                >
-                  <Upload className="h-3.5 w-3.5" />
-                  Import
-                </Button>
-              </div>
-            ) : (
-              <div className="hidden md:flex gap-2">
-                <Button
-                  onClick={() => setActiveTab("create")}
-                  className={`${BTN_PRIMARY} text-xs`}
-                  size="sm"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Create Palette
-                </Button>
-                <Button
-                  onClick={handleImport}
-                  className={`${BTN_IMPORT} text-xs`}
-                  size="sm"
-                >
-                  <Upload className="h-3.5 w-3.5" />
-                  Import
-                </Button>
-              </div>
-            )}
           </div>
 
-          <TabsContent value="create" className="mt-0 min-h-0 flex-1">
-            {/* Optional mobile inspiration button */}
-            <div className="flex md:hidden justify-end mb-2 gap-2">
-              <Button
-                onClick={() => setActiveTab("extract")}
-                className={`${BTN_PRIMARY} text-xs`}
-                size="sm"
-              >
-                <ImageIcon className="h-3.5 w-3.5" />
-                Photo
-              </Button>
-              <Button
-                onClick={() => setActiveTab("official")}
-                className={`${BTN_INSPIRE} text-xs`}
-                size="sm"
-              >
-                <Lightbulb className="h-3.5 w-3.5" />
-                Inspire
-              </Button>
-              <Button
-                onClick={handleImport}
-                className={`${BTN_IMPORT} text-xs`}
-                size="sm"
-              >
-                <Upload className="h-3.5 w-3.5" />
-                Import
-              </Button>
-            </div>
-
+          <TabsContent value="create" className={customPalette.length
+            ? "mt-0 min-h-0 flex-1 pb-[calc(6.5rem+env(safe-area-inset-bottom))]"
+            : "mt-0 min-h-0 flex-1"}>
             {customPalette.length > 0 && (
               <motion.section
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3 }}
-                className="mb-4 rounded-2xl border border-blue-400/20 bg-gradient-to-br from-blue-950/40 via-gray-900 to-gray-900 p-4 sm:p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_2px_8px_rgba(0,0,0,0.25)]"
+                className="mb-3 rounded-2xl border border-white/10 bg-[#131d2c] p-3 sm:p-4"
               >
-                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                  <div className="flex items-start gap-3">
-                    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-blue-600/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1px_2px_rgba(0,0,0,0.10)]">
-                      <Anchor className="h-4 w-4 text-white" />
-                    </span>
+                <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+                  <div className="flex items-center justify-between gap-3 xl:max-w-xs">
                     <div>
-                      <h3 className="text-sm font-semibold text-white">
-                        Match to real paint
-                      </h3>
-                      <p className="mt-0.5 max-w-md text-xs text-slate-400">
+                      <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
+                        <PaintBucket className="size-4 text-teal-200" /> Match to real paint
+                      </h2>
+                      <p className="mt-1 text-xs text-slate-300 sm:hidden">{selectedPaintCount > 0 && "Rematch with "}{paintBrandPickerLabel(groundBrand)}{mixToMatch && " · Mix"}</p>
+                      <p className={`mt-1 max-w-lg text-xs leading-relaxed text-slate-400 ${paintError || showMatchSettings ? "" : "hidden sm:block"}`}>
                         {paintError ? (
                           <button type="button" className="text-amber-200" onClick={retryPaint}>
                             Couldn’t load the paint catalog. Retry
                           </button>
                         ) : mixToMatch ? (
                           <>Mixing paints are Valspar Tuxedo {MIX_BLACK_PAINT_CODE} and Ultra White {MIX_WHITE_PAINT_CODE}. Test a small batch before painting.</>
+                        ) : isPalettePaintConverted ? (
+                          <>The list keeps your chosen paints. Changing options or refreshing rematches the original colors.</>
+                        ) : selectedPaintCount ? (
+                          <>The list keeps existing paints and matches new colors with these options.</>
                         ) : PAINT_MATCH_HELP_TEXT}
                       </p>
                     </div>
+                    <Button variant="ghost" size="sm" className="shrink-0 gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2 text-xs sm:hidden"
+                      aria-expanded={showMatchSettings} aria-controls="paint-options"
+                      onClick={() => setShowMatchSettings(value => !value)}>
+                      <SlidersHorizontal className="size-4" /> Options
+                    </Button>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                    <div id="paint-options" className={`${showMatchSettings ? "grid w-full gap-2" : "hidden"} sm:contents`}>
                     <Select
                       value={groundBrand}
                       disabled={!paintColorsLoaded || isGrounding}
                       onValueChange={(value) =>
-                        setGroundBrand(value as BrandOption)
+                        changeGroundSelection({ brand: value as BrandOption })
                       }
                     >
                       <SelectTrigger
-                        aria-label="Ground to which paint brand"
+                        aria-label="Paint brand or store"
                         className="h-9 w-full sm:w-auto sm:min-w-56 rounded-[10px] border-white/10 bg-gray-900/80 text-slate-200 focus:ring-blue-500 [&>span]:flex [&>span]:items-center [&>span]:gap-2 [&>span]:line-clamp-none"
                         title="Choose which paints to compare with the original colors"
                       >
@@ -1524,13 +1166,13 @@ export default function PalettePage() {
                       value={paintLightnessMode}
                       disabled={!paintColorsLoaded || isGrounding}
                       onValueChange={(value) =>
-                        setPaintLightnessMode(value as PaintLightnessMode)
+                        changeGroundSelection({ lightnessMode: value as PaintLightnessMode })
                       }
                     >
                       <SelectTrigger
                         aria-label="How paint matches may shift in lightness"
-                        className="h-9 w-auto min-w-56 rounded-[10px] border-white/10 bg-gray-900/80 text-slate-200 focus:ring-blue-500"
-                        title="Keep blended colors from matching in opposite lighter/darker directions"
+                        className="h-9 w-full sm:w-auto sm:min-w-48 rounded-[10px] border-white/10 bg-gray-900/80 text-slate-200 focus:ring-blue-500"
+                        title="Prefer a lightness direction when matching paints. If none qualify, use the closest paint."
                       >
                         <SelectValue />
                       </SelectTrigger>
@@ -1539,13 +1181,13 @@ export default function PalettePage() {
                           Closest per color
                         </SelectItem>
                         <SelectItem value="auto">
-                          Same direction (auto)
+                          Prefer one direction
                         </SelectItem>
                         <SelectItem value="lighter">
-                          Lightness: all lighter
+                          Prefer lighter
                         </SelectItem>
                         <SelectItem value="darker">
-                          Lightness: all darker
+                          Prefer darker
                         </SelectItem>
                       </SelectContent>
                     </Select>
@@ -1554,10 +1196,12 @@ export default function PalettePage() {
                       mixSource={mixSource}
                       useMixedColors={useMixedColors}
                       disabled={!paintColorsLoaded || isGrounding}
-                      onMixToMatchChange={setMixToMatch}
-                      onMixSourceChange={setMixSource}
-                      onUseMixedColorsChange={setUseMixedColors}
+                      onMixToMatchChange={(mix) => changeGroundSelection({ mix })}
+                      onMixSourceChange={(mixSource) => changeGroundSelection({ mixSource })}
+                      onUseMixedColorsChange={(useMixedColors) => changeGroundSelection({ useMixedColors })}
                     />
+                    </div>
+                    <div className="grid w-full grid-cols-2 gap-2 sm:contents [&_button]:max-sm:px-1 [&_button]:max-sm:text-xs">
                     {isGrounding ? (
                       <Button
                         className={BTN_PRIMARY}
@@ -1583,8 +1227,8 @@ export default function PalettePage() {
                         disabled={!paintColorsLoaded}
                         title="Convert palette colors to paint matches"
                       >
-                        <Anchor className="w-4 h-4" />
-                        Convert to paint
+                        <PaintBucket className="w-4 h-4" />
+                        {selectedPaintCount ? "Rematch all" : "Convert to paint"}
                       </Button>
                     )}
                     {isPalettePaintConverted && !isGrounding && (
@@ -1598,11 +1242,12 @@ export default function PalettePage() {
                       brand={groundBrand}
                       mode={paintLightnessMode}
                     >
-                      <Button className={BTN_SECONDARY} disabled={!paintColorsLoaded || isGrounding}>
+                      <Button className={`${BTN_SECONDARY} ${isPalettePaintConverted ? "max-sm:col-span-2" : ""}`} disabled={!paintColorsLoaded || isGrounding}>
                         <Printer className="h-4 w-4" />
                         Paint list &amp; print
                       </Button>
                     </PaintListDialog>
+                    </div>
                   </div>
                 </div>
               </motion.section>
@@ -1615,22 +1260,10 @@ export default function PalettePage() {
               transition={{ duration: 0.4 }}
             >
               <Card className="bg-gray-900 border border-white/10 rounded-2xl shadow-lg">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-xl font-bold text-white">
-                    {editingPaletteId
-                      ? `Edit Palette: ${paletteName}`
-                      : "Palette Designer"}
-                  </CardTitle>
-                  <CardDescription>
-                    {editingPaletteId
-                      ? "Edit your existing palette"
-                      : "Create and customize your color palette"}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
+                <CardContent className="p-3 sm:p-5">
                   <PaletteManager />
                 </CardContent>
-                <CardFooter className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
+                <CardFooter className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 p-3 sm:px-5">
                   <div className="flex items-center gap-2">
                     <motion.div whileTap={{ scale: 0.9 }}>
                       <Button
@@ -1639,7 +1272,7 @@ export default function PalettePage() {
                         className="h-8 w-8"
                         onClick={handleUndoAction}
                         disabled={paletteHistoryIndex <= 0}
-                        title="Undo (Ctrl/⌘+Z)"
+                        aria-label="Undo" title="Undo (Ctrl/⌘+Z)"
                       >
                         <Undo2 className="h-4 w-4" />
                       </Button>
@@ -1653,14 +1286,13 @@ export default function PalettePage() {
                         disabled={
                           paletteHistoryIndex >= paletteHistory.length - 1
                         }
-                        title="Redo (Ctrl/⌘+Shift+Z)"
+                        aria-label="Redo" title="Redo (Ctrl/⌘+Shift+Z)"
                       >
                         <Redo2 className="h-4 w-4" />
                       </Button>
                     </motion.div>
                     <span className="text-xs text-slate-400 ml-1 hidden sm:inline-block">
-                      Keyboard shortcuts: Ctrl/⌘+Z (Undo), Ctrl/⌘+Shift+Z
-                      (Redo)
+                      Undo Ctrl/⌘+Z · Redo Ctrl/⌘+Shift+Z
                     </span>
                   </div>
                   {editingPaletteId ? (
@@ -1870,80 +1502,20 @@ export default function PalettePage() {
           </TabsContent>
 
           <TabsContent value="extract" className="mt-0 min-h-0 flex-1">
-            <div className="flex md:hidden justify-end mb-2">
-              <Button
-                onClick={() => setActiveTab("create")}
-                className={`${BTN_PRIMARY} text-xs mr-2`}
-                size="sm"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Create
-              </Button>
-              <Button
-                onClick={() => setActiveTab("official")}
-                className={`${BTN_INSPIRE} text-xs`}
-                size="sm"
-              >
-                <Lightbulb className="h-3.5 w-3.5" />
-                Inspire
-              </Button>
-              <Button
-                onClick={handleImport}
-                className={`${BTN_IMPORT} text-xs ml-2`}
-                size="sm"
-              >
-                <Upload className="h-3.5 w-3.5" />
-                Import
-              </Button>
-            </div>
-
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 20 }}
               transition={{ duration: 0.4 }}
             >
-              <ImageColorExtractor />
+              <ImageColorExtractor onOpenDesign={design =>
+                requestPaletteLoad({ name: design, type: "official", design },
+                  () => useCustomStore.getState().loadOfficialPalette(design))
+              } />
             </motion.div>
           </TabsContent>
 
           <TabsContent value="saved" className="mt-0 min-h-0 flex-1">
-            {/* Mobile action buttons */}
-            <div className="flex md:hidden justify-end gap-2 mb-2">
-              <Button
-                onClick={handleCreatePalette}
-                className={`${BTN_PRIMARY} text-xs`}
-                size="sm"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Create
-              </Button>
-              <Button
-                onClick={() => setActiveTab("extract")}
-                className={`${BTN_PRIMARY} text-xs`}
-                size="sm"
-              >
-                <ImageIcon className="h-3.5 w-3.5" />
-                Photo
-              </Button>
-              <Button
-                onClick={() => setActiveTab("official")}
-                className={`${BTN_INSPIRE} text-xs`}
-                size="sm"
-              >
-                <Lightbulb className="h-3.5 w-3.5" />
-                Inspire
-              </Button>
-              <Button
-                onClick={handleImport}
-                className={`${BTN_IMPORT} text-xs`}
-                size="sm"
-              >
-                <Upload className="h-3.5 w-3.5" />
-                Import
-              </Button>
-            </div>
-
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -1951,99 +1523,27 @@ export default function PalettePage() {
               transition={{ duration: 0.4 }}
             >
               {savedPalettes.length > 0 ? (
-                <PaletteList
-                  onOpenImport={handleImport}
-                  onImportById={handleImportById}
-                />
+                <PaletteList />
               ) : (
-                <div className="mt-10 flex flex-col items-center justify-center text-center">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-4xl mx-auto">
-                    <div className="border border-dashed border-white/10 rounded-lg p-6 flex flex-col items-center justify-center bg-white/50 dark:bg-gray-800/20 hover:bg-white dark:hover:bg-gray-800/30 transition-colors">
-                      <div className="w-16 h-16 rounded-full bg-blue-500/10 dark:bg-blue-900/30 flex items-center justify-center mb-4">
-                        <FolderIcon className="h-8 w-8 text-blue-300" />
-                      </div>
-                      <h3 className="text-lg font-medium text-gray-900 dark:text-gray-200 mb-2">
-                        No Saved Palettes
-                      </h3>
-                      <p className="text-slate-400 text-sm mb-4">
-                        Create and save your custom color palettes to see them
-                        here
-                      </p>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={handleCreatePalette}
-                      >
-                        Create New Palette
-                      </Button>
-                    </div>
-
-                    <div className="border border-dashed border-white/10 rounded-lg overflow-hidden bg-white/50 dark:bg-gray-800/20 hover:bg-white dark:hover:bg-gray-800/30 transition-colors">
-                      <div className="p-6 flex flex-col items-center">
-                        <div className="w-16 h-16 rounded-full bg-blue-500/10 dark:bg-blue-900/30 flex items-center justify-center mb-4">
-                          <Upload className="h-8 w-8 text-blue-300" />
-                        </div>
-                        <h3 className="text-lg font-medium text-gray-900 dark:text-gray-200 mb-2">
-                          Import Palette
-                        </h3>
-                        <p className="text-slate-400 text-sm mb-4 text-center">
-                          Import color palettes from file or JSON
-                        </p>
-                      </div>
-                      <div className="px-4 pb-4 w-full">
-                        <ImportCard
-                          onImport={handleImport}
-                          onIdImport={handleImportById}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Small inspiration hint */}
-                  <div className="mt-8 text-sm text-slate-400 flex items-center gap-2 justify-center">
-                    <Lightbulb className="h-4 w-4 text-blue-300" />
-                    <span>Need inspiration?</span>
-                    <button
-                      onClick={() => setActiveTab("official")}
-                      className="text-blue-300 hover:underline font-medium"
-                    >
+                <div className="mx-auto grid max-w-3xl items-stretch gap-4 md:grid-cols-2">
+                  <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-white/10 bg-white/[.03] px-5 py-8 text-center">
+                    <FolderIcon className="size-7 text-sky-200" />
+                    <h2 className="text-lg font-semibold text-white">No saved palettes yet</h2>
+                    <p className="max-w-xs text-sm text-slate-300">Save your first palette to see it here and revisit earlier versions.</p>
+                    <Button className={BTN_PRIMARY} onClick={() => setActiveTab("create")}>
+                      {customPalette.length ? "Continue your palette" : "Start a palette"}
+                    </Button>
+                    <button type="button" className="rounded-lg px-3 py-2 text-sm font-medium text-sky-200 hover:bg-sky-200/10" onClick={() => setActiveTab("official")}>
                       Browse official palettes
                     </button>
                   </div>
+                  <ImportCard onImport={handleImport} onIdImport={handleImportById} />
                 </div>
               )}
             </motion.div>
           </TabsContent>
 
           <TabsContent value="official" className="mt-0 min-h-0 flex-1">
-            {/* Mobile creation button */}
-            <div className="flex md:hidden justify-end gap-2 mb-2">
-              <Button
-                onClick={() => setActiveTab("create")}
-                className={`${BTN_PRIMARY} text-xs`}
-                size="sm"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Create
-              </Button>
-              <Button
-                onClick={() => setActiveTab("extract")}
-                className={`${BTN_PRIMARY} text-xs`}
-                size="sm"
-              >
-                <ImageIcon className="h-3.5 w-3.5" />
-                Photo
-              </Button>
-              <Button
-                onClick={handleImport}
-                className={`${BTN_IMPORT} text-xs`}
-                size="sm"
-              >
-                <Upload className="h-3.5 w-3.5" />
-                Import
-              </Button>
-            </div>
-
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}

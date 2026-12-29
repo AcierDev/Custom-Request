@@ -57,7 +57,7 @@ export function ARWebXROverlay({
   const dimensions = useCustomStore((s) => s.dimensions);
   const selectedDesign = useCustomStore((s) => s.selectedDesign);
   const setDimensions = useCustomStore((s) => s.setDimensions);
-  const setSelectedDesign = useCustomStore((s) => s.setSelectedDesign);
+  const previewDesign = useCustomStore((s) => s.previewOfficialPalette);
   const [panel, setPanel] = useState<Panel>("none");
   const [manual, setManual] = useState(false);
   const [feet, setFeet] = useState(6);
@@ -130,7 +130,7 @@ export function ARWebXROverlay({
                     <button
                       key={design}
                       type="button"
-                      onClick={() => setSelectedDesign(design)}
+                      onClick={() => previewDesign(design)}
                       className={cn(
                         DESIGN_PILL_FULL,
                         DESIGN_PILL_INTERACTIVE,

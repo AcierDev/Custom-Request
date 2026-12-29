@@ -48,6 +48,7 @@ import {
 } from "@/components/preview/ViewerControlSurface";
 
 interface PatternEditorProps {
+  onExpandedChange?: (expanded: boolean) => void;
   className?: string;
 }
 
@@ -118,7 +119,7 @@ interface ColorContextMenuState {
   top: number;
 }
 
-export function PatternEditor({ className }: PatternEditorProps) {
+export function PatternEditor({ className, onExpandedChange }: PatternEditorProps) {
   const selectedDesign = useCustomStore((s) => s.selectedDesign);
   const selectDrawnPatternForCustomEditing = useCustomStore(
     (s) => s.selectDrawnPatternForCustomEditing,
@@ -292,10 +293,11 @@ export function PatternEditor({ className }: PatternEditorProps) {
   const handleCollapseToggle = useCallback(() => {
     const willCollapse = !isCollapsed;
     setIsCollapsed(willCollapse);
+    onExpandedChange?.(!willCollapse);
     if (willCollapse) {
       cancelReplaceMode();
     }
-  }, [cancelReplaceMode, isCollapsed]);
+  }, [cancelReplaceMode, isCollapsed, onExpandedChange]);
 
   // Memoized event handlers
   const handleClearAll = useCallback(() => {

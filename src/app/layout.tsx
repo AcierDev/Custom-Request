@@ -5,7 +5,6 @@ import { usePathname, useSelectedLayoutSegment } from "next/navigation";
 import "./globals.css";
 import { Navbar } from "@/components/navbar";
 import { ThemeProvider } from "@/components/theme-provider";
-import { MobileWarning } from "@/components/mobile-warning";
 import { Toaster } from "sonner";
 import { AuthProvider } from "@/lib/auth-context";
 import { AuthContextProvider } from "@/components/AuthContextProvider";
@@ -29,6 +28,25 @@ const geistMono = localFont({
   variable: "--font-geist-mono",
   weight: "100 900",
 });
+
+const STUDIO_TITLES: Record<string, string> = {
+  "/": "Everwood Design Studio",
+  "/welcome": "Design Studio · Everwood",
+  "/sign-in": "Sign in · Everwood",
+  "/palette": "Color Studio · Everwood",
+  "/viewer": "3D Viewer · Everwood",
+  "/room-photo": "Your room · Everwood",
+  "/profile": "Your workspace · Everwood",
+  "/import": "Import · Everwood",
+  "/privacy-policy": "Privacy policy · Everwood",
+  "/terms-of-service": "Terms of service · Everwood",
+};
+
+function StudioTitle() {
+  const path = usePathname();
+  const title = path.startsWith("/shared/") ? "Shared artwork · Everwood" : STUDIO_TITLES[path];
+  return title ? <title>{title}</title> : null;
+}
 
 function LayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -55,16 +73,26 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
     );
   }
 
+  // Visitors need the studio navigation once they can use it. The entry
+  // and provider screens own their full viewport, including on short phones.
+  if (pathname === "/" || pathname === "/sign-in" || pathname.startsWith("/auth/")) {
+    return (
+      <main className="min-h-dvh bg-[#0c111b] text-slate-100">
+        <SpeedInsights {...CUSTOM_SPEED_INSIGHTS_PROPS} />
+        {children}
+      </main>
+    );
+  }
+
   // Sidebar is permanently collapsed, so content always clears the
   // collapsed-width rail.
   return (
     <div className="flex h-dvh overflow-hidden bg-gray-900 text-gray-100">
       <SpeedInsights {...CUSTOM_SPEED_INSIGHTS_PROPS} />
-      <MobileWarning />
       <Navbar />
-      <div className="flex-1 overflow-auto no-scrollbar border-t border-sky-400/40">
-        <div className="mt-14 flex h-full min-h-0 flex-col lg:ml-[var(--desktop-nav-rail-width)] lg:mt-0">
-          <main className="min-h-0 flex-1 w-full pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-16">
+      <div className="min-w-0 flex-1 overflow-auto no-scrollbar">
+        <div className="flex h-full min-h-0 flex-col pt-14 lg:ml-[var(--desktop-nav-rail-width)] lg:pt-0">
+          <main className="min-h-0 w-full flex-1 pb-[env(safe-area-inset-bottom)]">
             {children}
           </main>
         </div>
@@ -85,7 +113,7 @@ export default function RootLayout({
       style={{ colorScheme: "dark" }}
       suppressHydrationWarning
     >
-      <head />
+      <head><StudioTitle /></head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-gray-900 text-gray-100`}
       >

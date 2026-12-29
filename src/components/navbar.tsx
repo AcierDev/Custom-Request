@@ -8,6 +8,7 @@ import {
   User,
   Save,
   PencilRuler,
+  ImagePlus,
   LogIn,
 } from "lucide-react";
 import Link from "next/link";
@@ -15,8 +16,10 @@ import { appPath } from "@/lib/appPaths";
 import { usePathname, useRouter } from "next/navigation";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { StudioBrand, StudioMark } from "@/components/StudioBrand";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/lib/auth-context";
+import { isLegacyEmailProfile } from "@/lib/studioNavigation";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -69,6 +72,12 @@ const mainNavItems: NavItem[] = [
     railLabel: "Viewer",
     hotkey: "1",
   },
+  {
+    href: "/room-photo",
+    icon: ImagePlus,
+    label: "Your room",
+    railLabel: "Room",
+  },
 ];
 
 const NAV_TOOLTIP_DELAY_MS = 200;
@@ -86,6 +95,8 @@ export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, signOut, isGuest } = useAuth();
+  const legacyEmail = isLegacyEmailProfile(user);
+  const handleSignOut = legacyEmail ? () => router.push("/profile") : signOut;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const saveToDatabase = useCustomStore((state) => state.saveToDatabase);
   const [isSaving, setIsSaving] = useState(false);
@@ -203,7 +214,7 @@ export function Navbar() {
             aria-label="Everwood home"
             className="flex h-11 w-11 items-center justify-center rounded-lg text-xl font-bold tracking-tight text-sky-100 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-400"
           >
-            E
+            <StudioMark className="size-7" />
           </Link>
         </div>
         <div className="mx-4 my-2 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
@@ -280,10 +291,10 @@ export function Navbar() {
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
                       className="cursor-pointer text-destructive focus:text-destructive focus:bg-destructive/10"
-                      onClick={signOut}
+                      onClick={handleSignOut}
                     >
                       <LogOut className="mr-2 h-4 w-4" />
-                      <span>Sign out</span>
+                      <span>{legacyEmail ? "Review sign-out" : "Sign out"}</span>
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -349,25 +360,22 @@ export function Navbar() {
         </div>
       </aside>
 
-      <nav className="lg:hidden fixed top-0 left-0 right-0 z-40 border-b border-white/10 bg-gray-900/30 backdrop-blur-xl backdrop-saturate-150 shadow-glass-dark">
-        <div className="w-full flex h-14 items-center px-4">
+      <nav className="lg:hidden fixed top-0 left-0 right-0 z-40 border-b border-white/10 bg-gray-900/90 backdrop-blur-xl backdrop-saturate-150 shadow-glass-dark">
+        <div className="w-full flex h-14 items-center px-2">
           <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <SheetTrigger asChild>
               <Button
                 size="icon"
                 variant="ghost"
-                className="hover:bg-gray-800/60 text-gray-200"
+                className="size-11 hover:bg-gray-800/60 text-gray-200"
               >
                 <Menu className="h-5 w-5" />
                 <span className="sr-only">Toggle menu</span>
               </Button>
             </SheetTrigger>
-            <span
-              className="text-xl font-bold mr-auto cursor-pointer bg-clip-text text-transparent bg-gradient-to-br from-white to-blue-300 [-webkit-text-fill-color:transparent] tracking-tight ml-2"
-              onClick={() => router.push("/viewer")}
-            >
-              Everwood
-            </span>
+            <Link href="/welcome" aria-label="Everwood home" className="ml-2 mr-auto inline-flex min-h-11 items-center rounded-md">
+              <StudioBrand />
+            </Link>
 
             {user ? (
               <DropdownMenu>
@@ -375,7 +383,8 @@ export function Navbar() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="ml-auto mr-2 p-0 h-9 w-9 rounded-full hover:bg-gray-800/60"
+                    aria-label={user ? "Open account menu" : "Open guest menu"}
+                    className="ml-auto size-11 rounded-full p-0 hover:bg-gray-800/60"
                   >
                     <Avatar className="h-8 w-8 ring-1 ring-white/15">
                       <AvatarImage
@@ -412,10 +421,10 @@ export function Navbar() {
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     className="cursor-pointer text-destructive focus:text-destructive focus:bg-destructive/10"
-                    onClick={signOut}
+                    onClick={handleSignOut}
                   >
                     <LogOut className="mr-2 h-4 w-4" />
-                    <span>Sign out</span>
+                    <span>{legacyEmail ? "Review sign-out" : "Sign out"}</span>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -425,7 +434,8 @@ export function Navbar() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="ml-auto mr-2 p-0 h-9 w-9 rounded-full hover:bg-gray-800/60"
+                    aria-label={user ? "Open account menu" : "Open guest menu"}
+                    className="ml-auto size-11 rounded-full p-0 hover:bg-gray-800/60"
                   >
                     <Avatar className="h-8 w-8 ring-1 ring-white/15">
                       <AvatarFallback className="text-xs bg-blue-900/40 text-blue-200">
@@ -478,12 +488,15 @@ export function Navbar() {
 
             <SheetContent
               side="left"
-              className="w-64 p-0 bg-gray-900/40 backdrop-blur-xl backdrop-saturate-150 border-r border-white/10 shadow-glass-dark"
+              aria-describedby={undefined}
+              className="w-72 p-0 bg-gray-900/95 backdrop-blur-xl backdrop-saturate-150 border-r border-white/10 shadow-glass-dark"
             >
               <div className="h-16 flex items-center px-4 border-b border-white/5">
-                <span className="text-lg font-bold cursor-pointer bg-clip-text text-transparent bg-gradient-to-br from-white to-blue-300 [-webkit-text-fill-color:transparent] tracking-tight">
-                  Everwood
-                </span>
+                <SheetTitle>
+                  <Link href="/welcome" aria-label="Everwood home" className="inline-flex items-center" onClick={() => setMobileMenuOpen(false)}>
+                    <StudioBrand />
+                  </Link>
+                </SheetTitle>
               </div>
               <div className="flex flex-col h-[calc(100dvh-4rem)]">
                 <div className="flex-1 flex flex-col space-y-1 py-2 px-3 overflow-y-auto no-scrollbar">

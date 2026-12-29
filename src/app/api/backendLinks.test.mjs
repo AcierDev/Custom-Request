@@ -17,14 +17,13 @@ const TEST_ORIGIN = "http://localhost:3123";
 const PROXY_UPSTREAM_ORIGIN = "https://everwood-upstream.vercel.app";
 const DEFAULT_MAGIC_ORIGIN = "http://localhost:3000";
 const DEFAULT_EMAIL_ORIGIN = "https://everwood.com";
-const LEGACY_VIEWER_ORIGIN = "http://viewer.everwoodus.com";
+const SET_VIEWER_ORIGIN = "https://viewer.everwoodus.com";
 const SHARE_SET_ID = "shared-set-test";
 const TEST_EMAIL = "person+tag@example.test";
 const TEST_TOKEN = "token?with&special=value";
 const TEST_ORDER_NUMBER = "order-test";
 const HTTP_OK = 200;
 const PROCESS_SUCCESS = 0;
-const EXPECTED_DELETED_TOKEN_COUNT = 1;
 const INITIAL_ACCESS_COUNT = 0;
 const FIRST_ITEM_INDEX = 0;
 const TOKEN_COLLECTION_NAME = "tokens";
@@ -84,7 +83,7 @@ if (!process.env[CHILD_MODE_ENV]) {
     export const getMongoDb = async () => ({
       collection: (name) => name === ${JSON.stringify(TOKEN_COLLECTION_NAME)}
         ? globalThis.backendLinkTokens
-        : globalThis.backendLinkCollection,
+        : name === "emailIdentities" ? globalThis.backendLinkIdentities : globalThis.backendLinkCollection,
     });
   `;
   const emailTransportModule = `
@@ -144,6 +143,9 @@ if (!process.env[CHILD_MODE_ENV]) {
   const { POST: shareDesign } = await import("./shared-designs/route.ts");
   const { POST: shareSet, GET: getSet } = await import("./shared-design-sets/route.ts");
   const { GET: emailCallback } = await import("./auth/email/callback/route.ts");
+  const { POST: requestEmailLink } = await import("./auth/email/route.ts");
+  const { GET: readSession, DELETE: deleteSession } = await import("./auth/email/session/route.ts");
+  const { getEmailSession } = await import("../../lib/emailIdentity.ts");
   const { GET: facebookCallback } = await import("./auth/facebook/callback/route.ts");
   const { GET: facebookAuth } = await import("./auth/facebook/route.ts");
   const { GET: googleCallback } = await import("./auth/google/callback/route.ts");
@@ -151,9 +153,39 @@ if (!process.env[CHILD_MODE_ENV]) {
   globalThis.fetch = async () => {
     throw new Error("Network requests are disabled in backend link tests");
   };
+  const tokens = new Map();
+  const identities = new Map();
+  function matchingToken(filter) {
+    const record = tokens.get(filter.id);
+    if (!record || filter.type !== record.type) return null;
+    if (filter.email !== undefined && filter.email !== record.email) return null;
+    if (filter.expiresAt && !(record.expiresAt > filter.expiresAt.$gt)) return null;
+    return record;
+  }
   globalThis.backendLinkTokens = {
-    findOne: async () => ({ email: TEST_EMAIL }),
-    deleteOne: async () => ({ deletedCount: EXPECTED_DELETED_TOKEN_COUNT }),
+    async insertOne(record) {
+      assert.equal(tokens.has(record.id), false);
+      tokens.set(record.id, record);
+    },
+    async findOneAndDelete(filter) {
+      const record = matchingToken(filter);
+      if (record) tokens.delete(filter.id);
+      return record;
+    },
+    async findOne(filter) { return matchingToken(filter); },
+    async deleteOne(filter) {
+      return { deletedCount: matchingToken(filter) && tokens.delete(filter.id) ? 1 : 0 };
+    },
+  };
+  globalThis.backendLinkIdentities = {
+    async findOneAndUpdate({ _id }, update, options) {
+      assert.equal(options.upsert, true);
+      assert.equal(options.returnDocument, "after");
+      assert.equal(options.includeResultMetadata, true);
+      const isNew = !identities.has(_id);
+      if (isNew) identities.set(_id, { _id, ...update.$setOnInsert });
+      return { value: identities.get(_id), lastErrorObject: isNew ? { upserted: _id } : {} };
+    },
   };
   globalThis.backendLinkCollection = {
     insertOne: async () => {},
@@ -172,7 +204,7 @@ if (!process.env[CHILD_MODE_ENV]) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
-  const setUrl = (setId) => `${LEGACY_VIEWER_ORIGIN}/?setId=${setId}`;
+  const setUrl = (setId) => `${SET_VIEWER_ORIGIN}/?setId=${setId}`;
   const localOAuthTransport = (googleUri, facebookUri) => async (input, init) => {
     const url = new URL(input);
     if (url.href === "https://oauth2.googleapis.com/token") {
@@ -211,7 +243,7 @@ if (!process.env[CHILD_MODE_ENV]) {
 
   test("welcome and order emails point to their pages inside the app", async () => {
     for (const [template, templateData, path] of [
-      ["welcome", { name: "Person" }, "/order"],
+      ["welcome", { name: "Person" }, "/welcome"],
       ["order-confirmation", { orderNumber: TEST_ORDER_NUMBER, items: [] }, `/orders/${TEST_ORDER_NUMBER}`],
     ]) {
       const result = await sendEmail({ to: TEST_EMAIL, subject: "Test", template, templateData });
@@ -268,12 +300,101 @@ if (!process.env[CHILD_MODE_ENV]) {
     }
   });
 
-  test("valid email authentication completes inside the app", async () => {
-    const response = await emailCallback(request(`/api/auth/email/callback?token=${encodeURIComponent(TEST_TOKEN)}&email=${encodeURIComponent(TEST_EMAIL)}`));
+  const callbackPath = (id, email) =>
+    "/api/auth/email/callback?token=" + encodeURIComponent(id) + "&email=" + encodeURIComponent(email);
+  const sessionRequest = (cookie = "", method = "GET", origin = shareOrigin) =>
+    request("/api/auth/email/session", { method, headers: { cookie, origin } });
+  const issueLink = async (input) => {
+    const response = await requestEmailLink(jsonRequest("/api/auth/email", { email: input }));
+    assert.equal(response.status, 200);
+    const record = [...tokens.values()].findLast((item) => item.type === "VERIFICATION");
+    return callbackPath(record.id, record.email);
+  };
+  const completeLink = async (link) => {
+    const response = await emailCallback(request(link));
     const redirect = new URL(response.headers.get("location"));
     assert.equal(redirect.origin, shareOrigin);
     assert.equal(redirect.pathname, `${prefix}/auth/email/complete`);
-    assert.equal(JSON.parse(redirect.searchParams.get("user")).email, TEST_EMAIL);
+    assert.equal(redirect.search, "");
+    assert.equal(response.headers.get("referrer-policy"), "no-referrer");
+    assert.match(response.headers.get("cache-control"), /no-store/);
+    const header = response.headers.get("set-cookie");
+    assert.match(header, /HttpOnly/);
+    assert.match(header, /SameSite=lax/i);
+    if (mode === "custom") assert.match(header, /Secure/);
+    assert.ok(header.includes("Path=" + (prefix || "/") + ";"));
+    const cookie = header.split(";")[0];
+    assert.equal(tokens.has(cookie.split("=")[1]), false);
+    const result = await readSession(sessionRequest(cookie));
+    assert.equal(result.status, 200);
+    assert.match(result.headers.get("cache-control"), /no-store/);
+    const { user } = await result.json();
+    assert.match(user.id, /^email-[a-f0-9-]{36}$/);
+    assert.deepEqual(Object.keys(user).sort(), ["email", "id", "name", "provider"]);
+    assert.equal(user.provider, "email");
+    assert.deepEqual(await getEmailSession(sessionRequest(cookie)), user);
+    return { user, cookie };
+  };
+
+  test("verified email sessions retain one workspace across logins and separate different addresses", async () => {
+    const first = await completeLink(await issueLink("  " + TEST_EMAIL.toUpperCase() + "  "));
+    const next = await completeLink(await issueLink(TEST_EMAIL));
+    const other = await completeLink(await issueLink("another@example.test"));
+    assert.equal(first.user.email, TEST_EMAIL);
+    assert.equal(first.user.name, "person+tag");
+    assert.deepEqual(first.user, next.user);
+    assert.notEqual(first.cookie, next.cookie);
+    assert.notEqual(first.user.id, other.user.id);
+    assert.equal(identities.size, 2);
+  });
+
+  test("links require the original address and can be consumed exactly once even concurrently", async () => {
+    const link = await issueLink(TEST_EMAIL);
+    const wrong = await emailCallback(request(link.replace(encodeURIComponent(TEST_EMAIL), "another@example.test")));
+    assert.equal(new URL(wrong.headers.get("location")).searchParams.get("error"), "invalid_token");
+    assert.equal(wrong.headers.has("set-cookie"), false);
+    const attempts = await Promise.all([emailCallback(request(link)), emailCallback(request(link))]);
+    assert.equal(attempts.filter((response) => response.headers.has("set-cookie")).length, 1);
+    const replay = await emailCallback(request(link));
+    assert.equal(new URL(replay.headers.get("location")).searchParams.get("error"), "invalid_token");
+  });
+
+  test("expired links and sessions are rejected before automatic cleanup", async () => {
+    const link = await issueLink(TEST_EMAIL);
+    const token = new URL(link, TEST_ORIGIN).searchParams.get("token");
+    tokens.get(token).expiresAt = new Date(0);
+    const expired = await emailCallback(request(link));
+    assert.equal(new URL(expired.headers.get("location")).searchParams.get("error"), "invalid_token");
+    assert.equal(expired.headers.has("set-cookie"), false);
+    const { user, cookie } = await completeLink(await issueLink("expires@example.test"));
+    const record = [...tokens.values()].find((item) => item.userId === user.id);
+    assert.equal(record.type, "EMAIL_SESSION");
+    record.expiresAt = new Date(0);
+    assert.equal((await readSession(sessionRequest(cookie))).status, 401);
+    assert.equal(await getEmailSession(sessionRequest(cookie)), null);
+  });
+
+  test("sign-out revokes the matching session, rejects cross-origin requests and is idempotent", async () => {
+    assert.equal((await readSession(sessionRequest())).status, 401);
+    const { cookie } = await completeLink(await issueLink(TEST_EMAIL));
+    const other = await completeLink(await issueLink(TEST_EMAIL));
+    assert.equal((await deleteSession(sessionRequest(cookie, "DELETE", "https://elsewhere.test"))).status, 403);
+    assert.equal((await readSession(sessionRequest(cookie))).status, 200);
+    const result = await deleteSession(sessionRequest(cookie, "DELETE"));
+    assert.equal(result.status, 200);
+    assert.match(result.headers.get("set-cookie"), /Max-Age=0/);
+    assert.equal((await readSession(sessionRequest(cookie))).status, 401);
+    assert.equal((await readSession(sessionRequest(other.cookie))).status, 200);
+    assert.equal((await deleteSession(sessionRequest(cookie, "DELETE"))).status, 200);
+  });
+
+  test("invalid email input does not create a magic link", async () => {
+    const count = tokens.size;
+    for (const email of ["", 42, {}, "missing-at-sign", "one@example.test,other@example.test"]) {
+      const response = await requestEmailLink(jsonRequest("/api/auth/email", { email }));
+      assert.equal(response.status, 400);
+    }
+    assert.equal(tokens.size, count);
   });
 
   test("OAuth fallback callbacks and completion redirects stay inside the app", async () => {

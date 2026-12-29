@@ -71,8 +71,9 @@ export const GRAIN_RELIEF = {
 } as const;
 
 export const SIDE_GRAIN = {
-  /** Original production texture used on the wedge sides. */
-  texture: "/textures/wood-side-grain.jpg",
+  /** 2048px WebP for interactive use. The photo renderer retains the full
+   * 5500px source, which would otherwise occupy 75 MiB before mipmaps. */
+  texture: "/textures/wood-side-grain-viewer.webp",
   /** Original texture repeat on both axes. */
   repeat: [0.2, 0.2] as const,
   /** Keep the raking-angle grain crisp. */

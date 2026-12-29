@@ -1,12 +1,7 @@
 "use client";
 
 import { ItemSizes } from "@/typings/types";
-import {
-  parseSizeWh,
-  sizeToFeetWideLabel,
-  sizeToHeightInchesWidthFeetLabel,
-  sizeToInchLabel,
-} from "@/lib/sizeLabels";
+import { parseSizeWh } from "@/lib/sizeLabels";
 
 export {
   parseSizeWh,
@@ -56,9 +51,10 @@ export function sizeToneClass(size: string | undefined | null): string {
   return `${SIZE_TONE_BASE} ${SIZE_BG_DEFAULT}`;
 }
 
-// Mini grid of 2px white dots whose columns ≈ width/6 and rows ≈ height/6
-// so the dot grid keeps the panel's aspect ratio.
-const DOT_INCHES_PER = 6;
+// Scale larger custom designs into the same space as the catalog icons.
+const SQUARES_PER_DOT = 6;
+const DOT_MAX_COLS = 7;
+const DOT_MAX_ROWS = 4;
 const DOT_MIN_COLS = 2;
 const DOT_MIN_ROWS = 1;
 
@@ -69,8 +65,9 @@ export function SizeTilePrefix({
 }) {
   const parsed = parseSizeWh(size);
   if (!parsed) return null;
-  const cols = Math.max(DOT_MIN_COLS, Math.round(parsed.w / DOT_INCHES_PER));
-  const rows = Math.max(DOT_MIN_ROWS, Math.round(parsed.h / DOT_INCHES_PER));
+  const scale = Math.max(SQUARES_PER_DOT, parsed.w / DOT_MAX_COLS, parsed.h / DOT_MAX_ROWS);
+  const cols = Math.max(DOT_MIN_COLS, Math.round(parsed.w / scale));
+  const rows = Math.max(DOT_MIN_ROWS, Math.round(parsed.h / scale));
   const total = rows * cols;
   return (
     <span className="inline-flex items-center self-stretch flex-shrink-0">

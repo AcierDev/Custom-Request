@@ -33,7 +33,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/lib/toast";
-import { ImportCard } from "./ImportCard";
 import { useFolderCollapse } from "@/hooks/useFolderCollapse";
 
 // Newest palettes first. Sorts a copy so the store array is left untouched.
@@ -259,8 +258,6 @@ interface UnorganizedPalettesProps {
     paletteId: string,
     currentFolderId: string | undefined
   ) => void;
-  onImport: () => void;
-  onIdImport?: (id: string) => void;
   selectionMode?: boolean;
   isSelected?: (id: string) => boolean;
   onToggleSelected?: (id: string) => void;
@@ -273,8 +270,6 @@ const UnorganizedPalettes = ({
   onVisualize,
   editingPaletteId,
   onMovePalette,
-  onImport,
-  onIdImport,
   selectionMode = false,
   isSelected,
   onToggleSelected,
@@ -332,11 +327,6 @@ const UnorganizedPalettes = ({
                   />
                 </div>
               ))}
-
-              {/* Import card */}
-              <div className="h-full">
-                <ImportCard onImport={onImport} onIdImport={onIdImport} />
-              </div>
 
               {palettes.length === 0 && (
                 <div className="col-span-full py-4 text-center text-slate-400 italic">
@@ -430,8 +420,6 @@ export interface FolderSectionProps {
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
   onVisualize: (palette: SavedPalette) => void;
-  onImport: () => void;
-  onIdImport?: (id: string) => void;
   selectionMode?: boolean;
   isSelected?: (id: string) => boolean;
   onToggleSelected?: (id: string) => void;
@@ -441,8 +429,6 @@ export const FolderSection = ({
   onEdit,
   onDelete,
   onVisualize,
-  onImport,
-  onIdImport,
   selectionMode = false,
   isSelected,
   onToggleSelected,
@@ -531,8 +517,6 @@ export const FolderSection = ({
         onVisualize={onVisualize}
         editingPaletteId={editingPaletteId}
         onMovePalette={handleMovePalette}
-        onImport={onImport}
-        onIdImport={onIdImport}
         selectionMode={selectionMode}
         isSelected={isSelected}
         onToggleSelected={onToggleSelected}

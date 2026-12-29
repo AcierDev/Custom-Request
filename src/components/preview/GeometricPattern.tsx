@@ -6,7 +6,6 @@ import {
   type RenderedPatternColorIndexes,
   type RenderedPatternDirections,
 } from "@/store/customStore";
-import { getDimensionsDetails } from "@/lib/utils";
 import { memo, useRef, useEffect, useState, useMemo, useCallback } from "react";
 import { Html } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -24,10 +23,9 @@ import {
   buildBackboardBodyGeometry,
   resolveBackboardBodies,
 } from "@/lib/backboardGeometry";
-import { ItemDesigns } from "@/typings/types";
+import { ItemDesigns, type Dimensions } from "@/typings/types";
 import {
   PatternProps,
-  ColorMapRef,
   TextureVariation,
   getColorEntries,
   shouldBeHorizontal,
@@ -66,7 +64,6 @@ const EMPTY_FALLBACK_PALETTE = [
   { hex: EMPTY_FALLBACK_BLUE, name: "Dark Blue" },
 ];
 const NO_AXIS_ROTATION = 0;
-const MAX_RENDERED_SQUARE_COUNT = 2500;
 
 const normalizePatternColorHex = (hex: string): string =>
   hex.trim().toLowerCase();
@@ -226,15 +223,25 @@ function ColorInfoOverlays({ allowPin = true }: { allowPin?: boolean }) {
   );
 }
 
-function GeometricPatternComponent({
+type GridProps = PatternProps & { allowPin?: boolean };
+
+function GeometricPatternComponent(props: GridProps) {
+  const dimensions = useCustomStore(s => props.customDesign?.dimensions ?? s.dimensions);
+  // Keep the renderer's hooks in a single, stable order while a shared
+  // design loads or the editor changes workspaces.
+  if (!dimensions) return null;
+  return <ArtworkGrid {...props} dimensions={dimensions} />;
+}
+
+function ArtworkGrid({
+  dimensions,
   showColorInfo = true,
   showWoodGrain = true,
   customDesign = null,
   // Read-only hosts (the shared gallery) hover-to-reveal color, but must NOT
   // let a click pin the label on the screen. Defaults on for the builder.
   allowPin = true,
-}: PatternProps & { customDesign?: any; allowPin?: boolean }) {
-  const storeDimensions = useCustomStore((s) => s.dimensions);
+}: GridProps & { dimensions: Dimensions }) {
   const storeSelectedDesign = useCustomStore((s) => s.selectedDesign);
   const storeColorPattern = useCustomStore((s) => s.colorPattern);
   const storeOrientation = useCustomStore((s) => s.orientation);
@@ -285,7 +292,6 @@ function GeometricPatternComponent({
   const storePaletteBlend = useCustomStore((s) => s.paletteBlend);
 
   // Use values from customDesign when provided, otherwise use store values
-  const dimensions = customDesign?.dimensions ?? storeDimensions;
   const selectedDesign = customDesign?.selectedDesign ?? storeSelectedDesign;
   // When Custom is selected but there's nothing to preview (no palette
   // colors and no drawn pattern), render every square a single dark
@@ -313,7 +319,6 @@ function GeometricPatternComponent({
     ? EMPTY_FALLBACK_PALETTE
     : customPaletteSource;
 
-  const details = useMemo(() => getDimensionsDetails(dimensions), [dimensions]);
   const colorEntries = useMemo(
     () => getColorEntries(selectedDesign, customPalette),
     [selectedDesign, customPalette],
@@ -344,23 +349,6 @@ function GeometricPatternComponent({
   const handleBloomStart = useCallback(() => setBloomActive(true), []);
   const handleBloomComplete = useCallback(() => setBloomActive(false), []);
 
-  // Create a pre-calculated color map for perfect distribution
-  const colorMapRef = useRef<ColorMapRef | undefined>(undefined);
-
-  // Force colorMapRef to reset when design or custom palette changes
-  useEffect(() => {
-    // Reset the colorMapRef to force regeneration
-    if (colorMapRef.current) {
-      if (
-        colorMapRef.current.selectedDesign !== selectedDesign ||
-        (selectedDesign === ItemDesigns.Custom &&
-          colorMapRef.current.customPaletteLength !== customPalette.length)
-      ) {
-        colorMapRef.current = undefined;
-      }
-    }
-  }, [selectedDesign, customPalette.length]);
-
   // Check if we should use the drawn pattern for rendering
   const hasDrawnPattern: boolean =
     selectedDesign === ItemDesigns.Custom &&
@@ -368,11 +356,7 @@ function GeometricPatternComponent({
     !!drawnPatternGridSize &&
     activeCustomMode === "pattern";
 
-  if (!details) return null;
-
-  // Determine the dimensions based on whether a drawn pattern is available
-  const { width: originalModelWidth, height: originalModelHeight } =
-    details.squares;
+  const { width: originalModelWidth, height: originalModelHeight } = dimensions;
 
   // If drawn pattern is available, use its dimensions instead
   const modelWidth = hasDrawnPattern
@@ -458,80 +442,21 @@ function GeometricPatternComponent({
     );
   }
 
-  // Optimize color map generation with better dependency tracking
-  useMemo(() => {
-    if (
-      !colorMapRef.current ||
-      colorMapRef.current.length !== adjustedModelWidth ||
-      colorMapRef.current[0]?.length !== adjustedModelHeight ||
-      colorMapRef.current.orientation !== orientation ||
-      colorMapRef.current.colorPattern !== colorPattern ||
-      colorMapRef.current.isReversed !== isReversed ||
-      colorMapRef.current.isRotated !== isRotated ||
-      colorMapRef.current.selectedDesign !== selectedDesign ||
-      (selectedDesign === ItemDesigns.Custom &&
-        colorMapRef.current.customPaletteLength !== customPalette.length) ||
-      (selectedDesign === ItemDesigns.Custom &&
-        colorMapRef.current.extraPercentKey !==
-          customPalette
-            .map((c: { extraPercent?: number }) => c.extraPercent ?? 0)
-            .join(",")) ||
-      colorMapRef.current.scatterEase !== (scatterEase ?? 50) ||
-      colorMapRef.current.scatterWidth !== (scatterWidth ?? 10) ||
-      colorMapRef.current.scatterAmount !== (scatterAmount ?? 50) ||
-      colorMapRef.current.paletteBlend !== paletteBlend
-    ) {
-      const extraPercentByIndex =
-        selectedDesign === ItemDesigns.Custom && customPalette?.length
-          ? customPalette.map(
-              (c: { extraPercent?: number }) => c.extraPercent ?? 0,
-            )
-          : undefined;
-      colorMapRef.current = generateColorMap(
-        adjustedModelWidth,
-        adjustedModelHeight,
-        colorEntries,
-        orientation,
-        colorPattern,
-        isReversed,
-        isRotated,
-        selectedDesign,
-        customPalette.length,
-        scatterEase ?? 50,
-        scatterWidth ?? 10,
-        scatterAmount ?? 50,
-        extraPercentByIndex,
-        paletteBlend,
-      );
-      // Store the parameters used to generate this color map
-      colorMapRef.current.orientation = orientation;
-      colorMapRef.current.colorPattern = colorPattern;
-      colorMapRef.current.isReversed = isReversed;
-      colorMapRef.current.isRotated = isRotated;
-      colorMapRef.current.selectedDesign = selectedDesign;
-      colorMapRef.current.customPaletteLength = customPalette.length;
-      colorMapRef.current.scatterEase = scatterEase ?? 50;
-      colorMapRef.current.scatterWidth = scatterWidth ?? 10;
-      colorMapRef.current.scatterAmount = scatterAmount ?? 50;
-      colorMapRef.current.paletteBlend = paletteBlend;
-      colorMapRef.current.extraPercentKey =
-        extraPercentByIndex?.join(",") ?? "";
-    }
+  // Use the computed map as the render dependency. The former shared ref
+  // could change during a render that React chose to discard.
+  const colorMap = useMemo(() => {
+    const weights = selectedDesign === ItemDesigns.Custom && customPalette.length
+      ? customPalette.map((entry: { extraPercent?: number }) => entry.extraPercent ?? 0)
+      : undefined;
+    return generateColorMap(
+      adjustedModelWidth, adjustedModelHeight, colorEntries, orientation, colorPattern,
+      isReversed, isRotated, selectedDesign, customPalette.length, scatterEase ?? 50,
+      scatterWidth ?? 10, scatterAmount ?? 50, weights, paletteBlend,
+    );
   }, [
-    adjustedModelWidth,
-    adjustedModelHeight,
-    orientation,
-    colorPattern,
-    isReversed,
-    isRotated,
-    selectedDesign,
-    customPalette,
-    customPalette.length,
-    colorEntries,
-    scatterEase,
-    scatterWidth,
-    scatterAmount,
-    paletteBlend,
+    adjustedModelWidth, adjustedModelHeight, colorEntries, orientation, colorPattern,
+    isReversed, isRotated, selectedDesign, customPalette, scatterEase, scatterWidth,
+    scatterAmount, paletteBlend,
   ]);
 
   const effectivePanelCount = showSplitPanel
@@ -571,18 +496,6 @@ function GeometricPatternComponent({
 
   const getDriftFactor = useCallback(() => driftFactor.get(), [driftFactor]);
 
-  // Memoize the getColorIndex function to prevent recreation on every render
-  const getColorIndexDebug = useCallback((x: number, y: number) => {
-    if (
-      colorMapRef.current &&
-      x < colorMapRef.current.length &&
-      y < colorMapRef.current[0]?.length
-    ) {
-      return colorMapRef.current[x][y];
-    }
-    return 0;
-  }, []);
-
   // Memoize event handlers to prevent recreation on each render
   const handleSquareHover = useCallback(
     (
@@ -610,7 +523,8 @@ function GeometricPatternComponent({
 
   // Build a flat list of per-square instance descriptors. One pass; the
   // GPU work (transform/colour/grain) is carried as instance attributes
-  // by <InstancedSquares /> rather than as ~2500 React meshes.
+  // by <InstancedSquares />. This same list feeds AR and exports, so every
+  // non-transparent cell must be present, even on large imported designs.
   // The standard Coastal Dream layout shows the real piece's tile directions.
   const usePhotoDirections =
     selectedDesign === ItemDesigns.Coastal &&
@@ -633,16 +547,9 @@ function GeometricPatternComponent({
       ? WEDGE_GEOMETRY_CONFIG.miniScale
       : WEDGE_GEOMETRY_CONFIG.normalizedEdge;
 
-    // Limit the maximum number of squares to render based on device capability
-    const totalSquares = currentGridWidth * currentGridHeight;
-    const shouldLimitSquares = totalSquares > MAX_RENDERED_SQUARE_COUNT;
-
-    // If there are too many squares, skip rendering some in a grid pattern
-    const skipFactor = shouldLimitSquares
-      ? Math.ceil(Math.sqrt(totalSquares / MAX_RENDERED_SQUARE_COUNT)) // Use Math.sqrt for more even skipping
-      : 1;
-
     for (let x = 0; x < currentGridWidth; x++) {
+      const driftDir = driftDirForColumn(x);
+      const baseXPos = x * squareStride + offsetX + squareSize / 2;
       for (let y = 0; y < currentGridHeight; y++) {
         // Get color information based on whether we have a drawn pattern
         let color: string | null = null;
@@ -682,7 +589,7 @@ function GeometricPatternComponent({
           if (color === "#FFFFFF00") continue;
         } else {
           // Use the procedurally generated color (existing logic)
-          colorIndex = getColorIndexDebug(x, y);
+          colorIndex = colorMap[x]?.[y] ?? 0;
           const colorEntry = colorEntries[colorIndex];
           color = colorEntry?.[1].hex || "#8B5E3B"; // Default procedural color
           colorName = colorEntry?.[1].name;
@@ -731,18 +638,6 @@ function GeometricPatternComponent({
           directionOverride ??
           getSquareDirectionFromRotation(rotation, patternRotationZ);
 
-        // Keep extension/replacement data complete even when the 3D renderer
-        // skips squares for performance.
-        if (
-          shouldLimitSquares &&
-          (x % skipFactor !== NO_AXIS_ROTATION ||
-            y % skipFactor !== NO_AXIS_ROTATION)
-        ) {
-          continue;
-        }
-
-        // Calculate base position without drift
-        const baseXPos = x * squareStride + offsetX + squareSize / 2;
         const yPos = y * squareStride + offsetY + squareSize / 2;
         const zPos = squareSize / 2 - (useMini ? 0.41 : 0.401);
 
@@ -763,7 +658,7 @@ function GeometricPatternComponent({
             // group's zPos; fold that in so the instance matrix is final.
             pz: zPos + squareSize / 2,
             baseX: baseXPos,
-            driftDir: driftDirForColumn(x),
+            driftDir,
             rotationZ: rotation,
             scaleXY:
               squareSize *
@@ -784,32 +679,19 @@ function GeometricPatternComponent({
       effectivePatternDirections: directions,
     };
   }, [
-    adjustedModelWidth,
-    adjustedModelHeight,
+    colorMap,
     colorEntries,
     colorIndexByHex,
-    orientation,
-    colorPattern,
-    isReversed,
-    isRotated,
-    squareSpacing,
+    squareGapInches,
     squareStride,
     squareSize,
-    squareGapInches,
     offsetX,
     offsetY,
     useMini,
-    rotationSeedsRef,
-    textureVariationsRef,
-    getColorIndexDebug,
     driftDirForColumn,
     hasDrawnPattern,
     drawnPatternGrid,
     drawnPatternGridSize,
-    scatterEase,
-    scatterWidth,
-    scatterAmount,
-    paletteBlend,
     patternOverride,
     patternDirectionOverride,
     patternHiddenOverride,
@@ -843,10 +725,11 @@ function GeometricPatternComponent({
     setRenderedPatternDirections,
   ]);
 
-  const renderedPatternKeys = useMemo(
-    () => new Set(instances.map(({ x, y }) => getPatternSquareKey(x, y))),
-    [instances],
-  );
+  const editing = isPatternEditorActive && patternEditingMode.tool !== "none";
+  const renderedPatternKeys = useMemo(() => {
+    if (!editing) return null;
+    return new Set(instances.map(({ x, y }) => getPatternSquareKey(x, y)));
+  }, [editing, instances]);
 
   const [patternBrushPreviewOrigin, setPatternBrushPreviewOrigin] = useState<{
     x: number;
@@ -927,7 +810,7 @@ function GeometricPatternComponent({
       worldY: number,
       worldZ: number,
     ) => {
-      if (isPatternEditorActive && patternEditingMode.tool !== "none") {
+      if (renderedPatternKeys && patternEditingMode.tool !== "none") {
         const brushSize =
           patternBrush.shape === "circle"
             ? patternBrush.sizes.circle
@@ -964,7 +847,6 @@ function GeometricPatternComponent({
       applyPatternSquareEdit,
       currentGridHeight,
       currentGridWidth,
-      isPatternEditorActive,
       orientation,
       patternBrush,
       patternEditingMode,
@@ -1112,9 +994,7 @@ function GeometricPatternComponent({
           highlightedInstanceIds={highlightedInstanceIds}
           onPatternHover={handlePatternBrushHover}
           onPatternUnhover={handlePatternBrushUnhover}
-          enablePatternEditing={
-            isPatternEditorActive && patternEditingMode.tool !== "none"
-          }
+          enablePatternEditing={editing}
           enablePatternColorPicking={isPatternColorReplaceActive}
         />
 

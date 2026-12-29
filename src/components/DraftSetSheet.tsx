@@ -12,17 +12,8 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
-import {
-  Trash2,
-  Share2,
-  Copy,
-  ExternalLink,
-  Link as LinkIcon,
-  Loader2,
-  X,
-} from "lucide-react";
-import { toast } from "@/lib/toast";
+import { Share2, Trash2 } from "lucide-react";
+import { ShareLinkControls, useShareLink } from "./ShareLinkControls";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface DraftSetSheetProps {
@@ -31,69 +22,38 @@ interface DraftSetSheetProps {
 }
 
 export function DraftSetSheet({ isOpen, onOpenChange }: DraftSetSheetProps) {
-  const {
-    draftSet,
-    removeFromDraftSet,
-    clearDraftSet,
-    updateDraftSetItemLabel,
-    createSharedDesignSet,
-  } = useCustomStore();
+  const draftSet = useCustomStore((state) => state.draftSet);
+  const createSet = useCustomStore((state) => state.createSharedDesignSet);
+  const removeFromDraftSet = useCustomStore((state) => state.removeFromDraftSet);
+  const clearDraftSet = useCustomStore((state) => state.clearDraftSet);
+  const updateLabel = useCustomStore((state) => state.updateDraftSetItemLabel);
+  const [sharedDraft, setSharedDraft] = useState<typeof draftSet | null>(null);
 
-  const [isSharing, setIsSharing] = useState(false);
-  const [shareUrl, setShareUrl] = useState<string | null>(null);
-
-  const handleShare = async () => {
-    if (draftSet.length === 0) return;
-
-    setIsSharing(true);
-    setShareUrl(null);
-
-    try {
-      const result = await createSharedDesignSet(
-        draftSet.map((item) => ({
-          label: item.label,
-          designData: item.designData,
-        }))
+  // Draft edits, including renames, replace the array. Invalidate the link
+  // immediately without silently publishing the edits.
+  const sharing = sharedDraft === draftSet && draftSet.length > 0;
+  const link = useShareLink({
+    source: isOpen && sharing ? draftSet : null,
+    createLink: async () => {
+      const result = await createSet(
+        draftSet.map(({ label, designData }) => ({ label, designData })),
       );
-
-      if (result.success) {
-        setShareUrl(result.setUrl);
-        toast.success("Set link generated!");
-      } else {
-        toast.error(result.error || "Failed to create shared set");
-      }
-    } catch (error) {
-      console.error("Error sharing set:", error);
-      toast.error("An error occurred while sharing the set");
-    } finally {
-      setIsSharing(false);
-    }
-  };
-
-  const copyLink = () => {
-    if (shareUrl) {
-      navigator.clipboard.writeText(shareUrl);
-      toast.success("Link copied to clipboard");
-    }
-  };
-
-  const openLink = () => {
-    if (shareUrl) {
-      window.open(shareUrl, "_blank", "noopener,noreferrer");
-    }
-  };
+      if (!result.success) throw new Error(result.error);
+      return result.setUrl;
+    },
+  });
 
   return (
     <Sheet open={isOpen} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full sm:max-w-md flex flex-col h-full">
+      <SheetContent className="flex h-dvh w-full flex-col overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-md sm:px-6">
         <SheetHeader>
-          <SheetTitle>Design Set Draft</SheetTitle>
+          <SheetTitle>Design set</SheetTitle>
           <SheetDescription>
-            Collect multiple design variations to share as a single set.
+            Name your designs and share them with one link.
           </SheetDescription>
         </SheetHeader>
 
-        <div className="flex-1 overflow-hidden flex flex-col mt-4">
+        <div className="flex min-h-36 flex-1 flex-col overflow-hidden">
           {draftSet.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center p-4 text-muted-foreground">
               <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
@@ -101,41 +61,43 @@ export function DraftSetSheet({ isOpen, onOpenChange }: DraftSetSheetProps) {
               </div>
               <p className="mb-2 font-medium">Your set is empty</p>
               <p className="text-sm">
-                Add designs from the builder to create a collection you can
-                share with one link.
+                Use “Add to Set” in the viewer to include your current design.
               </p>
             </div>
           ) : (
-            <div className="flex-1 pr-4 overflow-y-auto min-h-0">
+            <div className="min-h-0 flex-1 overflow-y-auto pr-1">
               <div className="space-y-4 pb-4">
                 <AnimatePresence initial={false}>
-                  {draftSet.map((item) => (
+                  {draftSet.map((item, index) => (
                     <motion.div
                       key={item.id}
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: "auto" }}
                       exit={{ opacity: 0, height: 0 }}
-                      className="border rounded-lg p-3 bg-card relative group"
+                      className="rounded-lg border bg-card p-3"
                     >
-                      <div className="flex justify-between items-start gap-3 mb-2">
+                      <div className="mb-2 flex items-center justify-between gap-2">
                         <Input
+                          aria-label={`Name for design ${index + 1}`}
                           value={item.label}
                           onChange={(e) =>
-                            updateDraftSetItemLabel(item.id, e.target.value)
+                            updateLabel(item.id, e.target.value)
                           }
-                          className="h-8 text-sm font-medium border-transparent hover:border-input focus:border-input px-2 -ml-2 w-full max-w-[200px]"
+                          className="h-11 min-w-0 flex-1 bg-white/5 px-2 font-medium"
                         />
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity absolute top-2 right-2"
+                          type="button"
+                          aria-label={`Remove ${item.label || "design " + (index + 1)} from set`}
+                          className="h-11 w-11 shrink-0 text-slate-300 hover:text-red-300"
                           onClick={() => removeFromDraftSet(item.id)}
                         >
                           <Trash2 className="w-4 h-4" />
                         </Button>
                       </div>
 
-                      <div className="text-xs text-muted-foreground grid grid-cols-2 gap-x-4 gap-y-1">
+                      <div className="grid grid-cols-1 gap-x-3 gap-y-1 text-xs text-muted-foreground min-[390px]:grid-cols-2">
                         <div>
                           <span className="font-medium">Size:</span>{" "}
                           {item.designData.dimensions.width}" x{" "}
@@ -182,61 +144,28 @@ export function DraftSetSheet({ isOpen, onOpenChange }: DraftSetSheetProps) {
           )}
         </div>
 
-        <SheetFooter className="mt-auto flex-col gap-4 sm:flex-col pt-4 border-t">
-          {shareUrl ? (
-            <div className="w-full space-y-3">
-              <div className="flex items-center gap-2 p-2 bg-muted rounded-md border text-sm break-all">
-                <LinkIcon className="w-4 h-4 flex-shrink-0 text-muted-foreground" />
-                <span className="line-clamp-1 flex-1">{shareUrl}</span>
-              </div>
-              <div className="flex gap-2">
-                <Button
-                  onClick={copyLink}
-                  className="flex-1 gap-2"
-                  variant="outline"
-                >
-                  <Copy className="w-4 h-4" /> Copy
-                </Button>
-                <Button onClick={openLink} className="flex-1 gap-2">
-                  <ExternalLink className="w-4 h-4" /> Open
-                </Button>
-              </div>
+        <SheetFooter className="mt-auto shrink-0 border-t pt-4 sm:flex-col">
+          {sharing ? (
+            <ShareLinkControls {...link} />
+          ) : draftSet.length > 0 ? (
+            <div className="flex w-full gap-2">
               <Button
-                variant="ghost"
-                size="sm"
-                className="w-full text-xs text-muted-foreground"
-                onClick={() => setShareUrl(null)}
+                type="button"
+                variant="outline"
+                className="h-11 px-3 text-red-300 hover:text-red-200"
+                onClick={clearDraftSet}
               >
-                Reset and create new link
+                Clear all
+              </Button>
+              <Button
+                type="button"
+                className="h-11 flex-1 px-3"
+                onClick={() => setSharedDraft(draftSet)}
+              >
+                <Share2 /> Share set ({draftSet.length})
               </Button>
             </div>
-          ) : (
-            <div className="w-full space-y-2">
-              <div className="flex gap-2">
-                {draftSet.length > 0 && (
-                  <Button
-                    variant="outline"
-                    className="flex-1 text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/20"
-                    onClick={clearDraftSet}
-                  >
-                    Clear All
-                  </Button>
-                )}
-                <Button
-                  className="flex-1 bg-blue-600 hover:bg-blue-500 ring-1 ring-blue-400/40 text-white gap-2"
-                  onClick={handleShare}
-                  disabled={draftSet.length === 0 || isSharing}
-                >
-                  {isSharing ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Share2 className="w-4 h-4" />
-                  )}
-                  Share Set ({draftSet.length})
-                </Button>
-              </div>
-            </div>
-          )}
+          ) : null}
         </SheetFooter>
       </SheetContent>
     </Sheet>

@@ -28,8 +28,9 @@ import {
   LOWES_FALLBACK_MIN_DELTA_E,
 } from "@/lib/paintMatch";
 import type { ColorSwatchProps } from "./types";
-import { swatchParts } from "./mixTotals";
-import { formatGrams } from "./paintEstimate";
+import { purchaseLabel } from "@/lib/paint";
+import { formatParts } from "./mixTotals";
+import { formatGrams, splitMixGrams } from "./paintEstimate";
 
 // Short display labels preserve the manufacturer codes used for ordering.
 const SHORT_BRAND_NAMES: Record<string, string> = {
@@ -63,7 +64,7 @@ const MIX_PILL_SOLID =
 const MIX_PILL_HOLLOW =
   "bg-black/20 text-violet-100 ring-violet-300/40 backdrop-blur-sm";
 const MIX_MODEL_DISCLAIMER =
-  "Digital estimate only. Test a small batch; catalog hex values do not capture real pigment tint strength.";
+  "Digital estimate only. Test a small batch first. Actual pigment strength varies.";
 const HAND_MIX_DECISION_THEME = {
   mix: {
     className: "bg-emerald-600/85 ring-emerald-300/45",
@@ -101,7 +102,6 @@ function splitPaintLabel(label: string): {
 }
 
 export function ColorSwatch({
-  id,
   index,
   layout = "strip",
   color,
@@ -116,7 +116,7 @@ export function ColorSwatch({
   paintBackupDeltaE,
   paintLowesWarning,
   paintMixRecipe,
-  paintTotals,
+  paintTotalLabel,
   paintAmount,
   handMix,
   isSelected,
@@ -160,20 +160,10 @@ export function ColorSwatch({
       : typeof paintMatch === "number" &&
         paintMatch >= MIX_OPTIONAL_MATCH_PERCENT;
 
-  // With a piece size set, a mixed color's total paint splits across its
-  // recipe by the integer part ratio, so each ingredient reads as the grams
-  // to weigh out instead of an abstract "N parts". Quoted by mass (not the
-  // color total's retail volume) since you hit the ratio on a scale; the
-  // per-ingredient grams still sum back to the color's total mass.
-  const mixComponentAmount = (parts: number) => {
-    if (!paintAmount || !paintMixRecipe) return null;
-    const totalParts = paintMixRecipe.components.reduce(
-      (sum, c) => sum + c.parts,
-      0
-    );
-    if (totalParts <= 0) return null;
-    return formatGrams((paintAmount.grams * parts) / totalParts);
-  };
+  const mixWeights = paintAmount && paintMixRecipe
+    ? splitMixGrams(paintAmount.grams, paintMixRecipe.components.map((item) => item.parts))
+    : undefined;
+  const amountLabel = paintTotalLabel ? `Total · ${paintTotalLabel}` : paintAmount?.shortLabel;
 
   const copyHex = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -293,29 +283,12 @@ export function ColorSwatch({
         <Trash2 className="h-3.5 w-3.5" />
       </Button>
 
-      {/* Bottom-left buy badge. With a square count entered it shows how
-          much of THIS color's paint to purchase for the piece (its even
-          share of the squares → volume); otherwise it falls back to the
-          "parts" count — how much of this color's paint the palette
-          consumes once mixing shares it (∞ = white/black, infinite supply).
-          Pinned to the bottom edge so it's always visible on mobile;
-          bottom-left keeps clear of the mobile remove button. */}
-      {!isPaintCard && (paintAmount ? (
+      {!isPaintCard && amountLabel && (
         <div className="pointer-events-none absolute bottom-1.5 left-1.5 z-40 inline-flex items-center gap-1 rounded-[10px] bg-black/40 px-1.5 py-1 text-[10px] font-semibold text-white ring-1 ring-white/25 backdrop-blur-sm transition-opacity sm:group-hover:opacity-0">
           <PaintBucket className="h-3 w-3 shrink-0" />
-          <span className="tabular-nums">{paintAmount.shortLabel}</span>
+          <span className="tabular-nums">{amountLabel}</span>
         </div>
-      ) : paintTotals && paintTotals.size > 0 ? (() => {
-        const parts = swatchParts(color, paintTotals);
-        return (
-          <div className="pointer-events-none absolute bottom-1.5 left-1.5 z-40 inline-flex items-center gap-1 rounded-[10px] bg-black/40 px-1.5 py-1 text-[10px] font-semibold text-white ring-1 ring-white/25 backdrop-blur-sm transition-opacity sm:group-hover:opacity-0">
-            <ShoppingCart className="h-3 w-3 shrink-0" />
-            <span className="tabular-nums">
-              {parts} part{parts === "1" ? "" : "s"}
-            </span>
-          </div>
-        );
-      })() : null)}
+      )}
 
       <div className={cn(
         "h-full flex flex-col justify-between",
@@ -453,18 +426,7 @@ export function ColorSwatch({
                   >
                     <Beaker className="h-3 w-3 shrink-0" />
                     <span className="min-w-0 whitespace-normal break-words">
-                      Mix{" "}
-                      {paintAmount
-                        ? paintMixRecipe.components
-                            .map(
-                              (c) =>
-                                mixComponentAmount(c.parts)?.shortLabel ??
-                                `${c.parts}`
-                            )
-                            .join(" + ")
-                        : paintMixRecipe.components
-                            .map((c) => c.parts)
-                            .join(" : ")}
+                      Mix {paintMixRecipe.components.map((c) => c.parts).join(" : ")}
                     </span>
                     <span className="shrink-0 tabular-nums opacity-80">
                       · {formatPaintMatchPercent(paintMixRecipe.deltaE)}
@@ -480,35 +442,27 @@ export function ColorSwatch({
                       {MIX_MODEL_DISCLAIMER}
                     </div>
                     <div className="space-y-1">
-                      {paintMixRecipe.components.map((component) => (
+                      {paintMixRecipe.components.map((component, componentIndex) => (
                         <div
                           key={`${component.paintColor.brand}-${
                             component.paintColor.code ??
                             component.paintColor.name
                           }-${component.paintColor.hex}`}
-                          className="flex items-center gap-2"
+                          className="flex flex-wrap items-center gap-x-1.5 gap-y-1 py-1"
                         >
-                          <span className="w-16 shrink-0 tabular-nums font-semibold">
-                            {paintAmount
-                              ? mixComponentAmount(component.parts)?.label ??
-                                `${component.parts} part${
-                                  component.parts === 1 ? "" : "s"
-                                }`
-                              : `${component.parts} part${
-                                  component.parts === 1 ? "" : "s"
-                                }`}
-                          </span>
                           <span
                             className="h-3 w-6 shrink-0 rounded-sm ring-1 ring-white/30"
                             style={{
                               backgroundColor: component.paintColor.hex,
                             }}
                           />
-                          <span className="min-w-0 whitespace-normal break-words">
-                            {component.paintColor.code
-                              ? `${component.paintColor.code} — `
-                              : ""}
-                            {component.paintColor.name}
+                          <span className="tabular-nums font-semibold">
+                            {mixWeights?.[componentIndex] !== undefined
+                              ? formatGrams(mixWeights[componentIndex]).label
+                              : formatParts(component.parts)}
+                          </span>
+                          <span className="w-full min-w-0 whitespace-normal break-words">
+                            {compactPaintLabel(purchaseLabel(component.paintColor))}
                           </span>
                         </div>
                       ))}
@@ -573,9 +527,9 @@ export function ColorSwatch({
 
         {/* Paint-card actions stay visible. On mobile, tapping the card edits it. */}
         <div className="flex flex-col gap-2">
-          {isPaintCard && (paintAmount || (paintTotals && paintTotals.size > 0)) && (
+          {isPaintCard && amountLabel && (
             <span className="w-fit rounded-md bg-black/70 px-2 py-1 text-xs font-medium text-white">
-              {paintAmount ? paintAmount.shortLabel : `${swatchParts(color, paintTotals!)} parts`}
+              {amountLabel}
             </span>
           )}
           <div className={cn("hidden sm:flex flex-wrap items-center gap-1 transition-opacity", !isPaintCard && "opacity-0 group-hover:opacity-100")}>

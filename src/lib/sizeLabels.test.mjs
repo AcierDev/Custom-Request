@@ -54,3 +54,8 @@ test("returns invalid shared size labels unchanged", () => {
   assert.equal(sizeToHeightInchesWidthFeetLabel("custom"), "custom");
   assert.equal(sizeToHeightInchesWidthFeetLabel(null), "");
 });
+
+test("vertical gallery sizes rotate the finished dimensions, including the mini panel", () => {
+  assert.equal(sizeToHeightInchesWidthFeetLabel("40 x 16", true), '120" × 4 feet');
+  assert.equal(sizeToHeightInchesWidthFeetLabel("14 x 7", true), '36" × 1.5 feet');
+});

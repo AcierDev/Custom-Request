@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   artCentricCamera,
+  checkWallReference,
   orderQuad,
   pixelToWall,
   solveWallPose,
@@ -119,4 +120,63 @@ test("both real sides solve the focal for a two-point-perspective photo", () => 
   assert.equal(both.focalSolved, true);
   assert.ok(Math.abs(both.focal - TRUE_FOCAL) / TRUE_FOCAL < 0.02, `focal ${both.focal}`);
   assert.ok(Math.abs(both.rectWidthIn - RECT_W) < 1.5);
+});
+
+
+const frontal = [
+  { x: 100, y: 100 }, { x: 900, y: 100 },
+  { x: 900, y: 700 }, { x: 100, y: 700 },
+];
+const checkFrontal = (known) => checkWallReference(frontal, 1000, 800, known);
+
+test("one measurement is sufficient and the default sample markers work on mobile photos", () => {
+  assert.equal(checkFrontal({ heightIn: 96 }).pose.rectWidthIn, 128);
+  assert.equal(checkFrontal({ widthIn: 128 }).pose.rectHeightIn, 96);
+  assert.equal(checkFrontal({ heightIn: 96, widthIn: 128 }).message, null);
+  for (const [width, height] of [[1920, 1080], [360, 820], [1536, 2048]]) {
+    const quad = [[.22, .14], [.78, .14], [.78, .72], [.22, .72]]
+      .map(([x, y]) => ({ x: x * width, y: y * height }));
+    const { pose, message } = checkWallReference(quad, width, height, { heightIn: 96 });
+    assert.ok(pose && pose.rectWidthIn > 0);
+    assert.equal(message, null);
+  }
+});
+
+test("incompatible measurements explain the inferred width instead of silently replacing the input", () => {
+  const conflict = checkFrontal({ heightIn: 96, widthIn: 60 });
+  assert.equal(conflict.pose, null);
+  assert.match(conflict.message, /128 in/);
+  const slight = checkFrontal({ heightIn: 96, widthIn: 122 });
+  assert.ok(slight.pose);
+  assert.match(slight.message, /height/);
+  for (const widthIn of [0, -10, NaN, Infinity]) {
+    assert.equal(checkFrontal({ heightIn: 96, widthIn }).pose, null);
+  }
+  assert.match(checkFrontal({}).message, /height or width/);
+});
+
+test("degenerate, crossed and nearly collinear dots never reach the renderer", () => {
+  const [a, b, c, d] = frontal;
+  for (const quad of [
+    [a, b, c, c], [a, b, d, c], [a, b, { x: 450, y: 400 }, d],
+    [a, b, { x: 900, y: 101 }, { x: 100, y: 101 }],
+    [a, b, c, { x: NaN, y: 600 }], [a, b],
+  ]) {
+    const result = checkWallReference(quad, 1000, 800, { heightIn: 96 });
+    assert.equal(result.pose, null);
+    assert.match(result.message, /corner/);
+  }
+});
+
+test("reliable oblique references with measured width, height or both remain placeable", () => {
+  const quad = corners(truePose());
+  for (const known of [{ heightIn: RECT_H }, { widthIn: RECT_W }, { widthIn: RECT_W, heightIn: RECT_H }]) {
+    const { pose, message } = checkWallReference(quad, IMAGE_W, IMAGE_H, known);
+    assert.equal(message, null);
+    assert.ok(Math.abs(pose.rectWidthIn - RECT_W) < 0.05);
+    assert.ok(Math.abs(pose.rectHeightIn - RECT_H) < 0.05);
+  }
+  assert.equal(checkWallReference(quad, IMAGE_W, IMAGE_H, {
+    widthIn: RECT_W / 2, heightIn: RECT_H,
+  }).pose, null);
 });

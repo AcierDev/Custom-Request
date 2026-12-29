@@ -113,3 +113,28 @@ test("still protects an actual color edit", () => {
 
   assert.equal(matchesSavedPalette, false);
 });
+
+const { paletteLoadDecision } = await import("./usePaletteLoadConfirm.ts");
+const { DEFAULT_PIECE_SIZE, hasPaletteChanges } = await import("../lib/paletteDraft.ts");
+
+test("identical saved designs are distinguished by ID, and draft edits are protected", () => {
+  const palette = { id: "first", colors: [SOURCE_COLOR] };
+  const state = {
+    customPalette: [SOURCE_COLOR],
+    savedPalettes: [palette, { ...palette, id: "second" }],
+    editingPaletteId: "first",
+    pieceSize: DEFAULT_PIECE_SIZE,
+  };
+  const another = { type: "saved", id: "second" };
+  assert.equal(paletteLoadDecision(state, another), "load");
+  assert.equal(hasPaletteChanges(state.customPalette, state.pieceSize, palette), false);
+  const changed = { ...state, pieceSize: { ...DEFAULT_PIECE_SIZE, squares: "400" } };
+  assert.equal(hasPaletteChanges(state.customPalette, changed.pieceSize, palette), true);
+  assert.equal(paletteLoadDecision(changed, another), "confirm");
+  assert.equal(paletteLoadDecision(changed, { type: "saved", id: "first" }), "resume");
+  assert.equal(paletteLoadDecision(changed, { type: "import" }), "confirm");
+  assert.equal(paletteLoadDecision(changed, { type: "version" }), "confirm");
+  assert.equal(paletteLoadDecision({
+    ...state, customPalette: [{ ...SOURCE_COLOR, extraPercent: 35 }],
+  }, another), "confirm");
+});

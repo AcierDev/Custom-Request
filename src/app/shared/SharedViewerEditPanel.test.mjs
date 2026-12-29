@@ -98,6 +98,8 @@ const panelProps = {
   onTimeOfDayChange: () => {},
   wallColor: "#d8d3ca",
   onWallColorChange: () => {},
+  showRoom: true,
+  onShowRoomChange: () => {},
 };
 
 test("shared edit surface presents every view-editing group", () => {
@@ -119,6 +121,8 @@ test("shared edit surface presents every view-editing group", () => {
     assert.doesNotMatch(openingTag, /\sopen(?:=|>)/);
   }
   assert.match(markup, /aria-label="Palette blend amount"/);
+  assert.match(markup, /aria-label="Room view"/);
+  assert.match(markup, /aria-checked="true"/);
 });
 
 test("mobile shared edit surface omits only its duplicate panel heading", () => {
@@ -127,6 +131,7 @@ test("mobile shared edit surface omits only its duplicate panel heading", () => 
     React.createElement(SharedViewerEditPanel, {
       ...panelProps,
       compactHeader: true,
+      showRoom: false,
     }),
   );
 
@@ -134,4 +139,22 @@ test("mobile shared edit surface omits only its duplicate panel heading", () => 
   assert.doesNotMatch(markup, /<h2[^>]*>Edit view<\/h2>/);
   assert.match(markup, /<h3[^>]*>Size<\/h3>/);
   assert.match(markup, /data-compact="true"/);
+  assert.match(markup, /aria-label="Room view"/);
+  assert.match(markup, /Picking a color turns on room view/);
+});
+
+test("choosing a swatch or a named paint reveals the room when hidden", () => {
+  const updates = [];
+  const panel = SharedViewerEditPanel({
+    ...panelProps,
+    showRoom: false,
+    onShowRoomChange: (value) => updates.push(value),
+    onWallColorChange: (value) => updates.push(value),
+  });
+  const sections = React.Children.toArray(panel.props.children.props.children);
+  const wall = sections.find((section) => section.props.title === "Wall color");
+  const pickers = React.Children.toArray(wall.props.children).filter((child) => child.props.onChange);
+  assert.equal(pickers.length, 2);
+  for (const picker of pickers) picker.props.onChange("#123456");
+  assert.deepEqual(updates, [true, "#123456", true, "#123456"]);
 });

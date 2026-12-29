@@ -1,5 +1,6 @@
 import { getCollection } from "./mongodb";
 import { ObjectId } from "mongodb";
+import { createHash } from "node:crypto";
 
 // Define the user data structure
 export interface UserData {
@@ -24,43 +25,49 @@ const COLLECTION_NAME = "userData";
  * Save user data to MongoDB
  * @param userId The user's ID
  * @param storeData The data to save
- * @returns The saved document ID
+ * @returns The document ID, or null if another tab has saved a newer revision.
  */
 export async function saveUserData(
   userId: string,
   storeData: any,
-  email?: string
-): Promise<string> {
+  email?: string,
+  expectedRevision?: number,
+): Promise<string | null> {
+  // Older clients only send the next version. They started at 1 in memory,
+  // so their first write may be v2 even when storage hasn't been created.
+  const next = storeData?.dataSyncVersion;
+  const previous = expectedRevision === undefined ? next - 1 : expectedRevision;
+  if (!Number.isSafeInteger(next) || !Number.isSafeInteger(previous) ||
+      previous < 0 || next !== previous + 1) return null;
+  // An old tab can send v2 after restoring an empty workspace. It has no
+  // proof it ever saw v1, so only a client explicitly based on v1 can
+  // advance it. Both initial formats still accept unversioned documents.
+  const allowInitial = previous === 0 || (expectedRevision === undefined && next === 2);
   try {
     const collection = await getCollection(COLLECTION_NAME);
-
-    // Check if user data already exists
-    const existingData = await collection.findOne({ userId });
-
-    if (existingData) {
-      // Update existing document
-      await collection.updateOne(
-        { userId },
-        {
-          $set: {
-            storeData,
-            email, // Include email in the update
-            lastUpdated: new Date(),
-          },
-        }
-      );
-      return existingData._id.toString();
-    } else {
-      // Create new document
-      const result = await collection.insertOne({
+    const fields = { storeData, email, lastUpdated: new Date() };
+    // Check and advance the revision atomically, including for old documents
+    // with an ordinary ObjectId and no version field.
+    const updated = await collection.findOneAndUpdate(
+      {
         userId,
-        email, // Include email in the new document
-        storeData,
-        lastUpdated: new Date(),
-      });
-      return result.insertedId.toString();
+        "storeData.dataSyncVersion": allowInitial ? { $in: [0, null] } : previous,
+      },
+      { $set: fields },
+      { projection: { _id: 1 } },
+    );
+    if (updated) return updated._id.toString();
+    if (!allowInitial || await collection.findOne({ userId }, { projection: { _id: 1 } })) {
+      return null;
     }
+
+    // Concurrent first saves must collide on the existing unique _id index.
+    // No new index or migration of existing user documents is necessary.
+    const _id = new ObjectId(createHash("sha256").update(userId).digest().subarray(0, 12));
+    const created = await collection.insertOne({ _id, userId, ...fields });
+    return created.insertedId.toString();
   } catch (error) {
+    if ((error as { code?: number })?.code === 11000) return null;
     console.error("Error saving user data:", error);
     throw new Error("Failed to save user data");
   }
@@ -145,13 +152,14 @@ export async function deleteUserData(userId: string): Promise<boolean> {
  */
 export async function handleSaveUserData(req: any, res: any) {
   try {
-    const { userId, storeData } = req.body;
+    const { userId, storeData, email, expectedRevision } = req.body;
 
     if (!userId || !storeData) {
       return res.status(400).json({ error: "Missing required fields" });
     }
 
-    const docId = await saveUserData(userId, storeData);
+    const docId = await saveUserData(userId, storeData, email, expectedRevision);
+    if (docId === null) return res.status(409).json({ error: "Workspace changed" });
     return res.status(200).json({ success: true, docId });
   } catch (error) {
     console.error("API error saving user data:", error);

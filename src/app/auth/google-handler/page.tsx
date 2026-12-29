@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { finishProviderSignIn, readProviderProfile } from "@/lib/studioNavigation";
 import { Loader2 } from "lucide-react";
 
 // Create a separate client component that uses useSearchParams
@@ -15,27 +16,20 @@ function GoogleAuthHandlerContent() {
 
     if (error) {
       console.error("Authentication error:", error);
-      router.push(`/sign-in?error=${error}`);
+      router.replace(`/sign-in?error=${encodeURIComponent(error)}`);
       return;
     }
 
     if (!token) {
-      router.push("/sign-in?error=no_token");
+      router.replace("/sign-in?error=no_token");
       return;
     }
 
     try {
-      // Decode the token
-      const userData = JSON.parse(Buffer.from(token, "base64").toString());
-
-      // Store user data in localStorage
-      localStorage.setItem("everwood_user", JSON.stringify(userData));
-
-      // Redirect to the app
-      router.push("/sign-in?onboarding=true");
+      finishProviderSignIn(readProviderProfile(token));
     } catch (error) {
       console.error("Error processing authentication:", error);
-      router.push("/sign-in?error=processing");
+      router.replace("/sign-in?error=processing");
     }
   }, [router, searchParams]);
 

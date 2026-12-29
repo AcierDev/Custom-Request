@@ -82,3 +82,31 @@ test("desktop Share Design action fully rounds the dock end-cap", () => {
   assert.doesNotMatch(markup, /\brounded-md\b/);
   assert.match(markup, />Share Design</);
 });
+
+const { ShareLinkControls } = await import("./ShareLinkControls.tsx");
+
+test("pending and failed links expose no copy or open actions", () => {
+  const render = (url) => renderToStaticMarkup(
+    React.createElement(ShareLinkControls, { url, retry() {} }),
+  );
+  const pending = render(undefined);
+  const failed = render(null);
+  assert.match(pending, /Creating link/);
+  assert.match(failed, /role="alert"/);
+  assert.match(failed, /Try again/);
+  assert.doesNotMatch(pending + failed, /Copy link|href=|readonly/i);
+});
+
+test("a ready share has a selectable fallback, named actions and a real link", () => {
+  const url = "https://custom.everwood.shop/shared/one";
+  const markup = renderToStaticMarkup(
+    React.createElement(ShareLinkControls, { url, retry() {} }),
+  );
+  assert.match(markup, /aria-label="Share link"/);
+  assert.match(markup, /readOnly/i);
+  assert.ok(markup.includes(`value="${url}"`));
+  assert.ok(markup.includes(`href="${url}"`));
+  assert.match(markup, /Copy link/);
+  assert.match(markup, /Open/);
+  assert.match(markup, /rel="noopener noreferrer"/);
+});

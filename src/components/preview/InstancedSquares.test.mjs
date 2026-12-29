@@ -145,3 +145,54 @@ test("committing imperatively populated square buffers requests a demand frame",
   geometry.dispose();
   material.dispose();
 });
+
+test("large designs preserve the complete rendered grid and AR geometry", async () => {
+  // Capture props at the WebGL boundary so the real grid builder can run
+  // without a GPU. Only the draw call is replaced.
+  const probe = "data:text/javascript," + encodeURIComponent(
+    "export let cells; export function InstancedSquares({instances}) { cells = instances; return null; }",
+  );
+  const hook = registerHooks({
+    resolve(specifier, context, next) {
+      if (specifier === "./InstancedSquares" && context.parentURL?.endsWith("/GeometricPattern.tsx")) {
+        return { url: probe, shortCircuit: true };
+      }
+      return next(specifier, context);
+    },
+  });
+  try {
+    const { createElement } = await import("react");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { GeometricPattern } = await import("./GeometricPattern.tsx");
+    const { resolveFinalSquareInstances } = await import("../../lib/ar/artSnapshot.ts");
+    const geometry = await import(probe);
+    const { getColorEntries, generateColorMap } = await import("./patternUtils.ts");
+    const entries = getColorEntries("Nevada", []);
+    assert.equal(entries.length, 10);
+    for (const [orientation, isReversed] of [["horizontal", false], ["vertical", true]]) {
+      const width = 24, height = 12;
+      renderToStaticMarkup(createElement(GeometricPattern, {
+        showColorInfo: false,
+        customDesign: { dimensions: { width, height }, selectedDesign: "Nevada", orientation,
+          colorPattern: "fade", isReversed, isRotated: false, useMini: false },
+      }));
+      const expected = generateColorMap(width, height, entries, orientation, "fade", isReversed, false, "Nevada", 0);
+      const rendered = resolveFinalSquareInstances(geometry.cells, 0);
+      assert.equal(rendered.length, width * height);
+      for (const { x, y, color } of rendered) {
+        assert.equal(color.toUpperCase(), entries[expected[x][y]][1].hex.toUpperCase(), orientation + " " + x + "," + y);
+      }
+    }
+    for (const [width, height] of [[50, 50], [51, 50], [100, 100]]) {
+      renderToStaticMarkup(createElement(GeometricPattern, {
+        showColorInfo: false,
+        customDesign: { dimensions: { width, height } },
+      }));
+      assert.equal(geometry.cells.length, width * height);
+      const art = resolveFinalSquareInstances(geometry.cells, 0);
+      assert.equal(new Set(art.map(({ x, y }) => y * width + x)).size, width * height);
+    }
+  } finally {
+    hook.deregister();
+  }
+});

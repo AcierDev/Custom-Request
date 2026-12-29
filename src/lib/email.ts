@@ -269,10 +269,10 @@ function getWelcomeTemplate(name: string): string {
           <ul>
             <li>Create beautiful custom designs</li>
             <li>Share your designs with others</li>
-            <li>Order high-quality products with your designs</li>
+            <li>Preview your artwork in a photo of your room</li>
           </ul>
           <div style="text-align: center;">
-            <a href="${appUrl("/order", DEFAULT_EMAIL_LINK_ORIGIN)}" class="button">Start Creating</a>
+            <a href="${appUrl("/welcome", DEFAULT_EMAIL_LINK_ORIGIN)}" class="button">Start Creating</a>
           </div>
         </div>
         <div class="footer">

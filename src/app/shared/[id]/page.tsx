@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { appPath } from "@/lib/appPaths";
 import { AnimatePresence, motion } from "framer-motion";
@@ -10,6 +10,7 @@ import {
   Eye,
   EyeOff,
   ImageOff,
+  Scan,
   X,
   Info,
 } from "lucide-react";
@@ -18,6 +19,9 @@ import {
   type ShareableState,
 } from "@/store/customStore";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { copyShareLink } from "@/components/shareLink";
+import { shouldToggleViewerControls } from "@/lib/viewerShortcuts";
 import { GalleryArtScene } from "@/components/preview/GalleryArtScene";
 import { SharedBrandPill } from "./SharedBrandPill";
 import { SharedImageSaveAction } from "./SharedImageSaveAction";
@@ -45,10 +49,8 @@ import {
   DEFAULT_LAMP_ON,
   toggleLampAtTimeOfDay,
 } from "@/components/preview/lampInteraction";
-import {
-  VIEWER_GLASS_BACKDROP_CLASS,
-  VIEWER_GLASS_SHEET_CLASS,
-} from "@/components/preview/viewerGlass";
+import * as Panel from "@radix-ui/react-dialog";
+import { ARTWORK_OPTIONS_PANEL } from "@/components/preview/viewerGlass";
 import {
   copyPaletteHex,
   createPaletteCopyHandlers,
@@ -66,10 +68,10 @@ import { readSpecParam } from "@/lib/previewSpecParam";
 // Network requests that hang shouldn't strand the recipient on a loader.
 const FETCH_TIMEOUT_MS = 10000;
 const SHARED_IMAGE_EXPORT_FILENAME = "shared-art-render.png";
-const SHARED_ACTIONS_CLASS = "z-50 flex items-center gap-2";
+const SHARED_ACTIONS_CLASS = "z-40 flex items-center gap-1 sm:gap-2 [&_button]:!bg-slate-950/85 [&_button]:bg-none [&_button]:text-slate-100 [&_button:hover]:!bg-slate-800";
 const SHARED_ACTION_BUTTON_CLASS =
   "rounded-full glass-surface hover:bg-gray-900/50 hover:border-white/30 transition-colors";
-const SHARED_ICON_BUTTON_CLASS = "h-9 w-9";
+const SHARED_ICON_BUTTON_CLASS = "h-10 w-10 sm:h-9 sm:w-9";
 const SHARED_ACTION_ICON_CLASS = "h-4 w-4 text-gray-200";
 const MOBILE_CTA_PORTRAIT_CLASS =
   "fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))]";
@@ -79,15 +81,16 @@ const PHONE_LANDSCAPE_AR_CLASS =
   "px-2 text-[10px] leading-tight [&_svg]:hidden [&_span]:whitespace-normal";
 const SHARED_EDIT_PANEL_DESKTOP_WIDTH_CLASS = "w-80";
 const SHARED_MOBILE_SHEET_CONTENT_CLASS =
-  "max-h-[calc(76dvh-4.5rem)] overflow-y-auto px-2 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 no-scrollbar";
+  "min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3 pt-2";
 const PALETTE_COPY_FEEDBACK_MS = 1600;
 // Only show the view count once it reads as real social proof, never
 // "Viewed 1 time".
 const VIEW_COUNT_THRESHOLD = 5;
 
-type ErrorKind = "notfound" | "network";
+type ErrorKind = "notfound" | "network" | "invalid";
 
 interface SharedDesignData {
+  title?: string | null;
   shareId: string;
   designData: ShareableState;
   createdAt: string;
@@ -115,15 +118,19 @@ export default function SharedDesignPage() {
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ErrorKind | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [manualLink, setManualLink] = useState("");
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // ?capture=1 (see lib/captureMode.ts): no chrome, art framed tightly, so a
   // plain screenshot is a finished preview. Read once on mount.
   const captureOptions = useCaptureOptions();
   const [showUIPreference, setShowUI] = useState(true);
   const showUI = showUIPreference && !captureOptions.enabled;
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [resetView, setResetView] = useState(0);
   const [sheetTab, setSheetTab] = useState<SharedMobilePanel>("about");
-  const [placardOpen, setPlacardOpen] = useState(true);
+  const [placardOpen, setPlacardOpen] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const {
     isSavingImage,
@@ -149,19 +156,23 @@ export default function SharedDesignPage() {
   useInitialRoomViewDefault(setShowRoom);
 
   const dimensions = useCustomStore((s) => s.dimensions);
+  const vertical = useCustomStore((s) => s.orientation === "vertical");
+  const size = sizeToHeightInchesWidthFeetLabel(`${dimensions.width} x ${dimensions.height}`, vertical);
   const selectedDesign = useCustomStore((s) => s.selectedDesign);
   const customPalette = useCustomStore((s) => s.customPalette);
   const loadFromDatabaseData = useCustomStore((s) => s.loadFromDatabaseData);
   const setAutoSaveEnabled = useCustomStore((s) => s.setAutoSaveEnabled);
 
-  // This is a read-only preview of SOMEONE ELSE'S design. Loading it into
-  // the store would otherwise let the global 30s autosave overwrite the
-  // recipient's own saved work. Pause autosave for the visit, then restore
-  // whatever it was before (the user may have turned it off in /profile).
-  useEffect(() => {
-    const prev = useCustomStore.getState().autoSaveEnabled;
+  // The gallery temporarily borrows the editor's renderer and store. Restore
+  // the complete editor snapshot (including unsaved history) before allowing
+  // save subscriptions to observe any changes on the next page.
+  useLayoutEffect(() => {
+    const previous = useCustomStore.getState();
     setAutoSaveEnabled(false);
-    return () => setAutoSaveEnabled(prev);
+    return () => {
+      useCustomStore.setState({ ...previous, autoSaveEnabled: false });
+      setAutoSaveEnabled(previous.autoSaveEnabled);
+    };
   }, [setAutoSaveEnabled]);
 
   useEffect(() => {
@@ -187,7 +198,7 @@ export default function SharedDesignPage() {
       const previewSpec = readSpecParam(window.location.search);
       if (previewSpec) {
         try {
-          const { designData } = await fetchPreviewDesign(previewSpec, controller.signal);
+          const { designData, title } = await fetchPreviewDesign(previewSpec, controller.signal);
           if (!isActive()) return;
           const shareable = designData as unknown as ShareableState;
           if (loadFromDatabaseData(shareable)) {
@@ -195,14 +206,16 @@ export default function SharedDesignPage() {
             setSharedDesign({
               shareId,
               designData: shareable,
+              title,
               createdAt: new Date().toISOString(),
               accessCount: 0,
             });
           } else {
-            setError("notfound");
+            setError("invalid");
           }
-        } catch {
-          if (isActive()) setError("notfound");
+        } catch (cause) {
+          if (isActive()) setError(cause instanceof TypeError || controller.signal.aborted ||
+            (cause instanceof Error && cause.name === "AbortError") ? "network" : "invalid");
         } finally {
           if (isActive()) setLoading(false);
         }
@@ -284,17 +297,15 @@ export default function SharedDesignPage() {
       active = false;
       controller.abort();
     };
-  }, [shareId, runFetch]);
+  }, [shareId, runFetch, retryCount]);
 
-  // User-initiated retry from the error state (not tied to a mount).
-  const retry = useCallback(() => {
-    runFetch(new AbortController(), () => true);
-  }, [runFetch]);
+  // Retries use the same abort and stale-response guards as the first request.
+  const retry = useCallback(() => setRetryCount((count) => count + 1), []);
 
   // "h" toggles chrome, matching the main viewer.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "h" || e.key === "H") setShowUI((v) => !v);
+      if (shouldToggleViewerControls(e)) setShowUI((v) => !v);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -308,21 +319,24 @@ export default function SharedDesignPage() {
   // lib/captureMode.ts); the fallback flags it anyway so a script never hangs.
   const handleCaptureFramed = useCaptureReady(captureOptions.enabled, loading || error !== null);
 
+  useEffect(() => () => {
+    if (copyTimer.current !== null) clearTimeout(copyTimer.current);
+  }, []);
+
   const handleCopyLink = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      /* clipboard unavailable — silent */
-    }
+    const url = window.location.href;
+    const success = await copyShareLink(url);
+    if (copyTimer.current !== null) clearTimeout(copyTimer.current);
+    setCopied(success);
+    if (success) copyTimer.current = setTimeout(() => setCopied(false), 2000);
+    else setManualLink(url);
   }, []);
 
   const palette = useMemo(
     () => buildPalette(selectedDesign, customPalette),
     [selectedDesign, customPalette]
   );
-  const pieceName = designName(selectedDesign);
+  const pieceName = sharedDesign?.title?.trim() || designName(selectedDesign);
 
   if (loading) return <LoadingState reducedMotion={reducedMotion} />;
   if (error) return <ErrorState kind={error} onRetry={retry} />;
@@ -342,19 +356,23 @@ export default function SharedDesignPage() {
 
   return (
     <div
-      className="relative h-dvh w-full overflow-hidden select-none bg-[#b8b2a4]"
+      className={cn("relative h-dvh w-full overflow-hidden select-none", capturing || showRoom ? "bg-[#b8b2a4]" : "bg-[#111827]")}
       style={pageBackground ? { backgroundColor: pageBackground } : undefined}
     >
       {/* The gallery scene — the art hung in the furnished room. */}
       <div className="fixed inset-0 z-0">
         <GalleryArtScene
+          controlsVisible={showUI}
+          sheetOpen={sheetOpen && isMobile}
+          detailsOpen={!isMobile && placardOpen}
+          resetView={resetView}
           timeOfDay={timeOfDay}
           lampOn={lampOn}
           onLampToggle={handleLampToggle}
           wallColor={capturing && captureOptions.wallColor ? captureOptions.wallColor : wallColor}
           showRoom={capturing ? captureOptions.showRoom : showRoom}
           showColorInfo={false}
-          autoOrbit={!reducedMotion && !capturing}
+          autoOrbit={!reducedMotion && !capturing && resetView === 0}
           isMobile={isMobile}
           className="w-full h-full"
           onCaptureReady={setCaptureFourAngleImage}
@@ -373,6 +391,7 @@ export default function SharedDesignPage() {
             transition={{ duration: 0.3 }}
             className={cn(
               "absolute z-40",
+              sheetOpen && "invisible",
               isMobile ? "top-3 left-3" : "top-5 left-5"
             )}
           >
@@ -391,11 +410,13 @@ export default function SharedDesignPage() {
             exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
             transition={{ duration: 0.3, delay: 0.05 }}
             className={cn(
-              "absolute top-5 right-5 z-40 max-h-[calc(100dvh-2.5rem)] overflow-y-auto no-scrollbar",
+              "absolute top-5 right-5 z-40 max-h-[calc(100dvh-6.5rem)] overflow-y-auto overscroll-contain rounded-[1.4rem] bg-slate-950/90 shadow-xl no-scrollbar [&_.text-slate-500]:text-slate-300",
               SHARED_EDIT_PANEL_DESKTOP_WIDTH_CLASS,
             )}
           >
             <SharedViewerEditPanel
+              showRoom={showRoom}
+              onShowRoomChange={setShowRoom}
               timeOfDay={timeOfDay}
               onTimeOfDayChange={setTimeOfDay}
               wallColor={wallColor}
@@ -414,12 +435,11 @@ export default function SharedDesignPage() {
             animate={reducedMotion ? undefined : { opacity: 1, y: 0 }}
             exit={reducedMotion ? undefined : { opacity: 0, y: 12 }}
             transition={{ duration: 0.35, delay: 0.1 }}
-            className="absolute bottom-6 left-6 z-40 w-[20rem]"
+            className="absolute bottom-6 left-6 z-40 w-80"
           >
             <Placard
               name={pieceName}
-              width={dimensions.width}
-              height={dimensions.height}
+              size={size}
               palette={palette}
               createdAt={sharedDesign.createdAt}
               accessCount={sharedDesign.accessCount}
@@ -442,7 +462,8 @@ export default function SharedDesignPage() {
             exit={reducedMotion ? undefined : { opacity: 0, y: 16 }}
             transition={{ duration: 0.35, delay: 0.15 }}
             className={cn(
-              "z-50",
+              "z-40",
+              sheetOpen && "invisible",
               isMobile
                 ? isPhoneLandscape
                   ? PHONE_LANDSCAPE_CTA_CLASS
@@ -469,9 +490,22 @@ export default function SharedDesignPage() {
       <div
         className={cn(
           SHARED_ACTIONS_CLASS,
+          sheetOpen && "invisible",
           isMobile ? "fixed top-3 right-3" : "absolute bottom-6 right-6"
         )}
       >
+        {showUI && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Fit artwork"
+            title="Fit artwork"
+            className={cn(SHARED_ACTION_BUTTON_CLASS, SHARED_ICON_BUTTON_CLASS)}
+            onClick={() => setResetView(n => n + 1)}
+          >
+            <Scan className={SHARED_ACTION_ICON_CLASS} />
+          </Button>
+        )}
         {showUI && (
           <SharedImageSaveAction
             isMobile={isMobile}
@@ -503,24 +537,14 @@ export default function SharedDesignPage() {
       )}
 
       {/* ── Mobile Details / Edit panel sheet ───────────────────────── */}
-      <AnimatePresence>
-        {sheetOpen && isMobile && (
-          <>
-            <motion.button
-              aria-label="Close panel"
-              className={VIEWER_GLASS_BACKDROP_CLASS}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setSheetOpen(false)}
-            />
-            <motion.div
-              className={VIEWER_GLASS_SHEET_CLASS}
-              initial={{ y: "105%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "105%" }}
-              transition={{ type: "spring", stiffness: 420, damping: 36 }}
-            >
+      <Panel.Root open={sheetOpen && isMobile} onOpenChange={setSheetOpen}>
+        <Panel.Portal>
+          <Panel.Overlay className="fixed inset-0 z-40 bg-transparent" />
+          <Panel.Content
+            aria-describedby={undefined}
+            className={cn(ARTWORK_OPTIONS_PANEL, "flex flex-col border border-white/15 bg-slate-950/95 text-slate-100 backdrop-blur-xl [&_.text-slate-500]:text-slate-400")}
+          >
+            <Panel.Title className="sr-only">{sheetTab === "about" ? "Artwork details" : "Edit preview"}</Panel.Title>
               <SharedMobilePanelHeader
                 panel={sheetTab}
                 onClose={() => setSheetOpen(false)}
@@ -530,8 +554,7 @@ export default function SharedDesignPage() {
                   <div className="px-2 py-2">
                     <Placard
                       name={pieceName}
-                      width={dimensions.width}
-                      height={dimensions.height}
+                      size={size}
                       palette={palette}
                       createdAt={sharedDesign.createdAt}
                       accessCount={sharedDesign.accessCount}
@@ -548,13 +571,15 @@ export default function SharedDesignPage() {
                           ) : (
                             <Copy className="h-3.5 w-3.5" />
                           )}
-                          {copied ? "Copied" : "Copy link"}
+                          <span aria-live="polite">{copied ? "Copied" : "Copy link"}</span>
                         </button>
                       }
                     />
                   </div>
                 ) : (
                   <SharedViewerEditPanel
+                    showRoom={showRoom}
+                    onShowRoomChange={setShowRoom}
                     timeOfDay={timeOfDay}
                     onTimeOfDayChange={setTimeOfDay}
                     wallColor={wallColor}
@@ -563,10 +588,25 @@ export default function SharedDesignPage() {
                   />
                 )}
               </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+          </Panel.Content>
+        </Panel.Portal>
+      </Panel.Root>
+      <Dialog open={!!manualLink} onOpenChange={(open) => !open && setManualLink("")}>
+        <DialogContent className="sm:max-w-md">
+          <DialogTitle>Copy design link</DialogTitle>
+          <DialogDescription>
+            Automatic copying is unavailable. Select the link below and choose Copy.
+          </DialogDescription>
+          <input
+            aria-label="Design link"
+            readOnly
+            value={manualLink}
+            onFocus={(event) => event.currentTarget.select()}
+            onClick={(event) => event.currentTarget.select()}
+            className="min-w-0 w-full select-text rounded-md border border-white/20 bg-slate-950 p-3 text-base text-white"
+          />
+        </DialogContent>
+      </Dialog>
       <PhotoRenderProgress progress={renderProgress} onCancel={cancelRender} onDownload={downloadImage} />
     </div>
   );
@@ -578,8 +618,7 @@ export default function SharedDesignPage() {
 
 function Placard({
   name,
-  width,
-  height,
+  size,
   palette,
   createdAt,
   accessCount,
@@ -591,8 +630,7 @@ function Placard({
   footerAction,
 }: {
   name: string;
-  width: number;
-  height: number;
+  size: string;
   palette: PaletteColor[];
   createdAt: string;
   accessCount: number;
@@ -607,11 +645,11 @@ function Placard({
     <>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="font-serif text-[1.35rem] leading-tight text-white">
+          <h2 className="break-words font-serif text-[1.35rem] leading-tight text-white">
             {name}
           </h2>
           <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.14em] text-slate-400">
-            {sizeLabel(width, height)}
+            {size}
           </p>
         </div>
         {collapsible && (
@@ -619,7 +657,7 @@ function Placard({
             type="button"
             onClick={onToggle}
             aria-label="Collapse details"
-            className="shrink-0 rounded-full p-1 text-slate-400 hover:bg-white/10 hover:text-white"
+            className="shrink-0 rounded-full p-2 text-slate-300 hover:bg-white/10 hover:text-white"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -630,7 +668,7 @@ function Placard({
 
       <PaletteStory palette={palette} reducedMotion={reducedMotion} />
 
-      <div className="mt-3.5 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+      <div className="mt-3.5 flex items-center justify-between gap-2 text-xs text-slate-300">
         <span>{relativeDate(createdAt)}</span>
         {footerAction ? (
           footerAction
@@ -643,23 +681,26 @@ function Placard({
 
   if (bare) return <div>{body}</div>;
 
-  // The placard reads as a physical label resting near the wall — a warm,
-  // low-blur glass tile, deliberately distinct from the app's cool indigo
-  // builder panels.
   const tile =
-    "rounded-2xl border border-white/10 bg-[rgba(22,19,16,0.6)] p-4 shadow-2xl backdrop-blur-md";
+    "max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain rounded-2xl border border-white/15 bg-slate-950/90 p-4 shadow-2xl backdrop-blur-xl";
 
   if (collapsible && !open) {
     return (
       <button
         type="button"
         onClick={onToggle}
-        className={cn(
-          "flex items-center gap-2 rounded-full border border-white/10 bg-[rgba(22,19,16,0.6)] px-4 py-2.5 shadow-2xl backdrop-blur-md transition-colors hover:border-white/25"
-        )}
+        aria-label={`Artwork details for ${name}`}
+        aria-expanded={false}
+        className="flex max-w-full items-center gap-3 rounded-2xl border border-white/15 bg-slate-950/90 px-4 py-2.5 text-left shadow-xl backdrop-blur-xl transition-colors hover:bg-slate-800"
       >
-        <Info className="h-4 w-4 text-slate-300" />
-        <span className="text-sm font-medium text-white">{name}</span>
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-semibold text-white">{name}</span>
+          <span className="block text-xs text-slate-300">{size}</span>
+        </span>
+        <span aria-hidden className="flex h-6 w-14 shrink-0 overflow-hidden rounded-md">
+          {palette.map((c, i) => <span key={i} className="flex-1" style={{ backgroundColor: c.hex }} />)}
+        </span>
+        <Info className="size-4 shrink-0 text-slate-200" />
       </button>
     );
   }
@@ -752,7 +793,7 @@ function PaletteStory({
                 className="h-3.5 w-3.5 rounded-full ring-1 ring-black/30"
                 style={{ backgroundColor: c.hex }}
               />
-              <span className="text-[11px] text-slate-300">
+              <span className="text-xs text-slate-200">
                 {copiedHex === normalizedHex
                   ? `Copied ${normalizedHex}`
                   : c.name}
@@ -764,7 +805,7 @@ function PaletteStory({
       <span className="sr-only" role="status" aria-live="polite">
         {copiedHex ? `Copied ${copiedHex}` : ""}
       </span>
-      <p className="text-[11px] text-slate-500">
+      <p className="text-xs text-slate-300">
         {palette.length} solid hardwood tone{palette.length === 1 ? "" : "s"}
       </p>
     </div>
@@ -807,13 +848,13 @@ function CtaBar({
   }
 
   return (
-    <div className="flex items-center rounded-full glass-surface px-2 py-1.5 shadow-xl">
+    <div className="flex items-center rounded-full border border-white/15 bg-slate-950/90 px-2 py-1.5 shadow-xl backdrop-blur-lg">
       <ARButton variant="shared" className="h-9 px-3 text-xs" />
       <Button
         type="button"
         variant="ghost"
         onClick={onCopy}
-        aria-label="Copy link"
+        aria-label={copied ? "Link copied" : "Copy link"}
         className={cn(
           "h-9 gap-1.5 rounded-full px-3 text-xs font-medium transition-colors",
           copied
@@ -822,7 +863,7 @@ function CtaBar({
         )}
       >
         {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-        <span>{copied ? "Link copied" : "Copy link"}</span>
+        <span aria-live="polite">{copied ? "Link copied" : "Copy link"}</span>
       </Button>
     </div>
   );
@@ -869,6 +910,7 @@ function ErrorState({
   onRetry: () => void;
 }) {
   const notFound = kind === "notfound";
+  const invalid = kind === "invalid";
   return (
     <div className="relative grid h-dvh w-full place-items-center overflow-hidden bg-[#b8b2a4] px-4">
       <div
@@ -883,14 +925,16 @@ function ErrorState({
           <ImageOff className="h-6 w-6 text-slate-300" />
         </div>
         <h1 className="font-serif text-xl text-white">
-          {notFound ? "This piece isn't available" : "We couldn't load this piece"}
+          {invalid ? "Incomplete preview link" : notFound ? "This piece isn't available" : "We couldn't load this piece"}
         </h1>
         <p className="mt-2 text-sm text-slate-400">
-          {notFound
+          {invalid
+            ? "This link is missing valid design details. Ask the sender for a new link."
+            : notFound
             ? "The shared link may have expired or been removed."
             : "Check your connection and try again."}
         </p>
-        {!notFound && (
+        {kind === "network" && (
           <div className="mt-6 flex flex-col gap-2.5">
             <Button
               onClick={onRetry}
@@ -921,14 +965,6 @@ function designName(selectedDesign: string): string {
   if (!selectedDesign || selectedDesign === ItemDesigns.Custom)
     return "Custom Piece";
   return titleCase(selectedDesign);
-}
-
-/**
- * Customer-facing physical size. Height is shown first in inches, followed
- * by width in feet.
- */
-function sizeLabel(width: number, height: number): string {
-  return sizeToHeightInchesWidthFeetLabel(`${width} x ${height}`);
 }
 
 /** Build the placard palette for both custom palettes and official designs. */

@@ -63,7 +63,7 @@ export function PatternEditorSurface({
               </span>
             </div>
             <p className="mt-0.5 truncate text-[0.67rem] text-slate-500">
-              Paint, turn, and refine individual squares
+              Paint and rotate squares
             </p>
           </div>
         </div>

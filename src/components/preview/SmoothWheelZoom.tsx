@@ -16,6 +16,7 @@ const WHEEL_ZOOM_SETTLE_DISTANCE = 0.001;
 
 interface SmoothWheelZoomProps {
   minimumDistanceEpsilon: number;
+  resetView?: number;
 }
 
 type OrbitControlsLike = {
@@ -30,6 +31,7 @@ type OrbitControlsLike = {
  * then eases both toward their target with the shared 5% zoom damping. */
 export function SmoothWheelZoom({
   minimumDistanceEpsilon,
+  resetView = 0,
 }: SmoothWheelZoomProps) {
   const camera = useThree((state) => state.camera);
   const controls = useThree((state) => state.controls) as
@@ -41,6 +43,12 @@ export function SmoothWheelZoom({
   const inputMode = useRef<WheelZoomInput | null>(null);
   const lastWheelEventAt = useRef(Number.NEGATIVE_INFINITY);
   const isAnimating = useRef(false);
+  useEffect(() => {
+    isAnimating.current = false;
+    targetDistance.current = Number.NaN;
+    inputMode.current = null;
+    lastWheelEventAt.current = Number.NEGATIVE_INFINITY;
+  }, [resetView]);
 
   useEffect(() => {
     if (!controls) return;

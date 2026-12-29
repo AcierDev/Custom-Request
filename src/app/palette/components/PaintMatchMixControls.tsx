@@ -16,7 +16,7 @@ const PALETTE_MIX_SOURCE: MixSource = "palette";
 const CONTROL_CLASS =
   "flex h-9 shrink-0 cursor-pointer select-none items-center gap-1.5 rounded-[10px] border border-white/10 bg-gray-900/80 px-3 text-sm text-slate-300";
 const MIX_SOURCE_TRIGGER_CLASS =
-  "h-9 w-64 shrink-0 rounded-[10px] border-white/10 bg-gray-900/80 text-slate-200 focus:ring-violet-500";
+  "h-9 w-full sm:w-64 shrink-0 rounded-[10px] border-white/10 bg-gray-900/80 text-slate-200 focus:ring-violet-500";
 const ACTIVE_MIX_CLASS = "bg-violet-500/10 ring-1 ring-violet-400/25";
 const INACTIVE_MIX_CLASS = "ring-1 ring-transparent";
 const DISABLED_CONTROL_CLASS = "cursor-not-allowed opacity-50";

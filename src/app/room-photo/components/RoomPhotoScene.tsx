@@ -71,6 +71,7 @@ interface RoomPhotoSceneProps {
   /** Art extent in scene units (for the drop shadow card). */
   artSize: { width: number; height: number };
   exportRef: MutableRefObject<RoomPhotoExportHandle | null>;
+  onReadyChange: (ready: boolean) => void;
 }
 
 function PhotoCamera({
@@ -195,7 +196,9 @@ function KeepAliveRedraw() {
   return null;
 }
 
-function ExportBridge({ exportRef }: Pick<RoomPhotoSceneProps, "exportRef">) {
+function ExportBridge({
+  exportRef, onReadyChange,
+}: Pick<RoomPhotoSceneProps, "exportRef" | "onReadyChange">) {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const camera = useThree((s) => s.camera);
@@ -210,27 +213,36 @@ function ExportBridge({ exportRef }: Pick<RoomPhotoSceneProps, "exportRef">) {
         const prevRatio = gl.getPixelRatio();
         const cssSize = gl.getSize(new THREE.Vector2());
         const prevAspect = cam.aspect;
-        gl.setPixelRatio(1);
-        gl.setSize(width, height, false);
-        cam.aspect = width / height;
-        cam.updateProjectionMatrix();
-        gl.render(scene, camera);
+        if (gl.getContext().isContextLost()) return null;
         const out = document.createElement("canvas");
         out.width = width;
         out.height = height;
-        out.getContext("2d")?.drawImage(gl.domElement, 0, 0, width, height);
-        gl.setPixelRatio(prevRatio);
-        gl.setSize(cssSize.x, cssSize.y, false);
-        cam.aspect = prevAspect;
-        cam.updateProjectionMatrix();
-        invalidate();
-        return out;
+        const context = out.getContext("2d");
+        if (!context) return null;
+        try {
+          gl.setPixelRatio(1);
+          gl.setSize(width, height, false);
+          cam.aspect = width / height;
+          cam.updateProjectionMatrix();
+          gl.render(scene, camera);
+          if (gl.getContext().isContextLost()) return null;
+          context.drawImage(gl.domElement, 0, 0, width, height);
+          return out;
+        } finally {
+          gl.setPixelRatio(prevRatio);
+          gl.setSize(cssSize.x, cssSize.y, false);
+          cam.aspect = prevAspect;
+          cam.updateProjectionMatrix();
+          invalidate();
+        }
       },
     };
+    onReadyChange(true);
     return () => {
       exportRef.current = null;
+      onReadyChange(false);
     };
-  }, [camera, exportRef, gl, invalidate, scene]);
+  }, [camera, exportRef, gl, invalidate, onReadyChange, scene]);
 
   return null;
 }
@@ -241,6 +253,7 @@ export function RoomPhotoScene({
   look,
   artSize,
   exportRef,
+  onReadyChange,
 }: RoomPhotoSceneProps) {
   const showWoodGrain = useCustomStore((s) => s.viewSettings.showWoodGrain);
   const invalidateRef = useRef<() => void>(() => {});
@@ -262,7 +275,6 @@ export function RoomPhotoScene({
         }}
       >
         <PhotoCamera pose={pose} center={center} />
-        <ExportBridge exportRef={exportRef} />
         <KeepAliveRedraw />
         <Suspense fallback={null}>
           <group scale={[look.lightSide, 1, 1]}>
@@ -276,6 +288,8 @@ export function RoomPhotoScene({
             showWoodGrain={showWoodGrain}
             showColorInfo={false}
           />
+          {/* Do not enable exports until the art and its textures are mounted. */}
+          <ExportBridge exportRef={exportRef} onReadyChange={onReadyChange} />
         </Suspense>
       </Canvas>
     </div>

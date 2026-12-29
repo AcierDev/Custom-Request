@@ -27,7 +27,7 @@ export const ML_PER_GALLON = 3785.41;
 export const QUART_THRESHOLD_PINTS = 1;
 export const GALLON_THRESHOLD_QUARTS = 4;
 
-// One decimal, matching the "parts" badge it replaces.
+// Approximate retail volumes to one decimal.
 const UNIT_DECIMALS = 1;
 
 export type PaintUnit = "pint" | "quart" | "gallon";
@@ -65,11 +65,13 @@ const trimDecimals = (value: number) => {
   ) {
     decimals++;
   }
-  return String(Number(value.toFixed(decimals)));
+  return String(Number(value.toFixed(decimals)) || "<0.001");
 };
 
-const pluralize = (value: number, word: string) =>
-  `${trimDecimals(value)} ${word}${value === 1 ? "" : "s"}`;
+const pluralize = (value: number, word: string) => {
+  const amount = trimDecimals(value);
+  return `${amount} ${word}${amount === "1" ? "" : "s"}`;
+};
 
 /** Format a volume already expressed in `unit` as full + short labels
  *  (0.7, "quart" → "0.7 quarts" / "0.7 qt"). Lets a mix's ingredients
@@ -88,29 +90,35 @@ export function formatInUnit(
   };
 }
 
-// Mix-to-match ingredients are quoted by mass, not converted to a retail
-// volume: you weigh each part on a scale to hit the ratio, so grams read
-// directly. Rounded to the nearest 10 g so the number is easy to weigh out;
-// a real, nonzero mass is floored at one increment so it never rounds down
-// to a misleading "0 g".
-const GRAM_ROUNDING = 10;
-const roundGrams = (value: number) => {
-  if (!(value > 0)) return 0;
-  return Math.max(
-    GRAM_ROUNDING,
-    Math.round(value / GRAM_ROUNDING) * GRAM_ROUNDING
-  );
-};
+const GRAM_SCALE = 100;
 
-/** Format a mass in grams as full + short labels ("30 g" for both — the
- *  unit is already terse), rounded to the nearest 10 g. Lets a mix's
- *  ingredients render by weight so each part can be weighed on a scale. */
+// Assign spare hundredths of a gram to the largest remainders. Independent
+// rounding of each ingredient can change the mass of the finished batch.
+export function splitMixGrams(grams: number, parts: number[]): number[] {
+  const total = parts.reduce((sum, value) => sum + value, 0);
+  if (!(grams > 0 && total > 0)) return [];
+  const units = Math.round(grams * GRAM_SCALE);
+  const exact = parts.map((value) => (units * value) / total);
+  if (exact.some((value) => value < 1)) {
+    // Preserve sub-scale amounts for the “<0.01 g” label.
+    return parts.map((value) => (grams * value) / total);
+  }
+  const allocation = exact.map(Math.floor);
+  const remaining = units - allocation.reduce((sum, value) => sum + value, 0);
+  exact.map((value, index) => ({ index, remainder: value - allocation[index] }))
+    .sort((a, b) => b.remainder - a.remainder)
+    .slice(0, remaining)
+    .forEach(({ index }) => { allocation[index]++; });
+  return allocation.map((value) => value / GRAM_SCALE);
+}
+
+/** Ingredient weights are measured in grams, separately from retail volume. */
 export function formatGrams(
   grams: number
 ): { grams: number; label: string; shortLabel: string } {
-  const rounded = roundGrams(grams);
-  const text = `${rounded} g`;
-  return { grams: rounded, label: text, shortLabel: text };
+  const text = grams > 0 && grams < 1 / GRAM_SCALE
+    ? "<0.01 g" : `${Math.round(grams * GRAM_SCALE) / GRAM_SCALE} g`;
+  return { grams, label: text, shortLabel: text };
 }
 
 /** Pick the smallest retail unit that keeps the number readable, then
@@ -155,9 +163,7 @@ export function paintAmountForSquares(
   if (!(totalSquares > 0) || colorCount <= 0 || !(gramsPerSquare > 0)) {
     return null;
   }
-  const grams = (totalSquares / colorCount) * gramsPerSquare;
-  const ml = grams / PAINT_DENSITY_G_PER_ML;
-  return describeVolume(grams, ml);
+  return paintAmountForColorGrams((totalSquares / colorCount) * gramsPerSquare);
 }
 
 /** Estimate straight from a directly-entered total mass per color, skipping
@@ -165,7 +171,7 @@ export function paintAmountForSquares(
 export function paintAmountForColorGrams(
   gramsPerColor: number
 ): PaintAmount | null {
-  if (!(gramsPerColor > 0)) return null;
+  if (!(gramsPerColor > 0) || !Number.isFinite(gramsPerColor)) return null;
   const ml = gramsPerColor / PAINT_DENSITY_G_PER_ML;
   return describeVolume(gramsPerColor, ml);
 }

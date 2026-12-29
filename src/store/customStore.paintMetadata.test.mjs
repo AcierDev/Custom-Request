@@ -164,3 +164,32 @@ test("reblending restores a descendant's name and clears stale paint metadata", 
   });
   assert.ok(mixed?.handMix);
 });
+
+test("a no-op edit or source rename never strips a match, label or recipe", () => {
+  const color = { id: "primary", hex: PAINT_HEX, ...groundedMetadata };
+  useCustomStore.setState({
+    customPalette: [color], paletteHistory: [[color]], paletteHistoryIndex: 0,
+  });
+  const store = useCustomStore.getState();
+  store.updateColor(0, { hex: PAINT_HEX.toUpperCase(), name: ORIGINAL_NAME });
+  assert.equal(useCustomStore.getState(), store);
+  store.updateColor(0, { hex: PAINT_HEX, name: "Petal" });
+  const edited = useCustomStore.getState();
+  assert.deepEqual(edited.customPalette[0], { ...color, paintSourceName: "Petal" });
+  assert.equal(edited.paletteHistoryIndex, 1);
+  assert.equal(edited.undoPaletteAction(), true);
+  assert.deepEqual(useCustomStore.getState().customPalette[0], color);
+});
+
+test("a deliberate edit of a matched hex and name is one reversible change", () => {
+  const color = { id: "primary", hex: PAINT_HEX, ...groundedMetadata };
+  useCustomStore.setState({
+    customPalette: [color], paletteHistory: [[color]], paletteHistoryIndex: 0,
+  });
+  useCustomStore.getState().updateColor(0, { hex: EDITED_HEX, name: "Ink" });
+  assert.deepEqual(useCustomStore.getState().customPalette[0], {
+    id: color.id, hex: EDITED_HEX, name: "Ink",
+  });
+  assert.equal(useCustomStore.getState().undoPaletteAction(), true);
+  assert.deepEqual(useCustomStore.getState().customPalette[0], color);
+});

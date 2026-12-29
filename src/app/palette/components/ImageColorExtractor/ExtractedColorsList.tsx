@@ -16,7 +16,7 @@ export function ExtractedColorsList({ colors, selectedColor, onColorSelect, onCo
     return (
       <div className="p-4 border border-white/10 rounded-lg text-center">
         <p className="text-sm text-slate-400">No colors extracted yet</p>
-        <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">Click on the image to extract colors</p>
+        <p className="mt-1 text-xs text-slate-400">Tap or click the image to pick colors.</p>
       </div>
     )
   }

@@ -19,6 +19,7 @@ import {
   rectSortingStrategy,
 } from "@dnd-kit/sortable";
 import { HexColorPicker } from "react-colorful";
+import { hasPaletteChanges } from "@/lib/paletteDraft";
 import { useCustomStore } from "@/store/customStore";
 import type { PaintEstimateMode } from "@/store/customStore";
 import { blendHexColors } from "@/lib/colorUtils";
@@ -60,7 +61,6 @@ import {
 import { toast } from "@/lib/toast";
 
 // Import sub-components
-import { ColorSwatch } from "./ColorSwatch";
 import { PaletteOverview } from "./PaletteOverview";
 import { SortableColorSwatch } from "./SortableColorSwatch";
 import { AddColorButton } from "./AddColorButton";
@@ -75,8 +75,9 @@ import {
   MINIMUM_REVERSIBLE_COLOR_COUNT,
   reversePaletteOrder,
 } from "./paletteOrder";
-import { computePaintTotals, hasSharedParts } from "./mixTotals";
+import { computePaintTotals, formatParts, swatchPaintLabel } from "./mixTotals";
 import {
+  formatGrams,
   paintAmountForSquares,
   paintAmountForColorGrams,
   GRAMS_PER_SQUARE,
@@ -120,15 +121,11 @@ function describeColor(hex: string): { rgb: string; hsl: string } | null {
 //║ 🎨 ACTION BUTTON THEME                                                ║
 //╚═══╝ ════════════════════════════════════════════════════════════════ ╚═══╝
 
-// One shared pill so every Custom-tab action button matches the rest of
-// the app (same shape/height/shadow as the page's BTN_* family). Hue is
-// the only thing that differs between them.
-const ACTION_BTN =
-  "h-8 px-3 rounded-[10px] ring-1 text-white text-xs font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1px_3px_rgba(0,0,0,0.25)] [text-shadow:_0_1px_2px_rgb(0_0_0_/_48%)] transition-all disabled:opacity-50";
-const ACTION_BLUE = `${ACTION_BTN} bg-blue-600 hover:bg-blue-500 ring-blue-400/40`;
-const ACTION_SLATE = `${ACTION_BTN} bg-slate-700 hover:bg-slate-600 ring-slate-400/30`;
-const ACTION_RED = `${ACTION_BTN} bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 ring-red-400/40`;
-const ACTION_RESET = `${ACTION_BTN} bg-slate-700 hover:bg-rose-600 ring-slate-400/30 hover:ring-rose-400/40`;
+const ACTION_BTN = "h-9 rounded-lg border px-2 text-xs font-medium transition-colors disabled:opacity-50 sm:px-3";
+const ACTION_BLUE = `${ACTION_BTN} border-sky-100/15 bg-sky-200/10 text-sky-100 hover:bg-sky-200/20`;
+const ACTION_SLATE = `${ACTION_BTN} border-white/10 bg-white/5 text-slate-100 hover:bg-white/10`;
+const ACTION_RED = `${ACTION_BTN} border-red-200/20 bg-rose-900 text-white hover:bg-rose-800`;
+const ACTION_RESET = `${ACTION_SLATE} hover:border-rose-400/50 hover:text-rose-200`;
 const SELECTED_BLEND_COLOR_COUNT = 2;
 // Paint-estimate input modes: derive the per-color mass from the square
 // count, or type the total grams for one color directly.
@@ -162,7 +159,6 @@ export function PaletteManager() {
     clearSelectedColors,
     addBlendedColors,
     updateColor,
-    updateColorLive,
     reorderPalette,
     commitPaletteToHistory,
     editingPaletteId,
@@ -225,7 +221,7 @@ export function PaletteManager() {
   const [blendCount, setBlendCount] = useState<number>(
     PALETTE_WIDE_BLEND_CONFIG.defaultColorsBetween,
   );
-  const [editingColor, setEditingColor] = useState<number | null>(null);
+  const [editingColor, setEditingColor] = useState<string | null>(null);
   const [editColorHex, setEditColorHex] = useState("#000000");
   const [editColorName, setEditColorName] = useState("");
   const [showBlendingGuide, setShowBlendingGuide] = useState(false);
@@ -249,15 +245,6 @@ export function PaletteManager() {
     },
     [],
   );
-
-  // Palette-wide parts-per-paint so each color's recipe can flag paints
-  // that are used heavily across other colors (white/black excluded).
-  // Only expose it when mixing actually shares paint between colors — if
-  // every color is just 1 part the badges add nothing.
-  const paintTotals = useMemo(() => {
-    const totals = computePaintTotals(customPalette);
-    return hasSharedParts(totals) ? totals : undefined;
-  }, [customPalette]);
 
   // Piece-size inputs live in the store (as raw entered text) so they save
   // onto the palette and come back when it's reopened — no re-entering. The
@@ -287,6 +274,13 @@ export function PaletteManager() {
       effectiveGramsPerSquare,
     ],
   );
+
+  const paintTotals = useMemo(() =>
+    customPalette.some((color) => color.paintMixRecipe)
+      ? computePaintTotals(customPalette, paintAmount?.grams)
+      : undefined,
+  [customPalette, paintAmount]);
+  const totalLabel = (amount: number) => paintAmount ? formatGrams(amount).label : formatParts(amount);
 
   const handMixPreview = useMemo(() => {
     if (selectedColors.length !== SELECTED_BLEND_COLOR_COUNT) return [];
@@ -380,7 +374,7 @@ export function PaletteManager() {
 
   const handleEditColor = (index: number) => {
     const color = customPalette[index];
-    setEditingColor(index);
+    setEditingColor(color.id);
     setEditColorHex(color.hex);
     setEditColorName(paintSourceNameOf(color) ?? "");
   };
@@ -394,58 +388,31 @@ export function PaletteManager() {
     });
   };
 
+  // The dialog owns its preview until Save. Cancel, backdrop and Escape
+  // must not alter the palette, paint recipes, derived blends or Undo.
   const handleSaveEdit = () => {
-    if (editingColor === null) return;
-
-    // Validate hex color
-    if (!FULL_HEX_COLOR_PATTERN.test(editColorHex)) {
-      // Could add error handling here
-      return;
-    }
-
-    // Apply hex + name as one history entry so a single undo reverts it.
-    updateColor(editingColor, { hex: editColorHex, name: editColorName });
-
-    // Close the edit modal
+    if (!FULL_HEX_COLOR_PATTERN.test(editColorHex)) return;
+    const index = customPalette.findIndex(({ id }) => id === editingColor);
+    if (index >= 0) updateColor(index, { hex: editColorHex, name: editColorName });
     setEditingColor(null);
   };
 
-  const handleLiveColorChange = (hex: string) => {
-    const normalizedHex = hex.toUpperCase();
-    setEditColorHex(normalizedHex);
-
-    if (
-      editingColor !== null &&
-      FULL_HEX_COLOR_PATTERN.test(normalizedHex)
-    ) {
-      updateColorLive(editingColor, { hex: normalizedHex });
-    }
-  };
+  useEffect(() => {
+    if (editingColor === null) return;
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setEditingColor(null);
+    };
+    window.addEventListener("keydown", dismiss);
+    return () => window.removeEventListener("keydown", dismiss);
+  }, [editingColor]);
 
   const handleResetEditor = () => {
     resetPaletteEditor();
   };
 
-  // Resetting only loses work if the editor holds colors that aren't already
-  // persisted. Empty palette → nothing to lose. Editing a saved palette whose
-  // colors still match what's stored → nothing to lose. Otherwise (a new,
-  // unsaved palette or unsaved edits) → warn before wiping it.
-  const hasUnsavedChanges = useMemo(() => {
-    if (customPalette.length === 0) return false;
-    const saved = editingPaletteId
-      ? savedPalettes.find((p) => p.id === editingPaletteId)
-      : undefined;
-    if (!saved) return true;
-    if (saved.colors.length !== customPalette.length) return true;
-    return saved.colors.some((c, i) => {
-      const cur = customPalette[i];
-      return (
-        c.hex.toLowerCase() !== cur.hex.toLowerCase() ||
-        (c.name ?? "") !== (cur.name ?? "") ||
-        (c.extraPercent ?? 0) !== (cur.extraPercent ?? 0)
-      );
-    });
-  }, [customPalette, editingPaletteId, savedPalettes]);
+  const hasUnsavedChanges = hasPaletteChanges(
+    customPalette, pieceSize, savedPalettes.find((p) => p.id === editingPaletteId),
+  );
 
   const performReset = () => {
     handleResetEditor();
@@ -488,9 +455,7 @@ export function PaletteManager() {
       hex,
       name: "",
     }));
-    useCustomStore.setState({
-      customPalette: [...customPalette, ...newColors],
-    });
+    setCustomPalette([...customPalette, ...newColors]);
     toast.success(`Added ${colors.length} harmony colors to your palette!`);
   };
 
@@ -603,11 +568,6 @@ export function PaletteManager() {
     toast.success(`Deleted ${count} ${count === 1 ? "color" : "colors"}`);
   };
 
-  const handleClearPalette = () => {
-    resetPaletteEditor();
-    toast.success("Palette cleared successfully!");
-  };
-
   const sensors = useSensors(
     useSensor(MouseSensor, {
       activationConstraint: {
@@ -639,18 +599,18 @@ export function PaletteManager() {
   }
 
   return (
-    <div className={cn("space-y-5", customPalette.length > 0 && "pb-[calc(6rem+env(safe-area-inset-bottom))]")}>
+    <div className="space-y-3">
       <PaletteOverview colors={customPalette} />
       {/* Color Palette Display */}
       <div className="space-y-3">
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:p-4">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-lg font-semibold text-white">
-                {editingPaletteId ? "Edit Palette" : "Your Palette"}
+              <h3 className="break-words text-base font-semibold text-white">
+                {editingPaletteId ? savedPalettes.find((p) => p.id === editingPaletteId)?.name || "Your palette" : "Your palette"}
               </h3>
               <span className="text-sm text-slate-400">
-                ({customPalette.length} colors)
+                {customPalette.length > 0 && `${customPalette.length} ${customPalette.length === 1 ? "color" : "colors"}`}
               </span>
               {editingPaletteId && (
                 <span className="ml-2 text-xs px-2 py-1 bg-blue-500/10 dark:bg-blue-900/30 text-blue-300 rounded-full">
@@ -659,7 +619,7 @@ export function PaletteManager() {
               )}
             </div>
 
-            <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:justify-end">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5 lg:justify-end">
               <TooltipProvider delayDuration={300}>
                 {/* Harmony */}
                 <Tooltip>
@@ -680,7 +640,9 @@ export function PaletteManager() {
                   </TooltipContent>
                 </Tooltip>
 
-                {/* Reverse the complete color order as one undoable edit */}
+                {customPalette.length > 0 && <>
+                {customPalette.length > 1 && (
+                /* Reverse the complete color order as one undoable edit */
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
@@ -702,6 +664,7 @@ export function PaletteManager() {
                   </TooltipContent>
                 </Tooltip>
 
+                )}
                 {/* Select & delete colors */}
                 {deleteMode ? (
                   <div className="flex items-center gap-2">
@@ -744,8 +707,7 @@ export function PaletteManager() {
                   </Tooltip>
                 )}
 
-                {/* Divider before the destructive action */}
-                <div className="h-6 w-px bg-white/10" />
+                <div aria-hidden className="hidden h-6 w-px bg-white/10 xl:block" />
 
                 {/* Reset entire palette — warn only when unsaved work is at stake */}
                 {!hasUnsavedChanges ? (
@@ -810,6 +772,7 @@ export function PaletteManager() {
                   </Tooltip>
                 )}
 
+                </>}
                 {/* Tips toggle */}
                 {(customPalette.length >= 2 || showBlendingGuide) && (
                   <Tooltip>
@@ -854,9 +817,9 @@ export function PaletteManager() {
           <details className="group rounded-xl border border-amber-400/25 bg-amber-500/[0.07] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
             <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm text-slate-200 [&::-webkit-details-marker]:hidden">
               <PaintBucket className="h-4 w-4 shrink-0 text-amber-300" />
-              <span className="font-medium">Paint estimate</span>
+              <span className="font-medium">{paintTotals ? "Paint estimate & mix totals" : "Paint estimate"}</span>
               <span className="ml-auto text-xs text-slate-400">
-                {paintAmount ? `≈ ${paintAmount.label} per color` : "Optional"}
+                {paintTotals ? `${paintTotals.size} ingredients` : paintAmount ? `≈ ${paintAmount.label} per color` : "Optional"}
               </span>
               <ChevronDown className="h-4 w-4 shrink-0 text-slate-500 transition-transform group-open:rotate-180" />
             </summary>
@@ -965,9 +928,9 @@ export function PaletteManager() {
                       <span className="font-semibold text-slate-200">
                         ≈ {paintAmount.label}
                       </span>{" "}
-                      of each color ·{" "}
+                      per finished color ·{" "}
                       <span className="tabular-nums">
-                        {Math.round(paintAmount.grams)} g
+                        {formatGrams(paintAmount.grams).label}
                       </span>
                       {paintMode === "perSquare" && (
                         <> · {effectiveGramsPerSquare} g/square</>
@@ -980,6 +943,22 @@ export function PaletteManager() {
                   )}
                 </p>
               </div>
+              {paintTotals && (
+                <div className="mt-3 border-t border-amber-400/15 pt-3 text-xs">
+                  <p className="mb-2 text-slate-300">
+                    Totals use every paint recipe below. {paintAmount ? "Each finished color gets equal weight." : "One part makes one finished color."}
+                    {" "}The printable paint list uses single paints instead.
+                  </p>
+                  <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+                    {Array.from(paintTotals, ([label, total]) => (
+                      <div key={label} className="flex items-baseline justify-between gap-3 border-b border-white/5 py-1">
+                        <dt className="min-w-0 break-words text-slate-200">{label}</dt>
+                        <dd className="shrink-0 font-semibold tabular-nums text-amber-100">{totalLabel(total)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              )}
             </div>
           </details>
         )}
@@ -1028,7 +1007,7 @@ export function PaletteManager() {
                         paintBackupDeltaE={color.paintBackupDeltaE}
                         paintLowesWarning={color.paintLowesWarning}
                         paintMixRecipe={color.paintMixRecipe}
-                        paintTotals={paintTotals}
+                        paintTotalLabel={paintTotals && totalLabel(paintTotals.get(swatchPaintLabel(color, index)) ?? 0)}
                         paintAmount={paintAmount ?? undefined}
                         handMix={color.handMix}
                         index={index}
@@ -1141,6 +1120,7 @@ export function PaletteManager() {
       {editingColor !== null && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm sm:p-4"
+          role="dialog" aria-modal="true" aria-label="Edit color"
           onClick={() => setEditingColor(null)}
         >
           <motion.div
@@ -1161,7 +1141,7 @@ export function PaletteManager() {
                 <div className="w-full md:w-2/3">
                   <HexColorPicker
                     color={editColorHex}
-                    onChange={handleLiveColorChange}
+                    onChange={(hex) => setEditColorHex(hex.toUpperCase())}
                     style={{ width: "100%" }}
                   />
                 </div>
@@ -1173,7 +1153,8 @@ export function PaletteManager() {
                   <Input
                     id="edit-hex"
                     value={editColorHex}
-                    onChange={(e) => handleLiveColorChange(e.target.value)}
+                    onChange={(e) => setEditColorHex(e.target.value.toUpperCase())}
+                    aria-invalid={!FULL_HEX_COLOR_PATTERN.test(editColorHex)}
                     maxLength={7}
                     className="pl-8"
                   />
@@ -1216,6 +1197,7 @@ export function PaletteManager() {
                   Cancel
                 </Button>
                 <Button
+                  disabled={!FULL_HEX_COLOR_PATTERN.test(editColorHex)}
                   onClick={handleSaveEdit}
                   className="bg-blue-600 hover:bg-blue-500 ring-1 ring-blue-400/40 text-white"
                 >

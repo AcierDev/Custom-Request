@@ -11,7 +11,7 @@ let pending: Promise<PaintColor[]> | undefined;
 // against an incomplete set, or cache a failed download across retries.
 function loadCatalog() {
   return pending ??= Promise.all(PAINT_CATALOGS.map(async (brand) => {
-    const path = appPath(`/paints/${brand}/colors.json?v=paints-20261217`);
+    const path = appPath(`/paints/${brand}/colors.json?v=paints-20261229`);
     const result = await fetch(path);
     if (!result.ok) throw new Error(`Paint catalog ${brand}: ${result.status}`);
     const colors: PaintColor[] = await result.json();

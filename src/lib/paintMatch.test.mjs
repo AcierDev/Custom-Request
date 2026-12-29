@@ -26,7 +26,6 @@ const INDEPENDENT_LIGHTNESS = "independent";
 const MERLOT_CODE = "SW 2704";
 const MERLOT_NAME = "Merlot";
 const MERLOT_LABEL = "Sherwin-Williams — SW 2704 — Merlot";
-const MAROONED_LOWES_CODE = "HGSW6020";
 const ANY_PAINT_BRAND = "Any";
 const INDIGO_STREAMER_SOURCE_HEX = "#21394B";
 const INDIGO_STREAMER_CODE = "4010-4";
@@ -34,8 +33,6 @@ const LOWES_FALLBACK_OPTION = "Lowe's + fallback";
 const VERIFIED_COLORS_OPTION = "Verified colors";
 const NIFTY_TURQUOISE_CODE = "SW 6941";
 const NIFTY_TURQUOISE_NAME = "Nifty Turquoise";
-const TROPICAL_HIDEAWAY_CODE = "5007-10C";
-const VERY_CLOSE_MATCH_LABEL = "Very close";
 const POOR_LOWES_DISTANCE = 3;
 const GOOD_LOWES_DISTANCE = 2;
 const ALTERNATIVE_DISTANCE = 1;
@@ -445,7 +442,7 @@ test("re-grounding from Lowe's to Any keeps Indigo Streamer at 100%", () => {
   );
 });
 
-test("SW 6941 stays exact in verified colors and translates explicitly for Lowe's", () => {
+test("SW 6941 stays exact in verified colors and the Lowe's configurator", () => {
   const catalog = loadPaints([
     "../../public/paints/sherwin/colors.json",
     "../../public/paints/valspar/colors.json",
@@ -491,13 +488,13 @@ test("SW 6941 stays exact in verified colors and translates explicitly for Lowe'
   );
   assert.equal(
     lowesSelection?.primaryMatch?.paintColor.code,
-    TROPICAL_HIDEAWAY_CODE,
+    NIFTY_TURQUOISE_CODE,
   );
   assert.equal(
     paintMatchModule.assessPaintMatch?.(
       lowesSelection.primaryMatch.distance,
     ).label,
-    VERY_CLOSE_MATCH_LABEL,
+    "Exact",
   );
 });
 
@@ -553,7 +550,7 @@ test("a genuinely closer paint beats the preferred purchase label", () => {
   assert.equal(match.paintColor, closerPaint);
 });
 
-test("an explicit Lowe's filter still converts Merlot to the closest eligible paint", () => {
+test("the Lowe's filter keeps a directly listed SW Merlot formula", () => {
   const catalog = loadPaints([
     "../../public/paints/sherwin/colors.json",
     "../../public/paints/hgtv_home/colors.json",
@@ -570,7 +567,8 @@ test("an explicit Lowe's filter still converts Merlot to the closest eligible pa
     MERLOT_LABEL,
   )[PRIMARY_MATCH_INDEX];
 
-  assert.equal(match.paintColor.code, MAROONED_LOWES_CODE);
+  assert.equal(match.paintColor.code, MERLOT_CODE);
+  assert.equal(match.distance, 0);
 });
 
 test("every imported catalog paint resolves to itself within exact-hex ties", () => {

@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
 import { useCustomStore } from "@/store/customStore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,7 +20,7 @@ interface PaletteLoadConfirmDialogProps {
   onConfirm: () => void;
   paletteToLoad: {
     name: string;
-    type: "saved" | "official";
+    type: "saved" | "official" | "import" | "version";
   };
 }
 
@@ -31,60 +30,22 @@ export function PaletteLoadConfirmDialog({
   onConfirm,
   paletteToLoad,
 }: PaletteLoadConfirmDialogProps) {
-  const {
-    customPalette,
-    patternOverride,
-    patternDirectionOverride,
-    patternHiddenOverride,
-    savePalette,
-    editingPaletteId,
-    updatePalette,
-  } = useCustomStore();
+  const { customPalette, savePalette, editingPaletteId } = useCustomStore();
   const [saveName, setSaveName] = useState("");
-  const [isSaving, setIsSaving] = useState(false);
 
-  const handleSaveAndContinue = async () => {
-    if (!saveName.trim()) {
-      toast.error("Please enter a name for your palette");
-      return;
-    }
-
-    setIsSaving(true);
+  const handleSaveAndContinue = () => {
+    if (!saveName.trim()) return;
     try {
-      if (editingPaletteId) {
-        // Update existing palette
-        updatePalette(editingPaletteId, {
-          colors: customPalette,
-          patternOverride,
-          patternDirectionOverride,
-          patternHiddenOverride,
-          name: saveName.trim(),
-        });
-        toast.success("Palette updated successfully!");
-      } else {
-        // Save as new palette
-        savePalette(saveName.trim());
-        toast.success("Palette saved successfully!");
-      }
-
-      // Small delay to show the success message
-      setTimeout(() => {
-        onConfirm();
-        onClose();
-        setSaveName("");
-      }, 500);
+      // Use the normal versioning path so the saved colors, paint inputs
+      // and active version stay consistent. The store update is synchronous.
+      savePalette(saveName.trim());
     } catch (error) {
       toast.error("Failed to save palette");
       console.error("Error saving palette:", error);
-    } finally {
-      setIsSaving(false);
+      return;
     }
-  };
-
-  const handleDiscardAndContinue = () => {
+    toast.success('Saved "' + saveName.trim() + '"');
     onConfirm();
-    onClose();
-    setSaveName("");
   };
 
   const handleCancel = () => {
@@ -92,9 +53,9 @@ export function PaletteLoadConfirmDialog({
     setSaveName("");
   };
 
-  // Set default name when dialog opens
+  // Reset the default on each opening, without refilling a name the user clears.
   useEffect(() => {
-    if (isOpen && !saveName) {
+    if (isOpen) {
       if (editingPaletteId) {
         const existingPalette = useCustomStore
           .getState()
@@ -108,24 +69,22 @@ export function PaletteLoadConfirmDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 text-amber-500" />
             Replace Current Palette?
           </DialogTitle>
           <DialogDescription>
-            Loading "{paletteToLoad.name}" will replace your current custom
-            palette with {customPalette.length} colors. What would you like to
-            do?
+            Your {customPalette.length}-color draft has unsaved changes. Save it before loading “{paletteToLoad.name}”?
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
           {/* Current palette preview */}
-          <div className="bg-gray-800/40/50 p-3 rounded-md">
+          <div className="bg-gray-800/50 p-3 rounded-md">
             <p className="text-sm font-medium text-slate-300 mb-2">
-              Current palette ({customPalette.length} colors):
+              Current palette
             </p>
             <div className="flex h-6 w-full rounded-sm overflow-hidden border border-white/10">
               {customPalette.map((color, index) => (
@@ -143,7 +102,7 @@ export function PaletteLoadConfirmDialog({
           <div className="space-y-3">
             <div className="space-y-2">
               <Label htmlFor="palette-name">
-                {editingPaletteId ? "Update palette name:" : "Save as:"}
+                {editingPaletteId ? "Update palette name" : "Save as"}
               </Label>
               <Input
                 id="palette-name"
@@ -167,7 +126,7 @@ export function PaletteLoadConfirmDialog({
             </Button>
             <Button
               variant="destructive"
-              onClick={handleDiscardAndContinue}
+              onClick={onConfirm}
               className="flex-1 sm:flex-none"
             >
               <Trash2 className="h-4 w-4 mr-2" />
@@ -176,21 +135,11 @@ export function PaletteLoadConfirmDialog({
           </div>
           <Button
             onClick={handleSaveAndContinue}
-            disabled={!saveName.trim() || isSaving}
+            disabled={!saveName.trim()}
             className="w-full sm:w-auto bg-blue-600 hover:bg-blue-500 ring-1 ring-blue-400/40 text-white"
           >
-            {isSaving ? (
-              <motion.div
-                animate={{ rotate: 360 }}
-                transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-                className="mr-2"
-              >
-                <Save className="h-4 w-4" />
-              </motion.div>
-            ) : (
-              <Save className="h-4 w-4 mr-2" />
-            )}
-            {editingPaletteId ? "Update & Continue" : "Save & Continue"}
+            <Save className="h-4 w-4 mr-2" />
+            {editingPaletteId ? "Save Version & Continue" : "Save & Continue"}
           </Button>
         </DialogFooter>
       </DialogContent>

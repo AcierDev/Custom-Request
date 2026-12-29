@@ -135,3 +135,93 @@ test("restores the selected wall color from a regular share link", () => {
     SELECTED_WALL_COLOR,
   );
 });
+
+test("database shares and both URL formats reproduce the sender's finish", () => {
+  const store = useCustomStore.getState();
+  for (const showWoodGrain of [false, true]) {
+    for (const metallic of [false, true]) {
+      store.setShowWoodGrain(showWoodGrain);
+      store.setMetallic(metallic);
+      const snapshot = store.getShareableStateSnapshot();
+      const longLink = store.generateShareableLink();
+      const shortLink = store.generateShortShareableLink();
+      assert.equal(snapshot.showWoodGrain, showWoodGrain);
+      assert.equal(snapshot.metallic, metallic);
+      for (const load of [
+        () => store.loadFromDatabaseData(snapshot),
+        () => store.loadFromShareableData(longLink),
+        () => store.loadFromShareableData(shortLink),
+      ]) {
+        store.setShowWoodGrain(!showWoodGrain);
+        store.setMetallic(!metallic);
+        assert.equal(load(), true);
+        const { viewSettings } = useCustomStore.getState();
+        assert.equal(viewSettings.showWoodGrain, showWoodGrain);
+        assert.equal(viewSettings.metallic, metallic);
+      }
+    }
+  }
+});
+
+test("old shares get the original wood finish regardless of the preceding share", () => {
+  const store = useCustomStore.getState();
+  const legacy = store.getShareableStateSnapshot();
+  delete legacy.showWoodGrain;
+  delete legacy.metallic;
+  store.setShowWoodGrain(false);
+  store.setMetallic(true);
+  assert.equal(store.loadFromDatabaseData(legacy), true);
+  const { viewSettings } = useCustomStore.getState();
+  assert.equal(viewSettings.showWoodGrain, true);
+  assert.equal(viewSettings.metallic, false);
+});
+
+test("palette sets use the selected colors even when previewing an official design", async () => {
+  const previous = useCustomStore.getState();
+  let shared;
+  try {
+    useCustomStore.setState({
+      selectedDesign: "Coastal",
+      savedPalettes: [
+        {
+          id: "p1",
+          name: "First",
+          colors: [{ id: "a", hex: "#42312F", name: "Cocoa", extraPercent: 15 }],
+          patternOverride: { "0,0": 0 },
+        },
+        {
+          id: "p2",
+          name: "Second",
+          colors: [{ id: "b", hex: "#553029", name: "Clay", extraPercent: 10 }],
+        },
+      ],
+      createSharedDesignSet: async (items) => {
+        shared = items;
+        return { success: true, setId: "local", setUrl: "https://example.test/" };
+      },
+    });
+    await previous.createSharedDesignSetFromPalettes(["p2", "p1"]);
+    assert.deepEqual(shared.map((item) => item.label), ["Second", "First"]);
+    assert.equal(shared[0].designData.selectedDesign, "Custom");
+    assert.equal(shared[0].designData.customPalette[0].hex, "#553029");
+    assert.equal(shared[1].designData.customPalette[0].extraPercent, 15);
+    assert.deepEqual(shared[1].designData.patternOverride, { "0,0": 0 });
+    assert.equal(useCustomStore.getState().selectedDesign, "Coastal");
+    const privateGrid = [[{ color: "#decade", colorName: "Private draft" }]];
+    useCustomStore.setState({
+      selectedDesign: "Custom",
+      activeCustomMode: "pattern",
+      drawnPatternGrid: privateGrid,
+      drawnPatternGridSize: { width: 1, height: 1 },
+    });
+    await previous.createSharedDesignSetFromPalettes(["p1", "p2"]);
+    for (const { designData } of shared) {
+      assert.equal(designData.activeCustomMode, "palette");
+      assert.equal(designData.drawnPatternGrid, null);
+      assert.equal(designData.drawnPatternGridSize, null);
+    }
+    assert.equal(useCustomStore.getState().drawnPatternGrid, privateGrid);
+  } finally {
+    useCustomStore.setState(previous, true);
+  }
+});

@@ -168,14 +168,14 @@ body {
   height: 100%;
   overflow-x: hidden;
   color-scheme: dark;
-  forced-color-adjust: none;
 }
 
 @media (forced-colors: active) {
-  html,
-  body,
-  * {
-    forced-color-adjust: none !important;
+  canvas, [data-color-swatch], [role="img"][style*="background-color"] {
+    forced-color-adjust: none;
+  }
+  button:focus-visible, a:focus-visible {
+    outline: 2px solid Highlight;
   }
 }
 

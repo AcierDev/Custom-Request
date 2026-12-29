@@ -24,8 +24,8 @@ const originalGoogleUri = process.env.NEXT_PUBLIC_GOOGLE_REDIRECT_URI;
 const originalFacebookUri = process.env.NEXT_PUBLIC_FACEBOOK_REDIRECT_URI;
 const routerPushes = [];
 const navigationMock = `data:text/javascript,${encodeURIComponent(`
-  export const useRouter = () => ({ push: (path) => globalThis.__authPathTestPush(path) });
-  export const usePathname = () => "/sign-in";
+  export const useRouter = () => ({ replace: (path) => globalThis.__authPathTestPush(path) });
+  export const usePathname = () => globalThis.__authPathTestPath || "/sign-in";
   export const useSearchParams = () => new URLSearchParams();
 `)}`;
 
@@ -95,6 +95,7 @@ test.after(() => {
     else delete globalThis[key];
   }
   delete globalThis.__authPathTestPush;
+  delete globalThis.__authPathTestPath;
   restoreEnvironment("NEXT_PUBLIC_GOOGLE_REDIRECT_URI", originalGoogleUri);
   restoreEnvironment("NEXT_PUBLIC_FACEBOOK_REDIRECT_URI", originalFacebookUri);
 });
@@ -130,4 +131,46 @@ test("guest navigation passes an unprefixed saved URL to the Next router", async
 
   assert.equal(routerPushes.at(LAST_ROUTER_PUSH_INDEX), "/viewer?s=saved-design");
   assert.equal(storage.has("everwood_redirect_after_signin"), false);
+});
+
+test("private children cannot consume the deep link before auth restores, but public pages mount", async () => {
+  const { AuthProvider } = await import("./auth-context.tsx?gate");
+  const render = (pathname) => {
+    globalThis.__authPathTestPath = TEST_BASE_PATH + pathname;
+    return renderToStaticMarkup(React.createElement(AuthProvider, null, "Route mounted"));
+  };
+  try {
+    for (const path of ["/palette", "/profile", "/viewer", "/room-photo"]) {
+      assert.doesNotMatch(render(path), /Route mounted/);
+    }
+    for (const path of ["/shared/example", "/shared-set/example/breakdown", "/sign-in",
+      "/auth/email/complete", "/terms-of-service", "/privacy-policy", "/mechitza"]) {
+      assert.match(render(path), /Route mounted/);
+    }
+  } finally {
+    delete globalThis.__authPathTestPath;
+  }
+});
+
+test("only a missing workspace counts as a first visit when restoring user data", async () => {
+  const { fetchWorkspace } = await import("./auth-context.tsx?restore");
+  const previousFetch = globalThis.fetch;
+  try {
+    const saved = { dimensions: { width: 24, height: 12 }, savedPalettes: [] };
+    globalThis.fetch = async (path) => {
+      assert.equal(path, TEST_BASE_PATH + "/api/user-data?userId=test%2Buser");
+      return Response.json({ data: { storeData: saved } });
+    };
+    assert.deepEqual(await fetchWorkspace("test+user"), saved);
+    globalThis.fetch = async () => new Response(null, { status: 404 });
+    assert.equal(await fetchWorkspace("new"), null);
+    globalThis.fetch = async () => new Response(null, { status: 503 });
+    await assert.rejects(fetchWorkspace("existing"), /load saved designs/);
+    globalThis.fetch = async () => { throw new Error("offline"); };
+    await assert.rejects(fetchWorkspace("existing"), /offline/);
+    globalThis.fetch = async () => Response.json({ data: {} });
+    await assert.rejects(fetchWorkspace("existing"), /incomplete workspace/);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
 });

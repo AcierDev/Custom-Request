@@ -23,6 +23,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import Link from "next/link";
+import NextImage from "next/image";
 import {
   ArrowLeft,
   Brush,
@@ -47,11 +48,11 @@ import { Slider } from "@/components/ui/slider";
 import { SizeCard } from "@/components/cards/SizeCard";
 import { cn } from "@/lib/utils";
 import { appPath } from "@/lib/appPaths";
-import { useCustomStore } from "@/store/customStore";
-import { getArtSnapshot, subscribeArtSnapshot } from "@/lib/ar/artSnapshot";
+import { SAMPLE_ROOMS, samplePlacement, type RoomSample } from "@/lib/roomPhoto/samples";
+import { useInstalledArtwork } from "@/components/preview/useInstalledArtwork";
 import {
   pixelToWall,
-  solveWallPose,
+  checkWallReference,
   wallToPixel,
   type Vec2,
 } from "@/lib/roomPhoto/wallPose";
@@ -125,40 +126,26 @@ const REFERENCES: Record<
 > = {
   wall: {
     label: "Whole wall",
-    hint: "Floor to ceiling. Most rooms are 96 in (8 ft).",
+    hint: "Measure floor to ceiling. The 96 in starting value assumes an 8 ft wall.",
     heightIn: "96",
     reachesFloor: true,
   },
   door: {
     label: "Door",
-    hint: "Outer corners of the door. Standard doors are 80 in tall.",
+    hint: "Mark the door itself. Check its actual height against the 80 in starting value.",
     heightIn: "80",
     reachesFloor: true,
   },
   other: {
     label: "Other",
-    hint: "A window, frame, TV or anything rectangular you can measure.",
+    hint: "Choose a flat rectangle on the same wall. Measure its height or width.",
     heightIn: "",
     reachesFloor: false,
   },
 };
 
-const SAMPLE_ROOMS = [
-  { id: "dining", label: "Dining room", src: "/room-photo/samples/dining.jpg" },
-  {
-    id: "sofa-wall",
-    label: "Living room",
-    src: "/room-photo/samples/sofa-wall.jpg",
-  },
-  { id: "living-2", label: "Lounge", src: "/room-photo/samples/living-2.jpg" },
-  {
-    id: "dining-2",
-    label: "Dining nook",
-    src: "/room-photo/samples/dining-2.jpg",
-  },
-] as const;
-
 interface LoadedPhoto {
+  sample?: RoomSample;
   url: string;
   image: HTMLImageElement;
   width: number;
@@ -192,13 +179,18 @@ async function preparePhoto(src: string, name: string): Promise<LoadedPhoto> {
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(img.naturalWidth * s);
   canvas.height = Math.round(img.naturalHeight * s);
-  canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Try a smaller room photo.");
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
   const blob = await new Promise<Blob | null>((r) =>
     canvas.toBlob(r, "image/jpeg", ROOM_PHOTO_CONFIG.exportQuality),
   );
   if (!blob) throw new Error("Could not prepare that image");
   const url = URL.createObjectURL(blob);
-  const scaled = await loadImage(url);
+  const scaled = await loadImage(url).catch((error) => {
+    URL.revokeObjectURL(url);
+    throw error;
+  });
   return {
     url,
     image: scaled,
@@ -206,6 +198,15 @@ async function preparePhoto(src: string, name: string): Promise<LoadedPhoto> {
     height: canvas.height,
     name,
   };
+}
+
+function downloadPhoto(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function defaultQuad(w: number, h: number): Vec2[] {
@@ -244,8 +245,7 @@ export default function RoomPhotoPage() {
   const [mode, setMode] = useState<"mark" | "place">("mark");
   const [refKind, setRefKind] = useState<ReferenceKind>("wall");
   const [heightIn, setHeightIn] = useState<string>(REFERENCES.wall.heightIn);
-  // Optional second side: lets photos whose verticals stay parallel (no
-  // focal information in the quad) still get an exact lens + scale.
+  // A second measurement helps check scale on angled photos.
   const [widthIn, setWidthIn] = useState<string>("");
   const [center, setCenter] = useState<Vec2 | null>(null);
   const [estimate, setEstimate] = useState<PhotoLookEstimate | null>(null);
@@ -255,7 +255,9 @@ export default function RoomPhotoPage() {
   const [shadow, setShadow] = useState<number>(ROOM_PHOTO_CONFIG.defaultShadow);
   const [lightSide, setLightSide] = useState<1 | -1>(1);
   const [isExporting, setIsExporting] = useState(false);
-  const [artSnapshot, setArtSnapshot] = useState(() => getArtSnapshot());
+  const [artReady, setArtReady] = useState(false);
+  const [loadingPhoto, setLoadingPhoto] = useState(false);
+  const photoRequest = useRef(0);
   const exportRef = useRef<RoomPhotoExportHandle | null>(null);
   const qaCenterRef = useRef<Vec2 | null>(null);
   const [tool, setTool] = useState<ForegroundTool>("move");
@@ -274,14 +276,14 @@ export default function RoomPhotoPage() {
   const cursorRef = useRef<HTMLDivElement>(null);
   const bumpMask = useCallback(() => setMaskVersion((v) => v + 1), []);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const dimensions = useCustomStore((s) => s.dimensions);
+  const installed = useInstalledArtwork();
 
   const { stageRef, box } = useFittedStage(
     photo ? photo.width / photo.height : null,
   );
   const pxPerDisplay = photo && box.width ? photo.width / box.width : 1;
 
-  useEffect(() => subscribeArtSnapshot(setArtSnapshot), []);
+  useEffect(() => () => { photoRequest.current++; }, []);
 
   // Free the previous upload's object URL.
   useEffect(() => {
@@ -291,24 +293,55 @@ export default function RoomPhotoPage() {
     };
   }, [photo?.url]);
 
-  const openPhoto = useCallback(async (src: string, name: string) => {
+  const openPhoto = useCallback(async (src: string, name: string, sample?: RoomSample) => {
+    const request = ++photoRequest.current;
+    setLoadingPhoto(true);
+    let loaded: LoadedPhoto | undefined;
+    let kept = false;
     try {
-      const loaded = await preparePhoto(src, name);
-      setPhoto(loaded);
-      maskRef.current = new ForegroundMask(
-        loaded.image,
-        loaded.width,
-        loaded.height,
-      );
+      loaded = await preparePhoto(src, name);
+      if (request !== photoRequest.current) return false;
+      maskRef.current = new ForegroundMask(loaded.image, loaded.width, loaded.height);
+      setArtReady(false);
+      setPhoto({ ...loaded, sample });
+      kept = true;
       setMaskVersion((v) => v + 1);
       setTool("move");
-      setQuad(defaultQuad(loaded.width, loaded.height));
-      setMode("mark");
-      setCenter(null);
+      setPeekOriginal(false);
+      setRefKind("wall");
+      setHeightIn(REFERENCES.wall.heightIn);
+      setWidthIn("");
+      setBrightness(ROOM_PHOTO_CONFIG.defaultBrightness);
+      setShadow(ROOM_PHOTO_CONFIG.defaultShadow);
+      qaCenterRef.current = null;
+      const placement = sample && samplePlacement(sample, loaded.width, loaded.height);
+      if (placement) {
+        setRefKind("other");
+        setHeightIn("");
+        setWidthIn(String(placement.widthIn));
+        setQuad(placement.quad);
+        setCenter(placement.center);
+        const light = estimatePhotoLook(loaded.image, placement.quad);
+        setEstimate(light);
+        setLightSide(light.lightSide);
+        setMode("place");
+      } else {
+        setQuad(defaultQuad(loaded.width, loaded.height));
+        setMode("mark");
+        setCenter(null);
+      }
+      return true;
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Could not open that photo",
-      );
+      if (request === photoRequest.current) {
+        toast.error(err instanceof Error ? err.message : "Could not open that photo");
+      }
+      return false;
+    } finally {
+      if (request === photoRequest.current) setLoadingPhoto(false);
+      if (src.startsWith("blob:") && (!kept || loaded?.url !== src)) URL.revokeObjectURL(src);
+      if (!kept && loaded?.url.startsWith("blob:") && loaded.url !== src) {
+        URL.revokeObjectURL(loaded.url);
+      }
     }
   }, []);
 
@@ -319,49 +352,46 @@ export default function RoomPhotoPage() {
     const param = params.get("photo");
     if (!param || !param.startsWith("/") || param.startsWith("//")) return;
     void openPhoto(appPath(param), param.split("/").pop() ?? "room").then(
-      () => {
+      (opened) => {
+        if (!opened) return;
         const nums = (params.get("quad") ?? "").split(",").map(Number);
         if (nums.length === 8 && nums.every(Number.isFinite)) {
           setQuad([0, 2, 4, 6].map((i) => ({ x: nums[i], y: nums[i + 1] })));
         }
+        const kind = params.get("kind");
+        if (kind === "wall" || kind === "door" || kind === "other") {
+          setRefKind(kind);
+          setHeightIn(REFERENCES[kind].heightIn);
+        }
         if (params.has("h")) setHeightIn(params.get("h") ?? "");
+        else if (params.has("w")) setHeightIn("");
         if (params.has("w")) setWidthIn(params.get("w") ?? "");
         const cx = Number(params.get("cx"));
         const cy = Number(params.get("cy"));
-        if (params.has("cx") && params.has("cy"))
+        if (params.has("cx") && params.has("cy") && Number.isFinite(cx) && Number.isFinite(cy))
           qaCenterRef.current = { x: cx, y: cy };
-        const kind = params.get("kind");
-        if (kind && kind in REFERENCES) setRefKind(kind as ReferenceKind);
       },
     );
   }, [openPhoto]);
 
-  const knownH = Number(heightIn) > 0 ? Number(heightIn) : undefined;
-  const knownW = Number(widthIn) > 0 ? Number(widthIn) : undefined;
-  const pose = useMemo(() => {
-    if (!photo || quad.length !== 4 || !(knownH || knownW)) return null;
-    return solveWallPose(quad, photo.width, photo.height, {
+  const knownH = heightIn.trim() === "" ? undefined : Number(heightIn);
+  const knownW = widthIn.trim() === "" ? undefined : Number(widthIn);
+  const { pose, message: referenceMessage } = useMemo(
+    () => photo ? checkWallReference(quad, photo.width, photo.height, {
       heightIn: knownH,
       widthIn: knownW,
-    });
-  }, [knownH, knownW, photo, quad]);
+    }) : { pose: null, message: null },
+    [knownH, knownW, photo, quad],
+  );
   const floorBased = REFERENCES[refKind].reachesFloor && Boolean(knownH);
 
-  // Art footprint on the wall, inches (vertical orientation swaps axes).
+  // Use the renderer's layout before the canvas mounts too. The global AR
+  // snapshot may still describe a different design from a previous route.
   const artIn = useMemo(() => {
+    const { width, height } = installed;
     const u = ROOM_PHOTO_SCENE_CONFIG.inchesPerUnit;
-    if (!artSnapshot) {
-      return {
-        w: dimensions.width * 3,
-        h: dimensions.height * 3,
-        units: { width: dimensions.width / 2, height: dimensions.height / 2 },
-      };
-    }
-    const vertical = Math.abs(artSnapshot.orientationRotationZ) > 0.1;
-    const width = vertical ? artSnapshot.totalHeight : artSnapshot.totalWidth;
-    const height = vertical ? artSnapshot.totalWidth : artSnapshot.totalHeight;
     return { w: width * u, h: height * u, units: { width, height } };
-  }, [artSnapshot, dimensions.height, dimensions.width]);
+  }, [installed]);
 
   const placeArt = useCallback(() => {
     if (!pose || !photo) return;
@@ -375,6 +405,7 @@ export default function RoomPhotoPage() {
     const est = estimatePhotoLook(photo.image, quad);
     setEstimate(est);
     setLightSide(est.lightSide);
+    setTool("move");
     setMode("place");
   }, [artIn.h, floorBased, photo, pose, quad]);
 
@@ -484,7 +515,7 @@ export default function RoomPhotoPage() {
   };
 
   const onPointerDown = (e: ReactPointerEvent) => {
-    if (!photo) return;
+    if (!photo || !e.isPrimary || e.button !== 0) return;
     const p = toPhotoPx(e);
     if (mode === "mark") {
       const hit = ROOM_PHOTO_CONFIG.handleHitPx * pxPerDisplay;
@@ -530,6 +561,7 @@ export default function RoomPhotoPage() {
   };
 
   const onPointerMove = (e: ReactPointerEvent) => {
+    if (!e.isPrimary) return;
     if (mode === "place") moveBrushCursor(e);
     const drag = dragRef.current;
     if (!drag || !photo) return;
@@ -551,6 +583,7 @@ export default function RoomPhotoPage() {
   };
 
   const onPointerUp = (e: ReactPointerEvent) => {
+    if (!e.isPrimary) return;
     if (dragRef.current?.kind === "paint") bumpMask();
     dragRef.current = null;
     const el = e.currentTarget as HTMLElement;
@@ -563,6 +596,7 @@ export default function RoomPhotoPage() {
     if (mode !== "place") return;
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
+      if (e.defaultPrevented || t?.closest('[role="slider"], [role="dialog"], select')) return;
       if (
         t &&
         (t.tagName === "INPUT" ||
@@ -626,7 +660,8 @@ export default function RoomPhotoPage() {
     if (!ctx) return null;
     ctx.drawImage(photo.image, 0, 0, photo.width, photo.height);
     const art = exportRef.current.renderAt(photo.width, photo.height);
-    if (art) ctx.drawImage(art, 0, 0);
+    if (!art) throw new Error("The artwork is still loading. Try again in a moment.");
+    ctx.drawImage(art, 0, 0);
     const mask = maskRef.current;
     if (mask && !mask.isEmpty) {
       const fg = document.createElement("canvas");
@@ -663,19 +698,14 @@ export default function RoomPhotoPage() {
     };
   }, [bumpMask, composeImage]);
 
-  const fileName = `everwood-${dimensions.width}x${dimensions.height}-in-my-room.jpg`;
+  const fileName = `everwood-${Number(artIn.w.toFixed(1))}x${Number(artIn.h.toFixed(1))}in-my-room.jpg`;
 
   const handleDownload = useCallback(async () => {
     setIsExporting(true);
     try {
       const blob = await composeImage();
       if (!blob) throw new Error("Could not create the picture");
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = fileName;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadPhoto(blob, fileName);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Download failed");
     } finally {
@@ -692,7 +722,7 @@ export default function RoomPhotoPage() {
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: "My Everwood piece" });
       } else {
-        await handleDownload();
+        downloadPhoto(blob, fileName);
         toast.message(
           "Sharing isn't available here, so the picture was downloaded.",
         );
@@ -703,7 +733,7 @@ export default function RoomPhotoPage() {
     } finally {
       setIsExporting(false);
     }
-  }, [composeImage, fileName, handleDownload]);
+  }, [composeImage, fileName]);
 
   //──────────────── render ────────────────────────────────────────────────
   const overlayLabels = useMemo(() => {
@@ -714,13 +744,25 @@ export default function RoomPhotoPage() {
   }, [pose]);
 
   const r = ROOM_PHOTO_CONFIG.handleRadiusPx * pxPerDisplay;
-  const fmtIn = (v: number) => `${Math.round(v)} in`;
+  const fmtIn = (v: number) => `${Number(v.toFixed(1))} in`;
+  const artLabel = `${fmtIn(artIn.w)} wide · ${fmtIn(artIn.h)} tall`;
+  const centerAboveFloor = center && pose && floorBased ? pose.rectHeightIn - center.y : null;
   const ref = REFERENCES[refKind];
+  const suggestedQuad = photo?.sample
+    ? samplePlacement(photo.sample, photo.width, photo.height)?.quad : undefined;
+  const starterDots = photo && mode === "mark" && (suggestedQuad ?? defaultQuad(photo.width, photo.height))
+    .every((p, i) => p.x === quad[i]?.x && p.y === quad[i]?.y);
 
   return (
-    <div className="flex h-full min-h-[560px] flex-col gap-3 p-3 lg:flex-row lg:p-4">
+    <div className={cn(
+      "flex flex-col gap-3 p-3 lg:flex-row lg:p-4",
+      photo ? "h-full min-h-[490px] lg:min-h-0" : "min-h-full",
+    )}>
       {/* Stage */}
-      <div className="relative flex min-h-[320px] flex-1 flex-col">
+      <div className={cn(
+        "relative flex min-w-0 flex-col",
+        photo ? "min-h-[220px] shrink-0 basis-[43dvh] lg:min-h-0 lg:flex-1" : "flex-1",
+      )}>
         <div className="mb-2 flex items-center gap-2">
           <Link
             href="/viewer"
@@ -729,43 +771,63 @@ export default function RoomPhotoPage() {
             <ArrowLeft className="h-4 w-4" /> Viewer
           </Link>
           <h1 className="text-base font-semibold text-white">
-            See it in your room
+            {photo?.sample?.label ?? "See it in your room"}
           </h1>
+          {photo && (
+            <button type="button" className="ml-auto min-h-9 shrink-0 rounded-lg border border-white/10 bg-white/5 px-2.5 text-xs text-slate-100 hover:bg-white/10"
+              onClick={() => {
+                photoRequest.current++;
+                setLoadingPhoto(false);
+                setPhoto(null);
+                setMode("mark");
+                setCenter(null);
+                maskRef.current = null;
+              }}>
+              Change room
+            </button>
+          )}
         </div>
         <div
           ref={stageRef}
-          className="relative flex flex-1 items-center justify-center overflow-hidden rounded-xl bg-black/30"
+          className={cn(
+            "relative flex items-center justify-center rounded-2xl",
+            photo ? "min-h-0 flex-1 overflow-hidden bg-black/30" : "flex-auto",
+          )}
         >
           {!photo ? (
-            <div className="flex flex-col items-center gap-4 p-6 text-center">
-              <ImagePlus className="h-10 w-10 text-sky-300" />
-              <p className="max-w-sm text-sm text-gray-300">
-                Take a photo of your wall, straight on or at an angle, with the
-                whole area where the art would hang in view.
-              </p>
-              <Button onClick={() => fileInputRef.current?.click()}>
-                <ImagePlus className="h-4 w-4" /> Upload a room photo
-              </Button>
-              <div className="mt-2 text-xs uppercase tracking-wide text-gray-500">
-                or try a sample room
-              </div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {SAMPLE_ROOMS.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => openPhoto(appPath(s.src), s.label)}
-                    className="group overflow-hidden rounded-lg ring-1 ring-white/10 hover:ring-sky-400"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={appPath(s.src)}
-                      alt={s.label}
-                      className="h-20 w-28 object-cover"
-                    />
-                    <div className="py-1 text-xs text-gray-300">{s.label}</div>
-                  </button>
-                ))}
+            <div className="mx-auto w-full max-w-5xl space-y-6 pb-5 sm:px-3">
+              <section className="rounded-2xl border border-white/10 bg-[#141f2d] p-5 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-7">
+                <div>
+                  <p className="text-xs font-medium text-sky-200">Your artwork · {artLabel}</p>
+                  <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">Try it on your wall</h2>
+                  <p className="mt-2 max-w-lg text-sm leading-relaxed text-slate-300">
+                    Use a photo that shows the wall and its corners. One measurement sets the scale. Your photo stays on this device.
+                  </p>
+                </div>
+                <Button disabled={loadingPhoto} className="mt-4 h-11 w-full shrink-0 gap-2 rounded-xl bg-sky-200 text-slate-950 hover:bg-sky-100 sm:mt-0 sm:w-auto"
+                  onClick={() => fileInputRef.current?.click()}>
+                  <ImagePlus className="size-4" /> Upload a room photo
+                </Button>
+              </section>
+              <div>
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <h2 className="font-semibold text-white">Sample rooms</h2>
+                  <span className="text-xs text-slate-300">Estimated scale</span>
+                </div>
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                  {SAMPLE_ROOMS.map(sample => (
+                    <button key={sample.id} type="button" disabled={loadingPhoto}
+                      onClick={() => openPhoto(appPath(sample.src), sample.label, sample)}
+                      className="group overflow-hidden rounded-2xl bg-white/5 text-left ring-1 ring-white/10 hover:ring-sky-300 focus-visible:ring-2 focus-visible:ring-sky-300">
+                      <div className="aspect-[1.55] overflow-hidden sm:aspect-[1.35]">
+                        <NextImage src={appPath(sample.src)} alt="" width={sample.image[0]} height={sample.image[1]}
+                          sizes="(max-width: 767px) 45vw, 240px"
+                          className="size-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                      </div>
+                      <div className="px-3 py-3 text-sm font-medium text-slate-100">{sample.label}</div>
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           ) : (
@@ -810,6 +872,7 @@ export default function RoomPhotoPage() {
                     look={look}
                     artSize={artIn.units}
                     exportRef={exportRef}
+                    onReadyChange={setArtReady}
                   />
                 </div>
               )}
@@ -890,6 +953,11 @@ export default function RoomPhotoPage() {
               )}
             </div>
           )}
+          {(loadingPhoto || (mode === "place" && !artReady)) && (
+            <div role="status" className="pointer-events-none absolute rounded-full bg-black/80 px-4 py-2 text-sm text-white">
+              {loadingPhoto ? "Opening photo…" : "Loading artwork…"}
+            </div>
+          )}
         </div>
         <input
           ref={fileInputRef}
@@ -905,23 +973,32 @@ export default function RoomPhotoPage() {
       </div>
 
       {/* Side panel */}
-      <aside className="flex w-full shrink-0 flex-col gap-4 rounded-xl bg-gray-800/60 p-4 ring-1 ring-white/10 lg:w-80">
-        {!photo && (
-          <p className="text-sm text-gray-300">
-            Your current design ({dimensions.width}×{dimensions.height}) will be
-            placed on your wall at its true size.
-          </p>
-        )}
+      {photo && <aside key={mode} className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto overscroll-contain rounded-xl bg-gray-800/60 ring-1 ring-white/10 lg:w-80 lg:flex-none">
+        {/* On short screens let the whole panel scroll. Otherwise reserve a
+            separate row for export so it never overlaps a control. */}
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3 lg:gap-4 lg:p-4 [&>*]:shrink-0 [@media(max-height:679px)]:flex-none [@media(max-height:679px)]:overflow-visible">
+        {(photo.sample || mode === "place") && <div className="flex items-center justify-between gap-2 rounded-lg bg-sky-200/[.07] px-3 py-1 text-xs text-sky-100">
+          <span className="py-1">{photo.sample ? "Sample room · Estimated scale" : `Reference · ${ref.label}`}</span>
+          {mode === "place" && <button type="button" aria-label="Adjust wall reference" onClick={() => setMode("mark")} className="min-h-8 shrink-0 font-medium underline underline-offset-2">Adjust</button>}
+        </div>}
 
         {photo && mode === "mark" && (
           <>
             <div>
               <div className="flex items-center gap-2 text-sm font-semibold text-white">
                 <SquareDashed className="h-4 w-4 text-sky-300" /> Mark your wall
+                <button
+                  type="button"
+                  className="ml-auto min-h-8 text-xs font-medium text-sky-300 hover:underline disabled:invisible"
+                  disabled={Boolean(starterDots)}
+                  onClick={() => setQuad(suggestedQuad ?? defaultQuad(photo.width, photo.height))}
+                >
+                  Reset dots
+                </button>
               </div>
-              <p className="mt-1 text-xs text-gray-400">
-                Drag the 4 dots onto the corners of something rectangular on the
-                wall.
+              <p className="mt-1 text-sm text-gray-300">
+                {starterDots ? "The starting dots are examples. " : ""}
+                Drag each dot to a corner of the rectangle you measured.
               </p>
             </div>
             <div className="grid grid-cols-3 gap-1">
@@ -930,9 +1007,12 @@ export default function RoomPhotoPage() {
                   key={k}
                   size="sm"
                   variant={refKind === k ? "default" : "outline"}
+                  aria-pressed={refKind === k}
                   onClick={() => {
+                    if (k === refKind) return;
                     setRefKind(k);
                     setHeightIn(REFERENCES[k].heightIn);
+                    setWidthIn("");
                   }}
                 >
                   {REFERENCES[k].label}
@@ -949,7 +1029,7 @@ export default function RoomPhotoPage() {
                   placeholder: "in",
                 },
                 {
-                  label: "Width (optional)",
+                  label: "Width",
                   value: widthIn,
                   set: setWidthIn,
                   placeholder: "in",
@@ -961,23 +1041,26 @@ export default function RoomPhotoPage() {
                     <Input
                       type="number"
                       inputMode="decimal"
-                      min={1}
+                      min={0}
+                      step="any"
                       value={f.value}
                       placeholder={f.placeholder}
                       onChange={(e) => f.set(e.target.value)}
-                      className="h-8"
+                      className="h-10 text-base lg:text-sm"
                     />
                     <span className="text-gray-500">in</span>
                   </div>
                 </label>
               ))}
             </div>
-            {pose && !pose.focalSolved && !knownW && (
-              <p className="text-xs text-amber-300/90">
-                Tip: add the width too for an exact fit on wide-angle photos.
+            {referenceMessage ? (
+              <p role="status" className="text-sm text-amber-200">{referenceMessage}</p>
+            ) : (
+              <p className="text-xs text-gray-300">
+                One measurement sets the scale. A second helps check perspective.
               </p>
             )}
-            <Button onClick={placeArt} disabled={!pose}>
+            <Button onClick={placeArt} disabled={!pose || loadingPhoto}>
               Place my art
             </Button>
             <Button
@@ -992,24 +1075,30 @@ export default function RoomPhotoPage() {
 
         {photo && mode === "place" && (
           <>
-            <div>
-              <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                <Move className="h-4 w-4 text-sky-300" /> Position
-              </div>
-              <p className="mt-1 text-xs text-gray-400">
-                With Move art on, drag the art or tap the wall to move it. Arrow
-                keys nudge.
-              </p>
-              {center && pose && floorBased && (
-                <p className="mt-1 text-xs text-gray-300">
-                  Centre {Math.round(pose.rectHeightIn - center.y)} in above the
-                  floor · {Math.round(artIn.w)}×{Math.round(artIn.h)} in
-                </p>
+            <div className="space-y-2">
+              {installed.isDrawn ? (
+                <p className="text-xs text-gray-300">This pattern follows the grid saved in the viewer.</p>
+              ) : (
+                <div role="group" aria-label="Size in height by width" className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-gray-300">Size · height × width</span>
+                  <SizeCard compact bare labelMode="physical" />
+                </div>
               )}
-            </div>
-            <div>
-              <div className="mb-1 text-xs font-medium text-gray-300">Size</div>
-              <SizeCard compact bare labelMode="physical" />
+              <div className="border-t border-white/10 pt-2">
+                <p className="flex items-center gap-2 text-sm font-semibold tabular-nums text-white">
+                  <Move className="h-4 w-4 shrink-0 text-sky-300" />
+                  <span>{artLabel}</span>
+                </p>
+                {centerAboveFloor !== null && (
+                  <p className="mt-1 text-xs tabular-nums text-slate-300">
+                    Center {fmtIn(Math.abs(centerAboveFloor))} {centerAboveFloor < 0 ? "below" : "above"} the floor
+                  </p>
+                )}
+                <p className="mt-1 text-xs text-gray-400">
+                  {tool === "move" ? "Drag the art or tap the wall to move it." : "Choose Move art to reposition it."}
+                  <span className="hidden lg:inline"> Arrow keys nudge.</span>
+                </p>
+              </div>
             </div>
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-sm font-semibold text-white">
@@ -1149,35 +1238,22 @@ export default function RoomPhotoPage() {
                 </div>
               </div>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              className="select-none"
-              onPointerDown={() => setPeekOriginal(true)}
-              onPointerUp={() => setPeekOriginal(false)}
-              onPointerLeave={() => setPeekOriginal(false)}
-              onKeyDown={(e) => {
-                if (e.key === " " || e.key === "Enter") setPeekOriginal(true);
-              }}
-              onKeyUp={() => setPeekOriginal(false)}
-            >
-              <Eye className="h-4 w-4" /> Hold to see original
-            </Button>
-            <div className="grid grid-cols-2 gap-2">
-              <Button onClick={handleDownload} disabled={isExporting}>
-                <Download className="h-4 w-4" /> Download
-              </Button>
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <Button
                 variant="outline"
-                onClick={handleShare}
-                disabled={isExporting}
+                size="sm"
+                className="select-none"
+                onPointerDown={() => setPeekOriginal(true)}
+                onPointerUp={() => setPeekOriginal(false)}
+                onPointerLeave={() => setPeekOriginal(false)}
+                onPointerCancel={() => setPeekOriginal(false)}
+                onBlur={() => setPeekOriginal(false)}
+                onKeyDown={(e) => {
+                  if (e.key === " " || e.key === "Enter") setPeekOriginal(true);
+                }}
+                onKeyUp={() => setPeekOriginal(false)}
               >
-                <Share2 className="h-4 w-4" /> Share
-              </Button>
-            </div>
-            <div className="flex justify-between">
-              <Button variant="ghost" size="sm" onClick={() => setMode("mark")}>
-                Re-mark wall
+                <Eye className="h-4 w-4" /> Hold to see original
               </Button>
               <Button
                 variant="ghost"
@@ -1189,7 +1265,18 @@ export default function RoomPhotoPage() {
             </div>
           </>
         )}
-      </aside>
+        </div>
+        {mode === "place" && (
+          <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-white/10 px-3 py-2.5 lg:px-4 lg:py-3">
+            <Button className="h-10 px-2" onClick={handleDownload} disabled={isExporting || !artReady || loadingPhoto}>
+              <Download className="h-4 w-4" /> Download
+            </Button>
+            <Button className="h-10 px-2" variant="outline" onClick={handleShare} disabled={isExporting || !artReady || loadingPhoto}>
+              <Share2 className="h-4 w-4" /> Share
+            </Button>
+          </div>
+        )}
+      </aside>}
     </div>
   );
 }

@@ -23,6 +23,8 @@ const SHORT_PANEL_SPACING_KEY = "psg";
 const SHORT_PANEL_REMAINDER_MODE_KEY = "prm";
 const SHORT_SQUARE_GAP_KEY = "sqg";
 const SHORT_WALL_COLOR_KEY = "wc";
+const SHORT_WOOD_GRAIN_KEY = "wg";
+const SHORT_METALLIC_KEY = "mt";
 const SHORT_BOOLEAN_FALSE = 0;
 const SHORT_BOOLEAN_TRUE = 1;
 
@@ -90,20 +92,6 @@ export const extractStateFromUrl = <T>(compressedData: string): T => {
 export const generateShortShareableUrl = (stateData: any): string => {
   // Create a minimal representation of the state
   const minimalState: Record<string, any> = {};
-
-  // Map property names to shorter keys
-  const propertyMap: Record<string, string> = {
-    dimensions: "d",
-    selectedDesign: "sd",
-    shippingSpeed: "ss",
-    colorPattern: "cp",
-    orientation: "o",
-    isReversed: "ir",
-    customPalette: "pal",
-    isRotated: "rot",
-    patternStyle: "ps",
-    style: "st",
-  };
 
   // Convert dimensions to a more compact format [width, height]
   if (stateData.dimensions) {
@@ -219,6 +207,16 @@ export const generateShortShareableUrl = (stateData: any): string => {
   }
   if (typeof stateData.wallColor === "string") {
     minimalState[SHORT_WALL_COLOR_KEY] = stateData.wallColor;
+  }
+  if (typeof stateData.showWoodGrain === "boolean") {
+    minimalState[SHORT_WOOD_GRAIN_KEY] = stateData.showWoodGrain
+      ? SHORT_BOOLEAN_TRUE
+      : SHORT_BOOLEAN_FALSE;
+  }
+  if (typeof stateData.metallic === "boolean") {
+    minimalState[SHORT_METALLIC_KEY] = stateData.metallic
+      ? SHORT_BOOLEAN_TRUE
+      : SHORT_BOOLEAN_FALSE;
   }
   if (stateData.drawnPatternGrid && stateData.drawnPatternGridSize) {
     minimalState[SHORT_DRAWN_PATTERN_GRID_KEY] = stateData.drawnPatternGrid;
@@ -371,6 +369,12 @@ export const extractStateFromShortUrl = <T>(compressedData: string): T => {
     }
     if (minimalState[SHORT_WALL_COLOR_KEY] !== undefined) {
       fullState.wallColor = minimalState[SHORT_WALL_COLOR_KEY];
+    }
+    if (minimalState[SHORT_WOOD_GRAIN_KEY] !== undefined) {
+      fullState.showWoodGrain = minimalState[SHORT_WOOD_GRAIN_KEY] === SHORT_BOOLEAN_TRUE;
+    }
+    if (minimalState[SHORT_METALLIC_KEY] !== undefined) {
+      fullState.metallic = minimalState[SHORT_METALLIC_KEY] === SHORT_BOOLEAN_TRUE;
     }
     if (
       minimalState[SHORT_DRAWN_PATTERN_GRID_KEY] &&

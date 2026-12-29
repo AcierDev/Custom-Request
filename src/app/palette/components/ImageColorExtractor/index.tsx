@@ -6,7 +6,6 @@ import {
   Card,
   CardHeader,
   CardTitle,
-  CardDescription,
   CardContent,
   CardFooter,
 } from "@/components/ui/card";
@@ -16,12 +15,15 @@ import { Input } from "@/components/ui/input";
 import { ImageUploader } from "./ImageUploader";
 import { loadExtractableFile } from "./fileUpload";
 import { ImageColorPicker } from "./ImageColorPicker";
+import { recommendationSize } from "./photoPicker";
+import { matchesSwatchStrip, recommendPhotoColors } from "./recommendPhotoColors";
+import { DESIGN_COLORS } from "@/typings/color-maps";
+import { ItemDesigns } from "@/typings/types";
 import { ExtractedColorsList } from "./ExtractedColorsList";
 import { DominantColorsPicker } from "./DominantColorsPicker";
 import {
   Upload,
   Palette,
-  Pipette,
   Trash2,
   Plus,
   Sparkles,
@@ -34,68 +36,43 @@ import { appPath } from "@/lib/appPaths";
 //║ 🎨 DOMINANT COLOR EXTRACTION                                          ║
 //╚═══╝ ════════════════════════════════════════════════════════════════ ╚═══╝
 
-// How many of the most common colors to recommend after an image loads.
-const AUTO_DOMINANT_COLOR_COUNT = 10;
-// Round each RGB channel to this step so near-identical pixels collapse
-// into one bucket (otherwise every photo has thousands of unique colors).
-const COLOR_QUANTIZATION_STEP = 8;
-// Cap how many pixels we actually inspect — sample evenly across the image
-// so huge photos stay fast without changing which colors dominate.
-const COLOR_SAMPLE_TARGET = 100000;
-// Treat pixels below this alpha as transparent and skip them.
-const MIN_OPAQUE_ALPHA = 128;
-const MAX_CHANNEL_VALUE = 255;
-
-const quantizeChannel = (value: number) =>
-  Math.min(
-    MAX_CHANNEL_VALUE,
-    Math.round(value / COLOR_QUANTIZATION_STEP) * COLOR_QUANTIZATION_STEP
-  );
-
-const rgbToHex = (r: number, g: number, b: number) =>
-  `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
-
 // Decode an image data URL, sample its pixels, and return the most common
 // colors (most frequent first). Runs off a throwaway canvas so it doesn't
 // depend on anything being mounted in the DOM.
-const extractDominantColors = (url: string): Promise<string[]> =>
+type ColorResult = { colors: string[]; design?: ItemDesigns };
+const extractDominantColors = (url: string): Promise<ColorResult> =>
   new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
       try {
         const canvas = document.createElement("canvas");
-        canvas.width = img.naturalWidth;
-        canvas.height = img.naturalHeight;
+        const sample = recommendationSize({ width: img.naturalWidth, height: img.naturalHeight });
+        canvas.width = sample.width;
+        canvas.height = sample.height;
         const ctx = canvas.getContext("2d");
         // A zero-dimension image (e.g. a dimensionless SVG that still fires
         // onload) would make getImageData throw — treat it as "no colors"
         // so it lands on the empty state, not the error toast.
         if (!ctx || canvas.width === 0 || canvas.height === 0) {
-          resolve([]);
+          resolve({ colors: [] });
           return;
         }
-        ctx.drawImage(img, 0, 0);
+        // Sample real pixels across both axes. Reading a full camera image
+        // into a second RGBA buffer can exceed a phone's available memory.
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
 
-        const counts = new Map<string, number>();
-        const totalPixels = canvas.width * canvas.height;
-        const skip = Math.max(1, Math.floor(totalPixels / COLOR_SAMPLE_TARGET));
-
-        for (let i = 0; i < data.length; i += 4 * skip) {
-          if (data[i + 3] < MIN_OPAQUE_ALPHA) continue;
-          const hex = rgbToHex(
-            quantizeChannel(data[i]),
-            quantizeChannel(data[i + 1]),
-            quantizeChannel(data[i + 2])
-          );
-          counts.set(hex, (counts.get(hex) ?? 0) + 1);
+        for (const design of Object.values(ItemDesigns)) {
+          if (design === ItemDesigns.Custom) continue;
+          const swatches = Object.values(DESIGN_COLORS[design]);
+          if (matchesSwatchStrip(data, canvas.width, swatches)) {
+            const colors = [...new Set(swatches.map(s => s.hex.toLowerCase()))];
+            resolve({ colors, design });
+            return;
+          }
         }
-
-        const sorted = [...counts.entries()]
-          .sort((a, b) => b[1] - a[1])
-          .map(([hex]) => hex)
-          .slice(0, AUTO_DOMINANT_COLOR_COUNT);
-        resolve(sorted);
+        resolve({ colors: recommendPhotoColors(data) });
       } catch (error) {
         reject(error);
       }
@@ -104,7 +81,9 @@ const extractDominantColors = (url: string): Promise<string[]> =>
     img.src = appPath(url);
   });
 
-export function ImageColorExtractor() {
+export function ImageColorExtractor({ onOpenDesign }: {
+  onOpenDesign: (design: ItemDesigns) => void;
+}) {
   const {
     addCustomColor,
     customPalette,
@@ -123,6 +102,7 @@ export function ImageColorExtractor() {
     image,
     extractedFrom,
     dominantColors,
+    stripDesign,
     pickedColors: extractedColors,
     selectedAutoColors,
   } = imageExtractor;
@@ -149,12 +129,12 @@ export function ImageColorExtractor() {
     let cancelled = false;
     setIsExtracting(true);
     extractDominantColors(image)
-      .then((colors) => {
+      .then(({ colors, design }) => {
         if (cancelled) return;
         // This store update changes `extractedFrom`, which cleans up this
         // effect. Clear the local loading state before triggering that cleanup.
         setIsExtracting(false);
-        setImageExtractorResult(image, colors);
+        setImageExtractorResult(image, colors, design);
       })
       .catch((error) => {
         if (cancelled) return;
@@ -214,6 +194,8 @@ export function ImageColorExtractor() {
     setSelectedColor(hex);
   };
 
+  const alreadyAdded = (hex: string) => customPalette.some(c => c.hex.toLowerCase() === hex.toLowerCase());
+
   const handleAddToPalette = () => {
     if (selectedColor) {
       addCustomColor(selectedColor, colorName);
@@ -228,13 +210,10 @@ export function ImageColorExtractor() {
       return;
     }
 
-    extractedColors.forEach((color) => {
-      if (!customPalette.some((c) => c.hex === color)) {
-        addCustomColor(color);
-      }
-    });
-
-    toast.success(`Added ${extractedColors.length} colors to palette!`);
+    const missing = extractedColors.filter(hex => !alreadyAdded(hex));
+    if (!missing.length) return toast.info("All picked colors are already in your palette.");
+    missing.forEach(hex => addCustomColor(hex));
+    toast.success(`Added ${missing.length} ${missing.length === 1 ? "color" : "colors"} to your palette.`);
   };
 
   const handleRemoveColor = (hex: string) => {
@@ -268,7 +247,7 @@ export function ImageColorExtractor() {
   // Recommended colors already in the palette aren't selectable — only the
   // remaining ones count toward "Select all".
   const selectableDominant = dominantColors.filter(
-    (hex) => !customPalette.some((c) => c.hex === hex)
+    (hex) => !alreadyAdded(hex)
   );
   const allAutoSelected =
     selectableDominant.length > 0 &&
@@ -286,7 +265,7 @@ export function ImageColorExtractor() {
       return;
     }
     const toAdd = selectedAutoColors.filter(
-      (hex) => !customPalette.some((c) => c.hex === hex)
+      (hex) => !alreadyAdded(hex)
     );
     if (toAdd.length === 0) {
       toast.info("Those colors are already in your palette.");
@@ -301,33 +280,36 @@ export function ImageColorExtractor() {
   };
 
   return (
-    <Card className="glass-surface rounded-2xl shadow-lg">
-      <CardHeader className="pb-3">
-        <CardTitle className="text-lg font-bold text-white sm:text-xl">
-          Extract Colors from Image or PDF
+    <Card className="rounded-2xl border-white/10 bg-[#131d2c]">
+      <CardHeader className="flex-row items-center justify-between gap-2 space-y-0 p-4 pb-3 sm:px-5">
+        <CardTitle className="text-base font-semibold text-white sm:text-lg">
+          {image ? "Pick colors" : "Colors from a photo or PDF"}
         </CardTitle>
-        <CardDescription>
-          Pick an exact pixel or average a selected area, then add colors to
-          your palette. PDFs use the first page.
-        </CardDescription>
+        {image && <Button variant="ghost" onClick={() => setImageExtractorImage(null)} className="h-9 gap-2 rounded-lg bg-white/5 px-2 text-xs text-slate-200">
+          <Upload className="size-4" /> New file
+        </Button>}
       </CardHeader>
 
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-4 p-3 pt-0 sm:p-5 sm:pt-0">
         {!image ? (
           <ImageUploader onImageUpload={handleImageUpload} />
         ) : (
           <div className="space-y-8">
+            {stripDesign && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-300/20 bg-sky-200/5 p-3">
+                <div>
+                  <h3 className="font-medium text-white">{stripDesign}</h3>
+                  <p className="text-sm text-slate-300">Official palette · {Object.keys(DESIGN_COLORS[stripDesign]).length} swatches in order</p>
+                </div>
+                <Button onClick={() => onOpenDesign(stripDesign)} className="bg-sky-200 text-slate-950 hover:bg-sky-100">
+                  Use full palette
+                </Button>
+              </div>
+            )}
             {/* Manual picker — sample a pixel or an averaged image area. */}
             <div className="space-y-4">
-              <div className="flex items-center gap-2">
-                <Pipette className="h-4 w-4 text-blue-300" />
-                <h3 className="text-sm font-medium text-white">
-                  Pick colors from the image
-                </h3>
-              </div>
-
-              <div className="flex flex-col gap-6 md:flex-row">
-                <div className="flex-1">
+              <div className="flex flex-col gap-3 md:flex-row md:gap-5">
+                <div className="min-w-0 flex-1">
                   <ImageColorPicker
                     imageUrl={image}
                     onColorSelect={handleColorExtraction}
@@ -335,7 +317,7 @@ export function ImageColorExtractor() {
                   />
                 </div>
 
-                <div className="w-full space-y-4 md:w-64">
+                <div className="flex w-full flex-col gap-3 md:w-64">
                   <ExtractedColorsList
                     colors={extractedColors}
                     selectedColor={selectedColor}
@@ -344,7 +326,7 @@ export function ImageColorExtractor() {
                   />
 
                   {selectedColor && (
-                    <div className="space-y-3 rounded-lg border border-white/10 p-4">
+                    <div className="order-first space-y-3 rounded-xl border border-white/10 p-3">
                       <div className="flex items-center gap-2">
                         <div
                           className="h-8 w-8 rounded-md border border-white/10"
@@ -354,7 +336,7 @@ export function ImageColorExtractor() {
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="color-name">Color Name (Optional)</Label>
+                        <Label htmlFor="color-name">Color name (optional)</Label>
                         <Input
                           id="color-name"
                           value={colorName}
@@ -368,7 +350,7 @@ export function ImageColorExtractor() {
                         className="w-full bg-blue-600 text-white ring-1 ring-blue-400/40 hover:bg-blue-500"
                       >
                         <Plus className="mr-2 h-4 w-4" />
-                        Add to Palette
+                        {alreadyAdded(selectedColor) ? "Add another copy" : "Add picked color"}
                       </Button>
                     </div>
                   )}
@@ -397,8 +379,7 @@ export function ImageColorExtractor() {
               </div>
 
               <p className="text-xs text-slate-400">
-                The most common colors in your image — tap a few, then add them
-                to your palette.
+                {stripDesign ? "Pick individual colors from this palette." : "Choose colors from your image to add to your palette."}
               </p>
 
               {isExtracting ? (
@@ -422,7 +403,7 @@ export function ImageColorExtractor() {
                     <Plus className="mr-2 h-4 w-4" />
                     {selectedAutoColors.length > 0
                       ? `Add ${selectedAutoColors.length} to palette`
-                      : "Add to palette"}
+                      : "Add selected colors"}
                   </Button>
                 </div>
               ) : (
@@ -432,19 +413,8 @@ export function ImageColorExtractor() {
               )}
             </div>
 
-            {/* Actions */}
-            <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:justify-end">
-              <Button
-                variant="outline"
-                onClick={() => setImageExtractorImage(null)}
-                className="border-white/10"
-              >
-                <Upload className="mr-2 h-4 w-4" />
-                Upload New File
-              </Button>
-
-              {extractedColors.length > 0 && (
-                <>
+            {extractedColors.length > 0 && (
+                <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:justify-end">
                   <Button
                     variant="outline"
                     onClick={handleClearColors}
@@ -461,9 +431,8 @@ export function ImageColorExtractor() {
                     <Palette className="mr-2 h-4 w-4" />
                     Add All Picked
                   </Button>
-                </>
-              )}
-            </div>
+                </div>
+            )}
           </div>
         )}
       </CardContent>
@@ -471,7 +440,7 @@ export function ImageColorExtractor() {
       {image && (
         <CardFooter className="flex flex-col gap-2 border-t border-white/10 pt-4 text-sm sm:flex-row sm:justify-between">
           <div className="text-sm text-slate-400">
-            Choose Pixel or Area average, then click the image
+            Tap or click the image to pick another color.
           </div>
           <div className="text-sm text-slate-400">
             {extractedColors.length} picked · {selectedAutoColors.length}/

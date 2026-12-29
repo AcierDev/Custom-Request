@@ -1,276 +1,107 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import { useRouter } from "next/navigation";
-import {
-  Palette,
-  Truck,
-  Paintbrush,
-  ArrowRight,
-  Heart,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowRight, Box, ChevronRight, ImagePlus, Palette, Pipette } from "lucide-react";
+import { Onboarding } from "@/components/Onboarding";
+import { useCustomStore } from "@/store/customStore";
+import { DESIGN_COLORS, DESIGN_IMAGES } from "@/typings/color-maps";
+import { ItemDesigns } from "@/typings/types";
+
+const featured = [ItemDesigns.Coastal, ItemDesigns.Nevada, ItemDesigns.Forest, ItemDesigns.Timberline];
+
+const actions = [
+  { href: "/palette?tab=official", icon: Palette, title: "Choose a palette", text: "Browse colors and paint matches" },
+  { href: "/palette?tab=extract", icon: Pipette, title: "Pick colors from a photo", text: "Make a palette from an image" },
+  { href: "/room-photo", icon: ImagePlus, title: "See it in your room", text: "Try a photo or a sample wall" },
+];
 
 export default function WelcomePage() {
   const router = useRouter();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    console.log("Welcome page mounted at:", new Date().toISOString());
-
-    // Check if user is coming from onboarding
-    const fromOnboarding = sessionStorage.getItem("fromOnboarding");
-    console.log("fromOnboarding flag:", fromOnboarding);
-
-    // Debug user auth state
-    const user = localStorage.getItem("everwood_user");
-    const isGuest = localStorage.getItem("everwood_guest_mode");
-    const onboardingCompleted = localStorage.getItem("onboardingCompleted");
-
-    console.log("User Authentication Debug in welcome page:");
-    console.log("- User data:", user ? "exists" : "none");
-    console.log("- Guest mode:", isGuest === "true" ? "true" : "false");
-    console.log(
-      "- Onboarding completed:",
-      onboardingCompleted === "true" ? "true" : "false"
-    );
-
-    // Clear ALL potential redirect flags to ensure clean state
-    sessionStorage.removeItem("redirect_pending");
-    sessionStorage.removeItem("redirect_in_progress");
-    sessionStorage.removeItem("google_redirect_in_progress");
-    sessionStorage.removeItem("signin_initiated");
-
-    // If coming from onboarding, clear those flags too
-    if (fromOnboarding === "true") {
-      console.log("Coming from onboarding, clearing flags");
-      sessionStorage.removeItem("fromOnboarding");
-      sessionStorage.removeItem("welcome_initial_render");
-    }
-  }, []);
-
-  if (!mounted) return null;
-
-  const features = [
-    {
-      title: "Color Studio",
-      description: "Create and save custom color palettes for your projects.",
-      icon: <Palette className="h-8 w-8" />,
-      color: "bg-gradient-to-br from-blue-500 to-indigo-600",
-      link: "/palette",
-    },
-    {
-      title: "Custom Designer",
-      description: "Design your own unique wooden art piece from scratch.",
-      icon: <Paintbrush className="h-8 w-8" />,
-      color: "bg-gradient-to-br from-sky-500 to-blue-600",
-      link: "/viewer",
-    },
-    {
-      title: "Order Center",
-      description: "Review and place orders for your custom creations.",
-      icon: <Truck className="h-8 w-8" />,
-      color: "bg-gradient-to-br from-emerald-500 to-teal-600",
-      link: "/viewer",
-    },
-    {
-      title: "Profile & Favorites",
-      description: "Manage your account and favorite designs.",
-      icon: <Heart className="h-8 w-8" />,
-      color: "bg-gradient-to-br from-indigo-500 to-violet-600",
-      link: "/profile",
-    },
-  ];
+  const preview = useCustomStore((state) => state.previewOfficialPalette);
+  const design = useCustomStore((state) => state.selectedDesign);
+  const dimensions = useCustomStore((state) => state.dimensions);
+  const colors = useCustomStore((state) => state.currentColors) ?? DESIGN_COLORS[design] ?? DESIGN_COLORS[ItemDesigns.Coastal];
+  const hasSaved = useCustomStore((state) => state.savedPalettes.length > 0);
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-background">
-      {/* Wavy background blobs with Apple-like design */}
-      <div className="absolute inset-0 overflow-hidden">
-        {/* Primary large gradient blob */}
-        <motion.div
-          initial={{ scale: 0.8, opacity: 0.8 }}
-          animate={{
-            scale: [0.8, 1.1, 0.9],
-            opacity: [0.8, 0.9, 0.8],
-            x: ["-5%", "0%", "-3%"],
-            y: ["-5%", "2%", "-8%"],
-          }}
-          transition={{
-            repeat: Infinity,
-            duration: 20,
-            repeatType: "reverse",
-            ease: "easeInOut",
-          }}
-          className="absolute -top-[30%] -left-[20%] w-[80%] h-[80%] rounded-full bg-gradient-to-br from-blue-600/30 via-indigo-700/25 to-sky-700/20 blur-3xl"
-        />
+    <div className="mx-auto max-w-[1240px] px-5 pb-8 pt-5 sm:px-10 sm:pt-10 lg:px-14 lg:pt-12">
+      <header className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold tracking-[-0.04em] text-white sm:text-4xl">
+          <span className="hidden lg:inline">Everwood </span>Design Studio
+        </h1>
+        <Onboarding />
+      </header>
 
-        {/* Secondary gradient blob */}
-        <motion.div
-          initial={{ scale: 0.9, opacity: 0.7 }}
-          animate={{
-            scale: [0.9, 1.2, 0.8],
-            opacity: [0.7, 0.8, 0.7],
-            x: ["10%", "5%", "15%"],
-            y: ["10%", "15%", "5%"],
-          }}
-          transition={{
-            repeat: Infinity,
-            duration: 25,
-            repeatType: "reverse",
-            ease: "easeInOut",
-            delay: 2,
-          }}
-          className="absolute top-[10%] right-[0%] w-[70%] h-[70%] rounded-full bg-gradient-to-bl from-sky-600/20 via-blue-700/15 to-indigo-800/20 blur-3xl"
-        />
-
-        {/* Accent blob for color variation */}
-        <motion.div
-          initial={{ scale: 0.7, opacity: 0.6 }}
-          animate={{
-            scale: [0.7, 1, 0.6],
-            opacity: [0.6, 0.7, 0.5],
-            x: ["-10%", "-5%", "-15%"],
-            y: ["60%", "65%", "55%"],
-          }}
-          transition={{
-            repeat: Infinity,
-            duration: 18,
-            repeatType: "reverse",
-            ease: "easeInOut",
-            delay: 1,
-          }}
-          className="absolute bottom-[0%] left-[10%] w-[60%] h-[60%] rounded-full bg-gradient-to-tr from-indigo-600/20 via-blue-700/15 to-sky-700/20 blur-3xl"
-        />
-
-        {/* Bottom right accent blob */}
-        <motion.div
-          initial={{ scale: 0.8, opacity: 0.7 }}
-          animate={{
-            scale: [0.8, 1.1, 0.7],
-            opacity: [0.7, 0.8, 0.6],
-            x: ["5%", "0%", "10%"],
-            y: ["-5%", "0%", "-10%"],
-          }}
-          transition={{
-            repeat: Infinity,
-            duration: 22,
-            repeatType: "reverse",
-            ease: "easeInOut",
-            delay: 3,
-          }}
-          className="absolute bottom-[0%] right-[0%] w-[55%] h-[55%] rounded-full bg-gradient-to-tl from-emerald-600/15 via-teal-700/10 to-sky-700/15 blur-3xl"
-        />
-      </div>
-
-      {/* Subtle mesh grid overlay */}
-      <div className="absolute inset-0 bg-grid-pattern opacity-[0.03] pointer-events-none" />
-
-      {/* Subtle noise texture */}
-      <div className="absolute inset-0 bg-noise-pattern opacity-[0.02] mix-blend-overlay pointer-events-none" />
-
-      {/* Content with backdrop blur for better readability */}
-      <div className="relative min-h-screen z-10 backdrop-blur-[2px]">
-        <div className="container mx-auto max-w-6xl px-4 py-8 sm:py-12 lg:py-16">
-          <header className="mb-8 text-center sm:mb-12 lg:mb-16">
-            <motion.div
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, ease: "easeOut" }}
-            >
-              <h1 className="mb-4 text-3xl font-bold tracking-tight text-white sm:mb-6 sm:text-5xl">
-                Welcome to Everwood
-              </h1>
-              <p className="mx-auto max-w-2xl text-base leading-relaxed text-slate-400 sm:text-xl">
-                Get started creating beautiful wooden art pieces customized to
-                your style and space.
-              </p>
-            </motion.div>
-          </header>
-
-          <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-8">
-            {features.map((feature, index) => (
-              <motion.div
-                key={feature.title}
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  delay: index * 0.1,
-                  duration: 0.6,
-                  ease: "easeOut",
-                }}
-              >
-                <Link href={feature.link} className="block h-full">
-                  <Card className="h-full rounded-2xl glass-surface overflow-hidden hover:border-blue-400/30 hover:shadow-blue-500/10 transition-all duration-300 group">
-                    <CardHeader>
-                      <div
-                        className={`w-16 h-16 rounded-2xl flex items-center justify-center ${feature.color} text-white mb-4 shadow-md shadow-blue-900/30 transition-all duration-300 group-hover:scale-110 group-hover:shadow-blue-500/30`}
-                      >
-                        <motion.div
-                          animate={{ rotate: [0, 5, 0, -5, 0] }}
-                          transition={{
-                            repeat: Infinity,
-                            duration: 6,
-                            repeatType: "loop",
-                            ease: "easeInOut",
-                          }}
-                        >
-                          {feature.icon}
-                        </motion.div>
-                      </div>
-                      <CardTitle className="text-xl flex items-center justify-between text-white group-hover:text-blue-300 transition-colors duration-300">
-                        {feature.title}
-                        <ArrowRight className="h-5 w-5 opacity-0 -translate-x-4 transition-all duration-300 group-hover:opacity-100 group-hover:translate-x-0" />
-                      </CardTitle>
-                      <CardDescription className="text-slate-400 group-hover:text-slate-300 transition-colors duration-300">
-                        {feature.description}
-                      </CardDescription>
-                    </CardHeader>
-                  </Card>
-                </Link>
-              </motion.div>
-            ))}
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-sky-200/15 bg-[#1b283a] p-5 sm:mt-7 sm:p-6">
+        <div className="flex min-w-0 items-center gap-4">
+          <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-sky-200/10 text-sky-100">
+            <Box aria-hidden className="size-6" />
           </div>
-
-          <div className="mt-10 text-center sm:mt-16">
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.8, duration: 0.7 }}
-            >
-              <Button
-                onClick={() => router.push("/viewer")}
-                size="lg"
-                className="relative overflow-hidden bg-blue-600 px-6 py-5 text-base text-white shadow-xl shadow-blue-600/30 ring-1 ring-blue-400/40 transition-all duration-300 hover:bg-blue-500 hover:shadow-blue-500/40 sm:px-10 sm:py-6 sm:text-lg"
-              >
-                <span className="absolute inset-0 w-full h-full bg-gradient-to-r from-blue-400/10 to-sky-400/10 transform scale-x-0 group-hover:scale-x-100 transition-transform origin-left duration-500"></span>
-                <span className="relative z-10 flex items-center">
-                  Start Designing Now
-                  <motion.span
-                    animate={{ x: [0, 4, 0] }}
-                    transition={{
-                      repeat: Infinity,
-                      duration: 1.5,
-                      repeatType: "loop",
-                    }}
-                    className="ml-2 inline-flex"
-                  >
-                    <ArrowRight className="h-5 w-5" />
-                  </motion.span>
-                </span>
-              </Button>
-            </motion.div>
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-slate-300">Current design</p>
+            <div className="mt-0.5 flex flex-wrap items-baseline gap-x-3">
+              <p className="truncate text-lg font-semibold text-white">{design}</p>
+              <span className="text-sm text-slate-300">{dimensions.width} × {dimensions.height} squares</span>
+            </div>
           </div>
         </div>
+        <div aria-hidden className="hidden h-8 max-w-64 flex-1 overflow-hidden rounded-md ring-1 ring-white/10 md:flex">
+          {Object.values(colors).map(({ hex }, i) => <span key={i} className="flex-1" style={{ backgroundColor: hex }} />)}
+        </div>
+        <Link href="/viewer" className="inline-flex min-h-11 w-full items-center justify-center gap-3 rounded-xl bg-[#f7f4ee] px-5 text-sm font-semibold text-slate-950 hover:bg-white sm:w-auto">
+          Open 3D viewer <ArrowRight className="size-4" />
+        </Link>
       </div>
+
+      <div className="mt-4 grid gap-2 sm:grid-cols-3 sm:gap-4">
+        {actions.map(({ href, title, icon: Icon, text }) => (
+          <Link key={href} href={href} className="group flex items-center gap-4 rounded-xl border border-white/10 bg-white/[0.025] p-4 transition-colors hover:border-sky-200/35 hover:bg-white/5 sm:relative sm:block sm:p-5">
+            <Icon aria-hidden className="size-5 shrink-0 text-sky-200 sm:mb-5" />
+            <div className="flex-1">
+              <h2 className="text-sm font-medium text-white lg:text-base">{title}</h2>
+              <p className="mt-0.5 text-xs leading-relaxed text-slate-400 lg:text-sm">{text}</p>
+            </div>
+            <ChevronRight aria-hidden className="size-4 text-slate-400 group-hover:text-white sm:absolute sm:right-5 sm:top-6" />
+          </Link>
+        ))}
+      </div>
+
+      <section aria-labelledby="featured-title" className="mt-7 sm:mt-10">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 id="featured-title" className="text-lg font-semibold tracking-tight text-white sm:text-xl">Try a design in 3D</h2>
+          <Link href="/palette?tab=official" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-sky-200 hover:underline">
+            All palettes <ArrowRight className="size-4" />
+          </Link>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+          {featured.map((example) => (
+            <button
+              key={example}
+              type="button"
+              aria-label={"Preview " + example + " in 3D"}
+              onClick={() => { preview(example); router.push("/viewer"); }}
+              className="group text-left"
+            >
+              <div className="overflow-hidden rounded-xl bg-slate-800 ring-1 ring-white/10 group-hover:ring-sky-200/60">
+                <img alt="" src={DESIGN_IMAGES[example]} className="aspect-[1.55] w-full object-cover" />
+                <div aria-hidden className="flex h-3">
+                  {Object.values(DESIGN_COLORS[example]).map(({ hex }, i) => <span key={i} className="flex-1" style={{ backgroundColor: hex }} />)}
+                </div>
+              </div>
+              <span className="mt-2.5 flex items-center justify-between text-sm font-medium text-slate-200 group-hover:text-white">
+                {example}<ChevronRight aria-hidden className="size-4 text-slate-400" />
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <footer className="mt-8 flex items-center gap-5 border-t border-white/10 pt-2 text-sm text-slate-300">
+        <Link className="py-3 hover:text-white" href="/palette?tab=create">Custom palette</Link>
+        {hasSaved && <Link className="py-3 hover:text-white" href="/palette?tab=saved">Saved palettes</Link>}
+        <Link className="ml-auto py-3 hover:text-white" href="/profile">Profile</Link>
+      </footer>
     </div>
   );
 }

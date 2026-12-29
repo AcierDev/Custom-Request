@@ -23,7 +23,7 @@ const PANEL_ICON = {
   about: Info,
   view: SlidersHorizontal,
 } as const;
-const PANEL_ACTIONS_CLASS = "grid gap-2";
+const PANEL_ACTIONS_CLASS = "grid gap-2 [&_button]:bg-slate-950/90 [&_button:hover]:bg-slate-800";
 const PANEL_ACTION_LAYOUT_CLASS: Record<
   SharedMobilePanelActionLayout,
   string
@@ -55,7 +55,7 @@ export function SharedMobilePanelActions({
         onClick={() => onOpen("about")}
         className={PANEL_ACTION_BUTTON_CLASS}
       >
-        <Info className="h-4 w-4 text-slate-400" />
+        <Info className="h-4 w-4 text-slate-200" />
         Details
       </Button>
       <Button

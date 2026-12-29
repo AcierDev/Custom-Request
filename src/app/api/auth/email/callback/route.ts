@@ -1,70 +1,37 @@
 import { NextRequest, NextResponse } from "next/server";
-import { validateToken, invalidateToken } from "@/lib/token";
+import { consumeEmailVerification } from "@/lib/token";
 import { sendEmail } from "@/lib/email";
 import { appUrl } from "@/lib/appPaths";
+import { startEmailSession } from "@/lib/emailIdentity";
 
 export async function GET(request: NextRequest) {
+  const redirect = (path: string) => NextResponse.redirect(appUrl(path, request.nextUrl.origin), {
+    headers: { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" },
+  });
+  const token = request.nextUrl.searchParams.get("token");
+  const email = request.nextUrl.searchParams.get("email");
+  if (!token || !email) return redirect("/sign-in?error=no_token");
+
   try {
-    // Get the token from the URL
-    const { searchParams } = new URL(request.url);
-    const token = searchParams.get("token");
-    const email = searchParams.get("email");
+    const verified = await consumeEmailVerification(token, email);
+    if (!verified) return redirect("/sign-in?error=invalid_token");
 
-    if (!token || !email) {
-      return NextResponse.redirect(
-        appUrl("/sign-in?error=no_token", request.nextUrl.origin)
-      );
+    const response = redirect("/auth/email/complete");
+    const identity = await startEmailSession(request, response, verified.email);
+    if (identity.created) {
+      try {
+        await sendEmail({
+          to: identity.email,
+          subject: "Welcome to Everwood",
+          template: "welcome",
+          templateData: { name: identity.name },
+        });
+      } catch {
+        // A welcome message is optional. The sign-in already succeeded.
+      }
     }
-
-    // Validate the token
-    const tokenData = await validateToken(token, "VERIFICATION");
-
-    if (!tokenData) {
-      return NextResponse.redirect(
-        appUrl("/sign-in?error=invalid_token", request.nextUrl.origin)
-      );
-    }
-
-    // Magic links are single-use: consume the token now so the link can't
-    // be replayed within its lifetime.
-    await invalidateToken(token);
-
-    // Create a user object to be stored in localStorage
-    const userObject = {
-      id: `user-${Math.random().toString(36).substring(2, 9)}`,
-      email: tokenData.email,
-      name: tokenData.email.split("@")[0], // Simple name extraction from email
-      provider: "email",
-    };
-
-    // Send welcome email
-    try {
-      await sendEmail({
-        to: tokenData.email,
-        subject: "Welcome to Everwood",
-        template: "welcome",
-        templateData: {
-          name: userObject.name,
-        },
-      });
-    } catch (error) {
-      console.error("Error sending welcome email:", error);
-      // Continue with authentication even if welcome email fails
-    }
-
-    // Redirect to a special page that will handle setting up the user session
-    return NextResponse.redirect(
-      appUrl(
-        `/auth/email/complete?user=${encodeURIComponent(
-          JSON.stringify(userObject)
-        )}`,
-        request.nextUrl.origin
-      )
-    );
-  } catch (error) {
-    console.error("Email verification error:", error);
-    return NextResponse.redirect(
-      appUrl("/sign-in?error=processing", request.nextUrl.origin)
-    );
+    return response;
+  } catch {
+    return redirect("/sign-in?error=processing");
   }
 }

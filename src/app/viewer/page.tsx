@@ -4,33 +4,31 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
-import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
+import * as Dialog from "@radix-ui/react-dialog";
+import { ARTWORK_OPTIONS_PANEL } from "@/components/preview/viewerGlass";
+import { ViewerDock } from "./components/ViewerDock";
 import { useCustomStore, type ShareableState } from "@/store/customStore";
 import { CaptureFraming, type ArtBounds } from "@/components/preview/CaptureFrame";
 import { CAPTURE_DEFAULT_BACKGROUND, CAPTURE_TRANSPARENT, captureInitialDistance } from "@/lib/captureMode";
-import { useCaptureOptions, useCaptureReady, useSandboxMode } from "@/hooks/useCaptureMode";
+import { useCaptureOptions, useCaptureReady } from "@/hooks/useCaptureMode";
 import { usePreviewSpecImport } from "@/hooks/usePreviewSpecImport";
 import { Button } from "@/components/ui/button";
 import {
-  ArrowLeft,
-  Download,
-  Eye,
-  EyeOff,
-  ImagePlus,
   PaintBucket,
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import { Card } from "@/components/ui/card";
+import { shouldToggleViewerControls } from "@/lib/viewerShortcuts";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { TOUCH } from "three";
 import { useSpring, animated } from "@react-spring/three";
+import { ArtworkFraming } from "@/components/preview/ArtworkFraming";
 import { GeometricPattern } from "@/components/preview/GeometricPattern";
 import {
   RotatableLighting,
@@ -54,8 +52,7 @@ import {
   WALL_COLOR,
 } from "@/components/preview/Room";
 import { LightingControls } from "@/components/preview/LightingControls";
-import { ViewControls } from "@/components/preview/ViewControls";
-import { ColorInfoHint } from "@/components/preview/ColorInfoHint";
+import { RoomViewSwitch, ViewControls } from "@/components/preview/ViewControls";
 import { Ruler3D } from "@/components/preview/Ruler3D";
 import { frameAlpha } from "@/components/preview/animationUtils";
 import { RESPONSIVE_ORBIT_SETTINGS } from "@/components/preview/orbitResponse";
@@ -71,26 +68,13 @@ import {
   toggleLampAtTimeOfDay,
 } from "@/components/preview/lampInteraction";
 import { cn } from "@/lib/utils";
-import { Label } from "@/components/ui/label";
 import { SizeCard } from "@/components/cards/SizeCard";
 import { DesignCard } from "@/components/cards/DesignCard";
 import { ShareDialog } from "@/components/ShareDialog";
-import { ARButton } from "@/components/ARButton";
-import { StepDownloadButton } from "@/components/StepDownloadButton";
-import { FusionPackageDownloadButton } from "@/components/FusionPackageDownloadButton";
-import { BlenderDownloadButton } from "@/components/BlenderDownloadButton";
-import { ShareDesignButton } from "@/components/ShareDesignButton";
 import { DraftSetControls } from "@/components/DraftSetControls";
-import { DesignTutorial } from "@/components/DesignTutorial";
 import { EmptyPaletteWarning } from "@/components/EmptyPaletteWarning";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useInitialRoomViewDefault } from "@/hooks/useInitialRoomViewDefault";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { PatternEditor } from "./components/PatternEditor";
 import { PaletteVersionSwitcher } from "./components/PaletteVersionSwitcher";
 import { WallColorPicker } from "@/components/preview/WallColorPicker";
@@ -100,25 +84,14 @@ import { PanelLayoutControls } from "@/components/preview/PanelLayoutControls";
 import { SquareSizeControls } from "@/components/preview/SquareSizeControls";
 import {
   ViewerControlDisclosure,
-  ViewerControlHeader,
   ViewerControlSurface,
 } from "@/components/preview/ViewerControlSurface";
-import {
-  VIEWER_GLASS_ACTION_CLASS,
-  VIEWER_GLASS_BACKDROP_CLASS,
-  VIEWER_GLASS_HEADER_CLASS,
-  VIEWER_GLASS_SHEET_CLASS,
-} from "@/components/preview/viewerGlass";
 import {
   FourAngleImageCapture,
 } from "@/components/preview/FourAngleImageCapture";
 import { useFourAngleImageDownload } from "@/hooks/useFourAngleImageDownload";
 import { PhotoRenderProgress } from "@/components/preview/PhotoRenderProgress";
-import {
-  PANEL_LAYOUT_CONFIG,
-  getInstalledArtWidthSceneUnits,
-} from "@/lib/panelLayout";
-import { getSquareGapExpansionSceneUnits } from "@/lib/squareGap";
+import { useInstalledArtwork } from "@/components/preview/useInstalledArtwork";
 
 //╔═══╗ ════════════════════════════════════════════════════════════════ ╔═══╗
 //║ 🎥 ROOM COLLISION                                                     ║
@@ -134,12 +107,6 @@ const CAMERA_FOV = 27;
 const CAMERA_ZOOM = 1;
 const ART_SCENE_UNITS_PER_SQUARE = 0.5;
 
-const isEditableKeyboardTarget = (target: EventTarget | null): boolean =>
-  target instanceof HTMLInputElement ||
-  target instanceof HTMLTextAreaElement ||
-  target instanceof HTMLSelectElement ||
-  (target instanceof HTMLElement && target.isContentEditable);
-
 // Touch gesture map: one finger orbits, two fingers pinch-zoom (dolly). Pan is
 // disabled (enablePan={false}) so the two-finger gesture only moves the camera
 // in/out — it does NOT resize the art (size is still changed via the Size
@@ -152,8 +119,6 @@ const TOUCH_GESTURES = { ONE: TOUCH.ROTATE, TWO: TOUCH.DOLLY_PAN } as const;
 // piece with this much margin. Wide screens already fit it, so they're
 // unaffected. See fitWidthDistance() in Room.tsx.
 const ZOOM_FIT_WIDTH_MARGIN = 1.12;
-const VIEWER_MOBILE_OPTIONS_CONTENT_CLASS =
-  "max-h-[calc(76dvh-4.75rem)] overflow-y-auto px-2 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 no-scrollbar";
 
 // Pieces 24 squares WIDE or smaller don't fill the back wall, so the
 // art (with its flanking plant & lamp) spreads evenly between the
@@ -278,11 +243,13 @@ function ArtCameraFollow({
 function RoomCollision({
   bounds,
   fallbackMax,
+  minimumRange,
   fitWidth,
   fitMargin,
 }: {
   bounds: { wallHalfX: number; floorY: number; ceilingY: number };
   fallbackMax: number;
+  minimumRange: { current: number };
   fitWidth: number;
   fitMargin: number;
 }) {
@@ -320,6 +287,7 @@ function RoomCollision({
     const fov = persp.isPerspectiveCamera ? persp.fov ?? CAMERA_FOV : CAMERA_FOV;
     const effectiveMax = Math.max(
       fallbackMax,
+      minimumRange.current,
       fitWidthDistance(fitWidth, fov, aspect, fitMargin)
     );
     const t = controls.target;
@@ -396,22 +364,13 @@ function RoomCollision({
 export default function DesignPage() {
   const [mounted, setMounted] = useState(false);
   const isMobile = useIsMobile();
-  const dimensions = useCustomStore((s) => s.dimensions);
+  const installed = useInstalledArtwork();
+  const { width: installedArtWidth, height: installedArtHeight, grid: dimensions } = installed;
   const style = useCustomStore((s) => s.style);
   const showRuler = useCustomStore((s) => s.viewSettings.showRuler);
   const showColorInfo = useCustomStore((s) => s.viewSettings.showColorInfo);
   const showWoodGrain = useCustomStore((s) => s.viewSettings.showWoodGrain);
   const showRoom = useCustomStore((s) => s.viewSettings.showRoom);
-  const showSplitPanel = useCustomStore(
-    (s) => s.viewSettings.showSplitPanel
-  );
-  const panelCount = useCustomStore((s) => s.viewSettings.panelCount);
-  const panelSpacingInches = useCustomStore(
-    (s) => s.viewSettings.panelSpacingInches
-  );
-  const squareGapInches = useCustomStore(
-    (s) => s.viewSettings.squareGapInches
-  );
   const showUIControls = useCustomStore((s) => s.viewSettings.showUIControls);
   const wallColor = useCustomStore((s) => s.viewSettings.wallColor);
   const setShowUIControls = useCustomStore((s) => s.setShowUIControls);
@@ -423,7 +382,6 @@ export default function DesignPage() {
   // Preview tools (docs/preview-tools.md): ?sandbox=1 (saved data untouched),
   // ?spec= (load a design), ?capture=1 (art only, camera fitted tight).
   const capture = useCaptureOptions();
-  const sandbox = useSandboxMode();
   const loadFromDatabaseData = useCustomStore((s) => s.loadFromDatabaseData);
   const setShowRoomSetting = useCustomStore((s) => s.setShowRoom);
   const applyPreviewDesign = useCallback(
@@ -450,20 +408,14 @@ export default function DesignPage() {
   // dark blue so the viewer is never empty.
   const currentWallColor =
     capture.enabled && capture.wallColor ? capture.wallColor : wallColor || WALL_COLOR;
-  const activePanelCount = showSplitPanel
-    ? panelCount
-    : PANEL_LAYOUT_CONFIG.singleCount;
-  const installedArtWidth = getInstalledArtWidthSceneUnits(
-    dimensions.width * ART_SCENE_UNITS_PER_SQUARE +
-      getSquareGapExpansionSceneUnits(dimensions.width, squareGapInches),
-    activePanelCount,
-    panelSpacingInches
-  );
-  const installedArtHeight =
-    dimensions.height * ART_SCENE_UNITS_PER_SQUARE +
-    getSquareGapExpansionSceneUnits(dimensions.height, squareGapInches);
   const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
   const [mobileOptionsOpen, setMobileOptionsOpen] = useState(false);
+  const [resetView, setResetView] = useState(0);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const changeWallColor = useCallback((color: string) => {
+    setShowRoomSetting(true);
+    setWallColor(color);
+  }, [setShowRoomSetting, setWallColor]);
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>("afternoon");
   const [lampOn, setLampOn] = useState(DEFAULT_LAMP_ON);
   const handleLampToggle = useCallback(() => {
@@ -482,29 +434,18 @@ export default function DesignPage() {
   useEffect(() => {
     setMounted(true);
 
-    // Trigger resize event to ensure canvas renders correctly
-    const resizeEvent = new Event("resize");
-    window.dispatchEvent(resizeEvent);
-
-    // Add keyboard shortcut to toggle UI controls
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.isComposing || isEditableKeyboardTarget(e.target)) return;
-
-      if (e.key === "h" || e.key === "H") {
-        setShowUIControls(!showUIControls);
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (shouldToggleViewerControls(event)) {
+        setShowUIControls(!useCustomStore.getState().viewSettings.showUIControls);
       }
     };
-
     window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [showUIControls, setShowUIControls]);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [setShowUIControls]);
 
   useEffect(() => {
-    if (!isMobile || !showUIControls) {
-      setMobileOptionsOpen(false);
-    }
+    if (!isMobile || !showUIControls) setMobileOptionsOpen(false);
+    if (isMobile || !showUIControls) setEditorOpen(false);
   }, [isMobile, showUIControls]);
 
   // Only dim / show the "empty" hint when there is genuinely nothing to
@@ -528,8 +469,14 @@ export default function DesignPage() {
   // slides, then the art scales back in.
   const [artIn, setArtIn] = useState(true);
   const [artVisible, setArtVisible] = useState(true);
-  const [roomDims, setRoomDims] = useState(dimensions);
+  const [roomArt, setRoomArt] = useState(installed);
+  const roomDims = roomArt.grid;
+  const roomArtWidth = dimensions.width === roomDims.width && dimensions.height === roomDims.height
+    ? installedArtWidth : roomArt.width;
   const firstSize = useRef(true);
+  // Refer to the latest gap and panel settings at the transition boundary
+  // without restarting the size animation when only spacing changes.
+  const updateRoomArt = useEffectEvent(() => setRoomArt(installed));
 
   // How "small" the piece is: 0 at/above 20 wide, ramping to 1 at the
   // narrowest size (14 wide). Drives the rightward art slide and the
@@ -573,7 +520,7 @@ export default function DesignPage() {
     setArtIn(false); // spring scale 1 → 0 (visible shrink-away)
     const hide = setTimeout(() => {
       setArtVisible(false);
-      setRoomDims(dimensions); // fully shrunk → room now starts moving
+      updateRoomArt(); // fully shrunk → room now starts moving
     }, ART_SHRINK_MS);
     const show = setTimeout(() => {
       setArtVisible(true);
@@ -628,24 +575,10 @@ export default function DesignPage() {
       leftLampWorldPos(
         ROOM_REF_WIDTH,
         ROOM_REF_HEIGHT,
-        getInstalledArtWidthSceneUnits(
-          roomDims.width * ART_SCENE_UNITS_PER_SQUARE +
-            getSquareGapExpansionSceneUnits(
-              roomDims.width,
-              squareGapInches
-            ),
-          activePanelCount,
-          panelSpacingInches
-        ),
+        roomArtWidth,
         artCenterX
       ),
-    [
-      roomDims.width,
-      squareGapInches,
-      activePanelCount,
-      panelSpacingInches,
-      artCenterX,
-    ]
+    [roomArtWidth, artCenterX]
   );
   // Ceiling-downlight position above the art so the overhead shadow drops
   // straight down the piece wherever it hangs.
@@ -681,11 +614,12 @@ export default function DesignPage() {
     : fitMaxDistance;
   const initialCameraTarget = useRef<[number, number, number]>(artCenter);
   const orbitPivotRatio = useRef(0);
+  const minimumRange = useRef(0);
 
-  if (!mounted) return null;
+  if (!mounted) return <div role="status" className="sr-only">Preparing the 3D viewer…</div>;
 
   return (
-    <div className="w-full h-screen relative select-none">
+    <div className="relative h-full w-full select-none">
       {/* Ambient backdrop — deep indigo/sky environment matching the
           Tuesday theme. Gives the glass panels' backdrop-blur and
           saturation something to work over so they read as glass. */}
@@ -694,29 +628,12 @@ export default function DesignPage() {
         className="absolute inset-0 -z-10 pointer-events-none bg-[radial-gradient(circle_at_15%_15%,rgba(56,189,248,0.12),transparent_55%),radial-gradient(circle_at_85%_80%,rgba(99,102,241,0.16),transparent_55%),linear-gradient(to_bottom,rgb(2_6_23),rgb(15_23_42))]"
       />
 
-      {/* Header controls. On mobile it's fixed just below the mobile
-          navbar (the page sits in an `mt-14` offset wrapper, so absolute
-          positioning would clip); the desktop left-margin that clears
-          the PatternEditor is dropped since that editor is hidden on
-          mobile. */}
-      <div
-        className={cn(
-          "z-50 flex items-center gap-4",
-          isMobile
-            ? "fixed top-[3.75rem] left-3"
-            : "absolute top-4 left-4"
-        )}
-        style={{
-          marginLeft: !isMobile && showUIControls ? "336px" : "0px",
-        }}
-      >
-        {!isMobile && <h1 className="heading-section select-none">3D Preview</h1>}
-        <div className="flex items-center gap-2">
-          {showUIControls && !isMobile && (
-            <DraftSetControls compact={false} />
-          )}
+      <h1 className="sr-only">3D artwork viewer</h1>
+      {showUIControls && !isMobile && (
+        <div className="fixed left-[26.5rem] top-4 z-30 rounded-2xl border border-white/15 bg-[#0b1120]/85 p-2 shadow-lg backdrop-blur-lg">
+          <DraftSetControls compact={false} />
         </div>
-      </div>
+      )}
 
       {/* Enhanced view controls with pattern options. Desktop keeps the
           right-side stack; mobile tucks the stack behind a small button
@@ -727,101 +644,53 @@ export default function DesignPage() {
           className={VIEWER_DOCKED_PANEL_CLASS}
         >
           <ViewerOptionsStack
-            variant="docked"
             timeOfDay={timeOfDay}
             onTimeOfDayChange={setTimeOfDay}
             wallColor={currentWallColor}
-            onWallColorChange={setWallColor}
+            onWallColorChange={changeWallColor}
             showArtworkExtension={false}
           />
         </aside>
       )}
 
       {showUIControls && isMobile && (
-        <>
-          <Button
-            type="button"
-            className={cn(
-              "fixed right-3 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-50 inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-xs font-medium",
-              VIEWER_GLASS_ACTION_CLASS,
-            )}
-            onClick={() => setMobileOptionsOpen(true)}
-          >
-            <SlidersHorizontal className="h-4 w-4 shrink-0" />
-            <span>Options</span>
-          </Button>
-
-          <AnimatePresence>
-            {mobileOptionsOpen && (
-              <>
-                <motion.button
-                  aria-label="Close options"
-                  className={VIEWER_GLASS_BACKDROP_CLASS}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  onClick={() => setMobileOptionsOpen(false)}
-                />
-                <motion.div
-                  className={VIEWER_GLASS_SHEET_CLASS}
-                  initial={{ y: "105%", opacity: 0.8 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  exit={{ y: "105%", opacity: 0.8 }}
-                  transition={{ type: "spring", stiffness: 420, damping: 36 }}
-                >
-                  <div className={cn("sticky top-0 z-10", VIEWER_GLASS_HEADER_CLASS)}>
-                    <span
-                      aria-hidden
-                      className="absolute left-1/2 top-2 h-1 w-9 -translate-x-1/2 rounded-full bg-white/20"
-                    />
-                    <div className="flex min-w-0 items-start gap-2.5">
-                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-white/[0.09] bg-white/[0.05] text-amber-100">
-                        <SlidersHorizontal className="h-4 w-4" />
-                      </span>
-                      <div>
-                        <div className="text-sm font-semibold text-white">
-                          Viewer options
-                        </div>
-                        <p className="mt-0.5 text-[0.68rem] text-slate-500">
-                          Shape the artwork and room
-                        </p>
-                      </div>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="h-9 w-9 rounded-full border border-white/[0.08] bg-white/[0.04] text-slate-300 hover:border-white/20 hover:bg-white/[0.09] hover:text-white"
-                      onClick={() => setMobileOptionsOpen(false)}
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  </div>
-                  <div className={VIEWER_MOBILE_OPTIONS_CONTENT_CLASS}>
-                    <ViewerOptionsStack
-                      timeOfDay={timeOfDay}
-                      onTimeOfDayChange={setTimeOfDay}
-                      wallColor={currentWallColor}
-                      onWallColorChange={setWallColor}
-                      showArtworkExtension
-                    />
-                  </div>
-                </motion.div>
-              </>
-            )}
-          </AnimatePresence>
-        </>
+        <Dialog.Root open={mobileOptionsOpen} onOpenChange={setMobileOptionsOpen}>
+          <div className="fixed inset-x-2 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 has-[[data-state=open]]:invisible mx-auto flex w-fit max-w-[calc(100vw-1rem)] items-center gap-2 rounded-2xl border border-white/15 bg-[#0b1120]/90 p-2 shadow-xl backdrop-blur-xl">
+            <div className="min-w-0 [&_button]:max-w-full"><DesignCard compact bare /></div>
+            <div className="shrink-0"><SizeCard compact bare /></div>
+            <Dialog.Trigger asChild>
+              <Button className="h-10 shrink-0 gap-1.5 rounded-xl bg-white px-3 text-xs font-medium text-slate-950 hover:bg-slate-200">
+                <SlidersHorizontal className="size-4 max-[350px]:hidden" />
+                Options
+              </Button>
+            </Dialog.Trigger>
+          </div>
+          <Dialog.Portal>
+            <Dialog.Overlay className="fixed inset-0 z-40 bg-transparent" />
+            <Dialog.Content
+              aria-describedby={undefined}
+              className={cn(VIEWER_PANEL_STYLE, ARTWORK_OPTIONS_PANEL)}
+            >
+              <Dialog.Title className="sr-only">Viewer options</Dialog.Title>
+              <ViewerOptionsStack
+                timeOfDay={timeOfDay}
+                onTimeOfDayChange={setTimeOfDay}
+                wallColor={currentWallColor}
+                onWallColorChange={changeWallColor}
+                showArtworkExtension
+                mobile
+              />
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
       )}
-
-      {/* Color info hint */}
-      {showColorInfo && showUIControls && <ColorInfoHint />}
 
       {/* Pattern Editor on the left — a 320px desktop authoring
           overlay; hidden on mobile where it can't fit alongside the
           bottom-sheet controls. */}
       {showUIControls && !isMobile && (
-        <div className="absolute top-4 left-4 z-40 w-80 max-h-[calc(100vh-2rem)] overflow-y-auto no-scrollbar">
-          <PatternEditor />
+        <div className="fixed left-[5.5rem] top-4 z-30 max-h-[calc(100dvh-6rem)] w-80 overflow-y-auto rounded-[1.4rem] bg-slate-950/85 shadow-lg no-scrollbar [&_.text-slate-500]:text-slate-300">
+          <PatternEditor onExpandedChange={setEditorOpen} />
         </div>
       )}
 
@@ -913,15 +782,7 @@ export default function DesignPage() {
             <Room
               width={ROOM_REF_WIDTH}
               height={ROOM_REF_HEIGHT}
-              artWidth={getInstalledArtWidthSceneUnits(
-                roomDims.width * ART_SCENE_UNITS_PER_SQUARE +
-                  getSquareGapExpansionSceneUnits(
-                    roomDims.width,
-                    squareGapInches
-                  ),
-                activePanelCount,
-                panelSpacingInches
-              )}
+              artWidth={roomArtWidth}
               artCenterX={artCenterX}
               fillFactor={bookcaseFill}
               timeOfDay={timeOfDay}
@@ -998,12 +859,29 @@ export default function DesignPage() {
             target={initialCameraTarget.current}
             makeDefault
           />
+          {!capture.enabled && (
+            <ArtworkFraming
+              surface="studio"
+              controlsVisible={showUIControls}
+              editorOpen={editorOpen}
+              sheetOpen={mobileOptionsOpen}
+              center={artCenter}
+              pivot={orbitPivotRatio}
+              minimumRange={minimumRange}
+              roomLimit={maxCamDistance}
+              room={showRoom}
+              artWidth={installedArtWidth}
+              artHeight={installedArtHeight}
+              reset={resetView}
+            />
+          )}
           <OrbitPivotDrag
             artCenter={artCenter}
             artWidth={installedArtWidth}
             pivotRatioRef={orbitPivotRatio}
           />
           <SmoothWheelZoom
+            resetView={resetView}
             minimumDistanceEpsilon={ROOM_COLLISION_MIN_OFFSET}
           />
           {/* Clean capture frames the measured art itself (CaptureFraming); the
@@ -1028,6 +906,7 @@ export default function DesignPage() {
             <RoomCollision
               bounds={camBounds}
               fallbackMax={maxCamDistance}
+              minimumRange={minimumRange}
               fitWidth={Math.max(ROOM_REF_WIDTH, installedArtWidth)}
               fitMargin={ZOOM_FIT_WIDTH_MARGIN}
             />
@@ -1035,119 +914,21 @@ export default function DesignPage() {
         </Canvas>
       </div>
 
-      {/* Always-visible action dock. It stays above the tall right options
-          stack on desktop and uses compact icon actions on mobile so it
-          cannot overflow the viewport. */}
-      <div
-        className={cn(
-          "fixed left-1/2 z-[60] flex -translate-x-1/2 items-center justify-center select-none rounded-full border border-white/10 bg-slate-950/45 p-1.5 shadow-xl backdrop-blur-xl",
-          isMobile
-            ? "top-[3.75rem] max-w-[calc(100vw-1rem)] gap-1.5 max-[360px]:gap-0.5 max-[340px]:p-0.5"
-            : "bottom-6 gap-3"
-        )}
-      >
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={showUIControls ? "Hide viewer controls" : "Show viewer controls"}
-                className={cn(
-                  "glass-surface hover:bg-gray-900/50 hover:border-white/30 transition-colors text-gray-300",
-                  "h-9 w-9 shrink-0 rounded-full",
-                  isMobile && "ring-1 ring-white/15"
-                )}
-                onClick={() => setShowUIControls(!showUIControls)}
-              >
-                {showUIControls ? (
-                  <EyeOff className="w-4 h-4 shrink-0" />
-                ) : (
-                  <Eye className="w-4 h-4 shrink-0" />
-                )}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              <p>{showUIControls ? "Hide UI" : "Show UI"} (press h)</p>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-        {showUIControls && (
-          <Button
-            variant="outline"
-            size={isMobile ? "icon" : "default"}
-            disabled={isSavingImage || !isImageCaptureReady}
-            aria-busy={isSavingImage}
-            aria-label={isSavingImage ? "Rendering image" : "Save image"}
-            title={
-              isImageCaptureReady
-                ? "Save image"
-                : "Image exporter is still preparing"
-            }
-            className={cn(
-              "glass-surface text-gray-200 hover:bg-gray-900/50 hover:border-white/30 hover:text-white",
-              isMobile &&
-                "h-9 w-9 shrink-0 rounded-full border-0 ring-1 ring-white/15"
-            )}
-            onClick={handleSaveImage}
-          >
-            <Download className="w-4 h-4 shrink-0" />
-            {!isMobile && (isSavingImage ? "Rendering…" : "Save Image")}
-          </Button>
-        )}
-        {showUIControls && (
-          <StepDownloadButton isMobile={isMobile} />
-        )}
-        {showUIControls && (
-          <FusionPackageDownloadButton isMobile={isMobile} />
-        )}
-        {showUIControls && (
-          <BlenderDownloadButton isMobile={isMobile} wallColor={currentWallColor} timeOfDay={timeOfDay} lampOn={lampOn} />
-        )}
-        {/* Photo of the customer's own wall → live art placed on it. */}
-        {showUIControls && (
-          <Button
-            asChild
-            variant="outline"
-            size={isMobile ? "icon" : "default"}
-            title="See it in your room"
-            className={cn(
-              "glass-surface text-gray-200 hover:bg-gray-900/50 hover:border-white/30 hover:text-white",
-              isMobile &&
-                "h-9 w-9 shrink-0 rounded-full border-0 ring-1 ring-white/15"
-            )}
-          >
-            <Link href="/room-photo" aria-label="See it in your room">
-              <ImagePlus className="w-4 h-4 shrink-0" />
-              {!isMobile && "Your Room"}
-            </Link>
-          </Button>
-        )}
-        {showUIControls && (
-          <ARButton
-            variant="viewer"
-            className="h-9 w-9 justify-center p-0"
-          />
-        )}
-        {showUIControls && (
-          <ShareDesignButton
-            isMobile={isMobile}
-            onClick={() => setIsShareDialogOpen(true)}
-          />
-        )}
-      </div>
-
-      {/* Quick Design + Size badges (mobile only — desktop already shows
-          these in the always-visible options stack). Anchored bottom-left so
-          they clear the top action cluster and the bottom-right Options
-          button; each opens a small popover to change the value without
-          opening the full options sheet. Hidden while a bottom sheet is up so
-          they don't poke through it. */}
-      {showUIControls && isMobile && !mobileOptionsOpen && (
-        <div className="fixed left-3 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-50 flex items-center gap-2 select-none">
-          <DesignCard compact bare />
-          <SizeCard compact bare />
-        </div>
+      {!capture.enabled && (
+        <ViewerDock
+          mobile={isMobile}
+          visible={showUIControls}
+          concealed={mobileOptionsOpen}
+          ready={isImageCaptureReady}
+          saving={isSavingImage}
+          wallColor={currentWallColor}
+          timeOfDay={timeOfDay}
+          lampOn={lampOn}
+          toggle={() => setShowUIControls(!showUIControls)}
+          fit={() => setResetView((n) => n + 1)}
+          save={handleSaveImage}
+          share={() => setIsShareDialogOpen(true)}
+        />
       )}
 
       {/* Share Dialog */}
@@ -1156,9 +937,6 @@ export default function DesignPage() {
         onClose={() => setIsShareDialogOpen(false)}
       />
       <PhotoRenderProgress progress={renderProgress} onCancel={cancelRender} onDownload={downloadImage} />
-
-      {/* Design tutorial */}
-      {showUIControls && !isMobile && !sandbox && <DesignTutorial />}
 
       {/* Empty palette warning */}
       <EmptyPaletteWarning />
@@ -1171,11 +949,14 @@ export default function DesignPage() {
 // above the bottom action bar and scrolls on its own, so nothing runs off the
 // screen or sits behind the room. The cards inside lose their individual glass
 // treatment and are separated by hairlines instead.
-const VIEWER_DOCKED_PANEL_CLASS = cn(
-  "absolute right-4 top-4 z-50 max-h-[calc(100dvh-6.5rem)] w-[22rem] max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain no-scrollbar",
-  "rounded-[1.4rem] border border-white/[0.14] bg-slate-950/[0.86] shadow-[0_24px_80px_rgba(0,0,0,0.35)] backdrop-blur-xl",
+const VIEWER_PANEL_STYLE = cn(
+  "border border-white/[0.14] bg-slate-950/95 shadow-[0_24px_80px_rgba(0,0,0,0.35)] backdrop-blur-xl [&_.text-slate-500]:text-slate-400",
   "[&_[data-viewer-control-surface]]:rounded-none [&_[data-viewer-control-surface]]:border-0 [&_[data-viewer-control-surface]]:bg-none [&_[data-viewer-control-surface]]:bg-transparent [&_[data-viewer-control-surface]]:shadow-none [&_[data-viewer-control-surface]]:backdrop-blur-none [&_[data-viewer-control-surface]]:backdrop-saturate-100",
   "[&_[data-viewer-control-surface]>span]:hidden",
+);
+const VIEWER_DOCKED_PANEL_CLASS = cn(
+  VIEWER_PANEL_STYLE,
+  "fixed right-4 top-4 z-30 h-[calc(100dvh-6.5rem)] w-[22rem] overflow-hidden rounded-[1.4rem]",
 );
 const VIEWER_DOCKED_TABS = [
   { id: "artwork", label: "Artwork" },
@@ -1185,14 +966,14 @@ const VIEWER_DOCKED_TABS = [
 type ViewerDockedTab = (typeof VIEWER_DOCKED_TABS)[number]["id"];
 const VIEWER_DOCKED_DEFAULT_TAB: ViewerDockedTab = "artwork";
 const VIEWER_DOCKED_TABLIST_CLASS =
-  "sticky top-0 z-10 flex gap-1 border-b border-white/[0.08] bg-slate-950/95 p-2 backdrop-blur-md";
+  "flex flex-1 gap-1";
 const VIEWER_DOCKED_TAB_CLASS =
-  "flex-1 rounded-xl px-3 py-2 text-xs font-semibold tracking-wide outline-none transition-colors focus-visible:ring-2 focus-visible:ring-amber-100/60";
+  "min-h-10 flex-1 rounded-xl px-2 py-2 text-sm font-medium tracking-tight outline-none transition-colors focus-visible:ring-2 focus-visible:ring-amber-100/60";
 const VIEWER_DOCKED_TAB_IDLE_CLASS =
   "text-slate-400 hover:bg-white/[0.06] hover:text-slate-100";
 const VIEWER_DOCKED_TAB_ACTIVE_CLASS = "bg-white text-slate-950";
 const VIEWER_DOCKED_GROUP_CLASS =
-  "flex flex-col divide-y divide-white/[0.08] [&[hidden]]:hidden";
+  "flex min-h-0 flex-1 flex-col divide-y divide-white/[0.08] overflow-y-auto overscroll-contain pb-3 [&>*]:shrink-0 [&[hidden]]:hidden";
 
 function ViewerDockedTabs({
   active,
@@ -1210,6 +991,18 @@ function ViewerDockedTabs({
           role="tab"
           id={`viewer-tab-${tab.id}`}
           aria-selected={active === tab.id}
+          tabIndex={active === tab.id ? 0 : -1}
+          onKeyDown={(event) => {
+            const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+            if (!keys.includes(event.key)) return;
+            event.preventDefault();
+            const tabs = VIEWER_DOCKED_TABS;
+            const current = tabs.indexOf(tab);
+            const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1
+              : (current + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+            onChange(tabs[next].id);
+            document.getElementById("viewer-tab-" + tabs[next].id)?.focus();
+          }}
           aria-controls={`viewer-panel-${tab.id}`}
           className={cn(
             VIEWER_DOCKED_TAB_CLASS,
@@ -1250,14 +1043,14 @@ function ViewerOptionsGroup({
 }
 
 function ViewerOptionsStack({
-  variant = "floating",
+  mobile = false,
   timeOfDay,
   onTimeOfDayChange,
   wallColor,
   onWallColorChange,
   showArtworkExtension,
 }: {
-  variant?: "floating" | "docked";
+  mobile?: boolean;
   timeOfDay: TimeOfDay;
   onTimeOfDayChange: (value: TimeOfDay) => void;
   wallColor: string;
@@ -1269,11 +1062,13 @@ function ViewerOptionsStack({
   );
   const designAndSize = (
     <ViewerControlSurface ariaLabel="Design and size">
-      <div className="flex flex-row items-center gap-3 px-4 py-3">
-        <div className="design-card flex items-center">
+      <div className="grid grid-cols-[1fr_auto] items-start gap-3 px-4 pt-3 pb-1">
+        <div className="design-card flex min-w-0 flex-col items-start gap-1.5 [&_button]:max-w-full">
+          <span className="text-xs font-medium text-slate-300">Design</span>
           <DesignCard compact bare />
         </div>
-        <div className="size-card flex items-center">
+        <div className="size-card flex flex-col items-start gap-1.5">
+          <span className="text-xs font-medium text-slate-300">Grid size</span>
           <SizeCard compact bare />
         </div>
       </div>
@@ -1285,44 +1080,32 @@ function ViewerOptionsStack({
     </div>
   );
 
-  if (variant === "docked") {
-    return (
-      <div className="flex select-none flex-col pb-2">
-        <ViewerDockedTabs active={dockedTab} onChange={setDockedTab} />
-        <ViewerOptionsGroup id="artwork" active={dockedTab}>
-          {designAndSize}
-          <SquareSizeControls compact />
-          {patternControls}
-        </ViewerOptionsGroup>
-        <ViewerOptionsGroup id="room" active={dockedTab}>
-          <LightingControls value={timeOfDay} onChange={onTimeOfDayChange} />
-          <WallColorControls value={wallColor} onChange={onWallColorChange} />
-          <ViewControls />
-        </ViewerOptionsGroup>
-        <ViewerOptionsGroup id="layout" active={dockedTab}>
-          <PanelLayoutControls />
-          <PaletteVersionSwitcher />
-        </ViewerOptionsGroup>
-      </div>
-    );
-  }
-
   return (
-    <div className="flex flex-col gap-3 select-none">
-      <ViewControls />
-      <PanelLayoutControls />
-      <PaletteVersionSwitcher />
-      <motion.div
-        initial={{ opacity: 0, x: 20 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ delay: 0.3 }}
-      >
+    <div className="flex h-full select-none flex-col">
+      <div className="flex shrink-0 items-center gap-1 border-b border-white/10 p-2">
+        <ViewerDockedTabs active={dockedTab} onChange={setDockedTab} />
+        {mobile && (
+          <Dialog.Close aria-label="Close options" className="grid size-10 shrink-0 place-items-center rounded-full text-slate-200 hover:bg-white/10">
+            <X className="size-5" />
+          </Dialog.Close>
+        )}
+      </div>
+      <ViewerOptionsGroup id="artwork" active={dockedTab}>
+        {designAndSize}
+        <SquareSizeControls compact />
+        {patternControls}
+        <ViewControls />
+      </ViewerOptionsGroup>
+      <ViewerOptionsGroup id="room" active={dockedTab}>
+        <RoomViewSwitch />
         <LightingControls value={timeOfDay} onChange={onTimeOfDayChange} />
-      </motion.div>
-      <WallColorControls value={wallColor} onChange={onWallColorChange} />
-      {designAndSize}
-      <SquareSizeControls compact />
-      {patternControls}
+        <WallColorControls value={wallColor} onChange={onWallColorChange} />
+      </ViewerOptionsGroup>
+      <ViewerOptionsGroup id="layout" active={dockedTab}>
+        {mobile && <div className="flex justify-center p-3"><DraftSetControls compact={false} /></div>}
+        <PanelLayoutControls />
+        <PaletteVersionSwitcher />
+      </ViewerOptionsGroup>
     </div>
   );
 }
@@ -1334,11 +1117,12 @@ function WallColorControls({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const showRoom = useCustomStore((state) => state.viewSettings.showRoom);
   return (
     <ViewerControlSurface ariaLabel="Wall color">
       <ViewerControlDisclosure
         title="Wall color"
-        description="Preview a tone or find a named paint"
+        description={showRoom ? "Preview a tone or find a named paint" : "Picking a color turns on room view"}
         icon={PaintBucket}
         compact
         contentClassName="space-y-2 p-4"

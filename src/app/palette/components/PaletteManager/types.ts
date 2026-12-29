@@ -1,5 +1,4 @@
 import type { MouseEvent } from "react";
-import { CustomColor } from "@/store/customStore";
 import type { HandMixSimulation } from "@/lib/paintMixSimulator";
 import type { PaintMixRecipe } from "@/lib/paintMixOptimizer";
 import type { PaintAmount } from "./paintEstimate";
@@ -44,14 +43,9 @@ export interface ColorSwatchProps {
   /** "Convert to paint" mix recipe (parts of 2–3 paints) that lands
    *  closer than the single nearest can. Shown as a "Mix" pill. */
   paintMixRecipe?: PaintMixRecipe;
-  /** Palette-wide total parts per paint (keyed by paintKey), so the recipe
-   *  can flag ingredients used heavily across other colors. White/black
-   *  excluded. */
-  paintTotals?: Map<string, number>;
-  /** Paint to buy for this color's even share of the piece. Set once a
-   *  square count is entered; when present it replaces the "parts" badge
-   *  with a purchasable-volume badge and expresses mix ingredients in
-   *  grams to weigh out too. */
+  /** Total use of this paint across every recipe, in parts or grams. */
+  paintTotalLabel?: string;
+  /** Amount to make of this finished color, before splitting its recipe. */
   paintAmount?: PaintAmount;
   /** Paint-like prediction for whether this generated blend is hand-mixable. */
   handMix?: HandMixSimulation;

@@ -47,7 +47,6 @@ export const PaletteCard = ({
   onVisualize,
   isEditing,
   onMove,
-  inFolder = false,
   selectionMode = false,
   isSelected = false,
   onToggleSelected,
@@ -106,10 +105,8 @@ export const PaletteCard = ({
         format: "palette",
         name: palette.name,
         created: new Date().toISOString(),
-        colors: palette.colors.map((color) => ({
-          hex: color.hex,
-          name: color.name || "",
-        })),
+        colors: palette.colors,
+        pieceSize: palette.pieceSize,
       },
       null,
       2
@@ -218,7 +215,7 @@ export const PaletteCard = ({
     const body = encodeURIComponent(
       `I've shared a color palette with you: "${palette.name}"\n\n` +
         `Click here to import it: ${getShareUrl()}\n\n` +
-        `The palette contains ${palette.colors.length} colors.`
+        `The palette contains ${palette.colors.length} ${palette.colors.length === 1 ? "color" : "colors"}.`
     );
     return `mailto:?subject=${subject}&body=${body}`;
   };
@@ -343,7 +340,7 @@ export const PaletteCard = ({
           </div>
           <CardDescription className="text-[0.8625rem] leading-snug text-slate-400">
             {new Date(palette.createdAt).toLocaleDateString()} •{" "}
-            {palette.colors.length} colors • {versionCount}{" "}
+            {palette.colors.length} {palette.colors.length === 1 ? "color" : "colors"} • {versionCount}{" "}
             {versionCount === 1 ? "version" : "versions"}
           </CardDescription>
         </CardHeader>
@@ -368,6 +365,7 @@ export const PaletteCard = ({
                     <TooltipTrigger asChild>
                       <Button
                         variant="ghost"
+                        aria-label="Edit palette"
                         size="icon"
                         className="h-8 w-8 text-gray-500 hover:text-blue-400 dark:text-gray-400 dark:hover:text-blue-300"
                         onClick={() => onEdit(palette.id)}
@@ -386,6 +384,7 @@ export const PaletteCard = ({
                     <TooltipTrigger asChild>
                       <Button
                         variant="ghost"
+                        aria-label="Version history"
                         size="icon"
                         className="relative h-8 w-8 text-gray-500 hover:text-purple-400 dark:text-gray-400 dark:hover:text-purple-300"
                         onClick={(e) => {
@@ -413,6 +412,7 @@ export const PaletteCard = ({
                     <TooltipTrigger asChild>
                       <Button
                         variant="ghost"
+                        aria-label="Export palette"
                         size="icon"
                         className="h-8 w-8 text-gray-500 hover:text-green-600 dark:text-gray-400 dark:hover:text-green-400"
                         onClick={handleExportPalette}
@@ -431,6 +431,7 @@ export const PaletteCard = ({
                     <TooltipTrigger asChild>
                       <Button
                         variant="ghost"
+                        aria-label="Share palette"
                         size="icon"
                         className="h-8 w-8 text-gray-500 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400"
                         onClick={() => {
@@ -452,6 +453,7 @@ export const PaletteCard = ({
                     <TooltipTrigger asChild>
                       <Button
                         variant="ghost"
+                        aria-label="Delete palette"
                         size="icon"
                         className="h-8 w-8 text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400"
                         onClick={(e) => {
@@ -476,6 +478,7 @@ export const PaletteCard = ({
                       <TooltipTrigger asChild>
                         <Button
                           variant="ghost"
+                          aria-label="Move to folder"
                           size="icon"
                           className="h-8 w-8 text-gray-500 hover:text-amber-600 dark:text-gray-400 dark:hover:text-amber-400"
                           onClick={(e) => {
@@ -506,7 +509,7 @@ export const PaletteCard = ({
                         onClick={() => onVisualize(palette)}
                       >
                         <Eye className="h-3 w-3 mr-1" />
-                        Visualize
+                        View in 3D
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent side="bottom">
@@ -535,7 +538,7 @@ export const PaletteCard = ({
                 {activeTab === "export" ? "Export" : "Share"} "{palette.name}"
               </h3>
               <p className="text-sm text-slate-400 mt-1">
-                {palette.colors.length} colors in this palette
+                {palette.colors.length} {palette.colors.length === 1 ? "color" : "colors"} in this palette
               </p>
             </div>
 

@@ -62,6 +62,7 @@ export function sizeToFeetWideLabel(
  */
 export function sizeToHeightInchesWidthFeetLabel(
   size: string | undefined | null,
+  vertical = false,
 ): string {
   const parsed = parseSizeWh(size);
   if (!parsed) return size?.toString() ?? "";
@@ -71,6 +72,11 @@ export function sizeToHeightInchesWidthFeetLabel(
     PHYSICAL_SIZE_CONFIG.heightInchesOverrides[normalizedSize] ??
     parsed.h * PHYSICAL_SIZE_CONFIG.inchesPerSquare;
   const widthFeet = getPhysicalWidthFeet(parsed);
+  if (vertical) {
+    const inches = widthFeet * PHYSICAL_SIZE_CONFIG.inchesPerFoot;
+    const feet = heightInches / PHYSICAL_SIZE_CONFIG.inchesPerFoot;
+    return `${formatPhysicalMeasurement(inches)}" × ${formatPhysicalMeasurement(feet)} feet`;
+  }
 
   return `${formatPhysicalMeasurement(
     heightInches,

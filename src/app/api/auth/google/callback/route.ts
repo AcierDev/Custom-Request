@@ -82,7 +82,7 @@ export async function GET(request: NextRequest) {
 
     // Redirect to a handler page that will store the user in localStorage
     return NextResponse.redirect(
-      appUrl(`/auth/google-handler?token=${tempToken}`, request.nextUrl.origin)
+      appUrl(`/auth/google-handler?token=${encodeURIComponent(tempToken)}`, request.nextUrl.origin)
     );
   } catch (error) {
     console.error("Google callback error:", error);

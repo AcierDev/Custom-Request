@@ -13,7 +13,7 @@ const SHARE_DESIGN_LABEL = "Share Design";
 const SHARE_DESIGN_BUTTON_CLASS =
   "rounded-full bg-indigo-600 text-white ring-1 ring-indigo-400/40 hover:bg-indigo-500";
 const MOBILE_SHARE_DESIGN_BUTTON_CLASS =
-  "h-9 w-9 shrink-0 rounded-full";
+  "h-10 w-10 shrink-0 rounded-full";
 
 export function ShareDesignButton({
   isMobile,

@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import {
   PAINT_CATALOGS, ANY_PAINT_BRAND, HGTV_HOME, LOWES_MATCHES, LOWES_WITH_FALLBACK, VERIFIED_PAINT_COLORS,
-  configuredPaintMixAnchors, isLowesMatchColor, purchaseLabel,
+  configuredPaintMixAnchors, isLowesMatchColor, purchaseLabel, retailerFor, lowesLookupCode, verifyLowesChip,
 } from "./paint.ts";
 import {
   getGroundablePaintColors, getLowesFallbackPaintColors, selectPaintMatchResults,
@@ -12,7 +12,7 @@ import {
 import { hexToLab } from "./paintMixSimulator.ts";
 import {
   MAX_PAINT_RESULTS, paintSearchLabel, parsePaintCodes, parsePaintQuery, previousPaintLabel,
-  rankPaintSearch, searchPaints,
+  paintDeskCandidates, rankPaintSearch, searchPaints,
 } from "./paintSearch.ts";
 import { PAINT_BRAND_KEYS, createPaintLookup } from "./agentDesign/paintLookup.ts";
 
@@ -22,10 +22,32 @@ const wall = getGroundablePaintColors(paints, LOWES_MATCHES);
 const search = (query, brand = ANY_PAINT_BRAND) => searchPaints(paints, brand, query);
 const dealer = paints.find((c) => c.code === "V138-4");
 
+test("desk guidance keeps unlisted Nevada formulas separate from similar Lowe’s search hits", () => {
+  const desk = query => paintDeskCandidates(paints, query, rankPaintSearch(paints, LOWES_MATCHES, query).results)
+    .map(c => c.code).sort();
+  for (const [query, code] of [["SW 2927", "SW 2927"], ["SW2924", "SW 2924"],
+    ["Caramel Sundae", "280D-4"], ["2167-20", "2167-20"], ["Woodsy Brown", "SW 2924"]]) {
+    assert.deepEqual(desk(query), [code], query);
+  }
+  assert.deepEqual(desk("Weathervane"), ["M360", "SW 2927"]);
+  assert.deepEqual(desk("Pumpkin Pie"), ["2167-20", "DE5228"]);
+  for (const listed of ["SW 7105", "SW7722", "SW6636", "SW6048", "HGSW6048", "8002_12F", "2011-6", "SW292", "unknown"])
+    assert.deepEqual(desk(listed), [], listed);
+  const wrongTwin = [
+    {name:"An unrelated tint", code:"HGSW2927", brand:HGTV_HOME, hex:"#ffffff", retailer:"Lowe's"},
+    paints.find(c => c.code === "SW 2927"),
+  ];
+  assert.deepEqual(searchPaints(wrongTwin, LOWES_MATCHES, "SW2927"), []);
+});
+
 test("Lowe’s catalog matches only current retail codes, including both mixing paints", () => {
   assert.equal(wall.filter((c) => c.brand === "Valspar").length, 1596);
   assert.equal(wall.filter((c) => c.brand === HGTV_HOME).length, 900);
-  assert.ok(wall.every(c => c.retailer === "Lowe's" && c.code && c.available));
+  const alsoAtLowes = wall.filter(c => c.brand === "Sherwin-Williams");
+  assert.equal(alsoAtLowes.length, 636);
+  assert.equal(wall.length, 3132);
+  assert.ok(wall.every(c => retailerFor(c) === "Lowe's" && c.code && c.available));
+  assert.ok(alsoAtLowes.every(c => !c.archived && c.retailer === "Sherwin-Williams"));
   assert.equal(new Set(wall.map(c => c.code)).size, wall.length);
   for (const c of [dealer, {brand:"Valspar"}, {brand:"PPG", code:"X", retailer:"Lowe's"}]) {
     assert.equal(isLowesMatchColor(c), false);
@@ -36,6 +58,28 @@ test("Lowe’s catalog matches only current retail codes, including both mixing 
     ["Valspar", "7006-24", "Ultra White", "#f8f8f3"],
   ]);
   assert.ok(anchors.every(c => wall.includes(c)));
+});
+
+test("Lowe’s includes confirmed regular SW numbers and preserves archived paint-desk targets", () => {
+  for (const [code, name] of [
+    ["SW7105", "Paperwhite"], ["SW7722", "Travertine"], ["SW6636", "Husky Orange"],
+    ["SW2803", "Rookwood Terra Cotta"], ["HGSW6048", "Terra Brun"],
+    ["8002-12F", "Red Maple"], ["2011-6", "Cowboy Suede"],
+  ]) {
+    const [c] = search(code, LOWES_MATCHES);
+    assert.equal(c.name, name);
+    assert.equal(lowesLookupCode(c), code);
+    assert.equal(search(name, LOWES_MATCHES)[0].name, name);
+  }
+  for (const code of ["SW2927", "SW2924", "SW6363", "SW9512", "SW7119", "HGSW7105"]) {
+    assert.deepEqual(search(code, LOWES_MATCHES), [], code);
+  }
+  assert.equal(search("SW 6048", LOWES_MATCHES)[0].code, "HGSW6048");
+  assert.equal(search("8002_12F", LOWES_MATCHES)[0].name, "Red Maple");
+  assert.equal(search("Plantation Shutters", LOWES_MATCHES)[0].code, "SW 7520");
+  assert.ok(verifyLowesChip(search("HGSW2503", LOWES_MATCHES)[0]));
+  assert.equal(verifyLowesChip(search("SW7105", LOWES_MATCHES)[0]), false);
+  assert.deepEqual(parsePaintCodes("8002_12F, 2011_6", paints).map(r => r.color.code), ["8002-12F", "2011-6"]);
 });
 
 test("all current Lowe’s and previous HGTV numbers paste as their active codes in order", () => {

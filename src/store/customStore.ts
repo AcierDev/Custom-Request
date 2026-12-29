@@ -9,7 +9,7 @@ import {
   type HandMixSimulation,
 } from "@/lib/paintMixSimulator";
 import { type PaintMixRecipe } from "@/lib/paintMixOptimizer";
-import { GRAMS_PER_SQUARE } from "@/app/palette/components/PaletteManager/paintEstimate";
+import { DEFAULT_PIECE_SIZE } from "@/lib/paletteDraft";
 import { DESIGN_COLORS } from "@/typings/color-maps";
 import { createStore } from "zustand/vanilla";
 import { createWithEqualityFn } from "zustand/traditional";
@@ -45,6 +45,8 @@ import { markPaletteOpened } from "@/lib/paletteRecency";
 import { resolveHydratedRoomView } from "@/lib/roomViewDefault";
 import { appPath } from "@/lib/appPaths";
 import { isSandboxMode } from "@/lib/sandboxMode";
+import { DATA_SYNC_ROUTE_SCOPE, getDataSyncRouteScope } from "@/lib/dataSyncRoute";
+import { toast } from "@/lib/toast";
 
 const DEFAULT_DEBOUNCE_DELAY_MS = 1_000;
 const STORE_PERSISTENCE_DEBOUNCE_MS = 2_000;
@@ -231,6 +233,8 @@ export interface PatternEditorDesignSnapshot {
 export interface PaletteVersion {
   id: string;
   colors: CustomColor[];
+  /** Legacy versions inherit their palette's saved paint estimate. */
+  pieceSize?: PieceSize;
   createdAt: string;
   label?: string;
   // The version this one descends from. Lets history form a tree:
@@ -286,12 +290,7 @@ export interface PieceSize {
   paintMode: PaintEstimateMode;
 }
 
-export const DEFAULT_PIECE_SIZE: PieceSize = {
-  squares: "",
-  gramsPerSquare: String(GRAMS_PER_SQUARE),
-  gramsPerColor: "",
-  paintMode: "perSquare",
-};
+export { DEFAULT_PIECE_SIZE };
 
 export interface SavedPalette {
   id: string;
@@ -358,6 +357,7 @@ export interface ImageExtractorSession {
   // to the tab doesn't re-run extraction on an already-processed image.
   extractedFrom: string | null;
   dominantColors: string[];
+  stripDesign?: ItemDesigns;
   pickedColors: string[];
   selectedAutoColors: string[];
 }
@@ -381,6 +381,7 @@ interface CustomState {
   isReversed: boolean;
   savedPalettes: SavedPalette[];
   viewerVersions: ViewerPaletteVersion[];
+  officialViewerVersions: Partial<Record<ItemDesigns, ViewerPaletteVersion[]>>;
   paletteFolders: Folder[];
   folders: Folder[];
   activeTab: "create" | "saved" | "official" | "extract";
@@ -526,7 +527,51 @@ const createDefaultViewerState = (): PaletteViewerState => ({
   patternRedoStack: [],
 });
 
+// Previewing a built-in design temporarily changes the viewer. Keep the
+// custom editor's immutable state separate so a preview cannot edit its
+// saved design, and autosave never stores the preview over the draft.
+type PreviewDraft = PaletteViewerState & Pick<CustomState,
+  "customPalette" | "editingPaletteId" | "viewerVersions" | "hasUserSelectedRoomView"
+>;
+
+const viewerStateKeys = Object.keys(createDefaultViewerState()) as (keyof PaletteViewerState)[];
+
+function capturePreviewDraft(state: CustomState): PreviewDraft {
+  const viewer = Object.fromEntries(
+    viewerStateKeys.map((key) => [key, state[key]]),
+  ) as PaletteViewerState;
+  return {
+    ...viewer,
+    customPalette: state.customPalette,
+    editingPaletteId: state.editingPaletteId,
+    viewerVersions: state.viewerVersions,
+    hasUserSelectedRoomView: state.hasUserSelectedRoomView,
+  };
+}
+
+function editorState(state: CustomStore): CustomStore {
+  const draft = state.officialPreviewDraft;
+  // A newly opened palette or newly loaded account always takes precedence.
+  if (!draft || draft.customPalette !== state.customPalette ||
+      state.editingPaletteId !== null || state.selectedDesign === ItemDesigns.Custom) {
+    return state;
+  }
+  return {
+    ...state,
+    ...draft,
+    selectedDesign: ItemDesigns.Custom,
+    currentColors: createColorMap(draft.customPalette),
+    editingPaletteId: state.savedPalettes.some((p) => p.id === draft.editingPaletteId)
+      ? draft.editingPaletteId : null,
+    pricing: calculatePrice(draft.dimensions, state.shippingSpeed),
+    officialPreviewDraft: null,
+  };
+}
+
 interface CustomStore extends CustomState {
+  officialPreviewDraft: PreviewDraft | null;
+  previewOfficialPalette: (design: ItemDesigns) => void;
+  resumePaletteEditor: () => void;
   setDimensions: (dimensions: Dimensions) => void;
   setSelectedDesign: (design: ItemDesigns) => void;
   previousDesign: () => void;
@@ -598,6 +643,7 @@ interface CustomStore extends CustomState {
   setImageExtractorResult: (
     extractedFrom: string,
     dominantColors: string[],
+    stripDesign?: ItemDesigns,
   ) => void;
   setImageExtractorPickedColors: (colors: string[]) => void;
   setImageExtractorSelectedAutoColors: (colors: string[]) => void;
@@ -608,15 +654,10 @@ interface CustomStore extends CustomState {
     index: number,
     changes: { hex?: string; name?: string },
   ) => void;
-  /** Apply an in-progress color edit immediately without adding an undo
-   * entry for every picker movement. The final dialog save records history. */
-  updateColorLive: (
-    index: number,
-    changes: { hex?: string; name?: string },
-  ) => void;
   updateColorExtraPercent: (index: number, extraPercent: number) => void;
   setPieceSize: (updates: Partial<PieceSize>) => void;
   resetPaletteEditor: () => void;
+  importPalette: (colors: CustomColor[], pieceSize?: PieceSize) => void;
   loadOfficialPalette: (design: ItemDesigns) => void;
   setCustomPalette: (palette: CustomColor[]) => void;
   applyAiPalette: (response: AiPaletteResponse) => void;
@@ -639,6 +680,8 @@ interface CustomStore extends CustomState {
     squareGapInches: number;
     backboardColor: string | null;
     wallColor: string;
+    showWoodGrain: boolean;
+    metallic: boolean;
   };
   createSharedDesign: (
     userId?: string,
@@ -667,9 +710,9 @@ interface CustomStore extends CustomState {
   >;
   loadFromShareableData: (data: string) => boolean;
   loadFromDatabaseData: (designData: ShareableState) => boolean;
-  saveToDatabase: () => Promise<boolean>;
-  loadFromDatabase: () => Promise<boolean>;
-  syncWithDatabase: (autoSave?: boolean) => (() => void) | void;
+  saveToDatabase: (onlyIfDirty?: boolean) => Promise<boolean>;
+  loadFromDatabase: (signal?: AbortSignal) => Promise<boolean>;
+  syncWithDatabase: (autoSave?: boolean, onRestored?: (ready: boolean) => void) => (() => void) | void;
   setAutoSaveEnabled: (enabled: boolean) => void;
   saveToLocalStorage: () => boolean;
   createDraftOrder: () => Promise<{
@@ -682,7 +725,7 @@ interface CustomStore extends CustomState {
   updatePaletteFolder: (id: string, updates: Partial<Folder>) => void;
   deletePaletteFolder: (id: string) => void;
   movePaletteToFolder: (paletteId: string, folderId: string | null) => void;
-  init: () => void;
+  init: () => boolean;
   togglePalettePublic: (id: string) => void;
   setScatterEase: (value: number) => void;
   setScatterWidth: (value: number) => void;
@@ -971,6 +1014,8 @@ export interface ShareableState {
   squareGapInches?: number;
   backboardColor?: string | null;
   wallColor?: string;
+  showWoodGrain?: boolean;
+  metallic?: boolean;
 }
 
 const resolveStoredPanelSettings = (
@@ -1015,11 +1060,17 @@ const resolveStoredPanelSettings = (
   };
 };
 
-const resolveSharedPanelSettings = (state: ShareableState) => {
+const resolveSharedArtworkSettings = (state: ShareableState) => {
+  const defaults = createDefaultViewSettings();
   const panelCount = normalizePanelCount(
     state.panelCount ?? PANEL_LAYOUT_CONFIG.singleCount,
   );
   return {
+    // Old links must never inherit the recipient's last material selection.
+    showWoodGrain: typeof state.showWoodGrain === "boolean"
+      ? state.showWoodGrain
+      : defaults.showWoodGrain,
+    metallic: typeof state.metallic === "boolean" ? state.metallic : defaults.metallic,
     showSplitPanel: panelCount > PANEL_LAYOUT_CONFIG.singleCount,
     panelCount,
     panelSpacingInches: normalizePanelSpacingInches(
@@ -1097,6 +1148,7 @@ export type DraftSetItem = {
 interface PersistentState extends ShareableState {
   savedPalettes: SavedPalette[];
   viewerVersions?: ViewerPaletteVersion[];
+  officialViewerVersions?: CustomState["officialViewerVersions"];
   paletteFolders: Folder[];
   // The open editor's piece size, so an in-progress (unsaved) estimate
   // survives a refresh the same way the in-progress palette does.
@@ -1172,6 +1224,19 @@ const ensurePaletteVersions = (palettes: SavedPalette[] = []): SavedPalette[] =>
           currentVersionId: p.versions[p.versions.length - 1].id,
         };
       }
+      // Older clients allowed deletion of the active version. The palette
+      // still holds its colors and estimate. Keep them accessible as a
+      // distinct snapshot rather than relabeling an unrelated branch.
+      if (!p.versions.some((v) => v.id === p.currentVersionId)) {
+        const recovered: PaletteVersion = {
+          id: nanoid(),
+          label: freeVersionLabel("Recovered v1", new Set(p.versions.map((v) => v.label ?? ""))),
+          colors: cloneCustomColors(p.colors),
+          pieceSize: p.pieceSize,
+          createdAt: p.updatedAt || p.createdAt || new Date().toISOString(),
+        };
+        return { ...p, versions: [...p.versions, recovered], currentVersionId: recovered.id };
+      }
       return p;
     }
     const colors = (p.colors || []).map((c) => ({
@@ -1187,6 +1252,7 @@ const ensurePaletteVersions = (palettes: SavedPalette[] = []): SavedPalette[] =>
         {
           id: versionId,
           colors,
+          pieceSize: p.pieceSize,
           createdAt: p.createdAt || new Date().toISOString(),
           label: "v1",
         },
@@ -1336,6 +1402,13 @@ const getOfficialPatternPalette = (design: ItemDesigns): CustomColor[] =>
     hex: color.hex,
     name: color.name,
   }));
+
+// An official preview keeps the editor draft in memory, but a share or a
+// draft set should only contain the colors visible in the selected design.
+const visiblePalette = (state: CustomState) =>
+  state.selectedDesign === ItemDesigns.Custom
+    ? state.customPalette
+    : getOfficialPatternPalette(state.selectedDesign);
 
 const materializeGeneratedPatternGrid = (
   width: number,
@@ -1705,10 +1778,11 @@ const AUTO_SAVE_TRACKED_PROPERTIES: (keyof CustomState)[] = [
   "style",
   "savedPalettes",
   "viewerVersions",
+  "officialViewerVersions",
+  "editingPaletteId",
+  "useMini",
   "paletteFolders",
   "viewSettings",
-  "paletteHistory",
-  "paletteHistoryIndex",
   "activeCustomMode",
   "draftSet",
   "scatterEase",
@@ -1721,6 +1795,185 @@ const AUTO_SAVE_TRACKED_PROPERTIES: (keyof CustomState)[] = [
   "patternDirectionOverride",
   "patternHiddenOverride",
 ];
+
+const isSharedVisit = () => typeof window !== "undefined" &&
+  getDataSyncRouteScope(window.location?.pathname ?? null) === DATA_SYNC_ROUTE_SCOPE.shared;
+
+// Keep persistence bookkeeping outside the snapshots shared with visitors.
+// Capture the generation at the start of each write so editing while it
+// is in flight never marks the later changes as already saved.
+type WorkspaceSync = {
+  key: string;
+  controller: AbortController;
+  ready: boolean;
+  autoSave: boolean;
+  revision: number;
+  edits: number;
+  saved: number;
+  conflict: boolean;
+  guestSource: string | null;
+  pending: Promise<boolean>;
+};
+const GUEST_STORAGE_KEY = "everwood_guest_data";
+let activeWorkspace: WorkspaceSync | undefined;
+let suspendedWorkspace: WorkspaceSync | undefined;
+let editorOwner: string | undefined;
+
+function workspaceKey() {
+  const auth = (window as any).__authContext;
+  return auth?.user?.id ? "user:" + auth.user.id : auth?.isGuest ? "guest" : undefined;
+}
+
+function hasWorkspaceChange(state: CustomStore, previous: CustomStore): boolean {
+  // Most viewer updates are transient. Avoid rebuilding a custom color map
+  // and recalculating prices on every pointer or renderer update.
+  if (!AUTO_SAVE_TRACKED_PROPERTIES.some((key) => state[key] !== previous[key])) return false;
+  if (!state.officialPreviewDraft && !previous.officialPreviewDraft) return true;
+  const next = editorState(state);
+  const before = editorState(previous);
+  return AUTO_SAVE_TRACKED_PROPERTIES.some((key) => next[key] !== before[key]);
+}
+
+function reportConflict(sync: WorkspaceSync): false {
+  if (!sync.conflict && sync === activeWorkspace) {
+    sync.conflict = true;
+    toast.error("Another tab or device saved newer changes. Copy your edits before reloading.", {
+      id: "workspace-save-conflict",
+      duration: Infinity,
+    });
+  }
+  return false;
+}
+
+function clearConflictNotice() {
+  if (typeof requestAnimationFrame === "function") toast.dismiss("workspace-save-conflict");
+}
+
+function workspaceSnapshot(state: CustomStore): PersistentState & { dataSyncVersion: number } {
+  const editor = editorState(state);
+  return {
+    dimensions: editor.dimensions,
+    selectedDesign: editor.selectedDesign,
+    shippingSpeed: editor.shippingSpeed,
+    colorPattern: editor.colorPattern,
+    orientation: editor.orientation,
+    isReversed: editor.isReversed,
+    customPalette: editor.customPalette,
+    pieceSize: editor.pieceSize,
+    isRotated: editor.isRotated,
+    style: editor.style,
+    savedPalettes: editor.savedPalettes,
+    viewerVersions: editor.viewerVersions,
+    officialViewerVersions: editor.officialViewerVersions,
+    paletteFolders: editor.paletteFolders,
+    useMini: editor.useMini,
+    viewSettings: editor.viewSettings,
+    activeCustomMode: editor.activeCustomMode,
+    scatterEase: editor.scatterEase,
+    scatterWidth: editor.scatterWidth,
+    scatterAmount: editor.scatterAmount,
+    paletteBlend: editor.paletteBlend,
+    ...cloneSharedPatternGrid(
+      editor.drawnPatternGrid,
+      editor.drawnPatternGridSize,
+    ),
+    patternOverride: editor.patternOverride,
+    patternDirectionOverride: editor.patternDirectionOverride,
+    patternHiddenOverride: editor.patternHiddenOverride,
+    draftSet: editor.draftSet,
+    editingPaletteId: editor.editingPaletteId,
+    dataSyncVersion: editor.dataSyncVersion + 1,
+  };
+}
+
+// Read only known, persisted fields. A damaged snapshot must never enable
+// autosave of an empty library or replace the store's action functions.
+function restoreWorkspace(data: PersistentState, current: CustomStore) {
+  const revision = data?.dataSyncVersion ?? 0;
+  const validColors = (colors: CustomColor[]) => Array.isArray(colors) &&
+    colors.every((color) => typeof color?.hex === "string");
+  if (!(Number.isFinite(data?.dimensions?.width) && Number.isFinite(data.dimensions.height)) ||
+      data.dimensions.width <= 0 || data.dimensions.height <= 0 ||
+      !Number.isSafeInteger(revision) || revision < 0 ||
+      (data.customPalette !== undefined && !validColors(data.customPalette)) ||
+      (data.savedPalettes !== undefined && (!Array.isArray(data.savedPalettes) ||
+        data.savedPalettes.some((palette) => !palette || !validColors(palette.colors)))) ||
+      (data.paletteFolders !== undefined && !Array.isArray(data.paletteFolders)) ||
+      (data.draftSet !== undefined && !Array.isArray(data.draftSet)) ||
+      (data.viewerVersions !== undefined && !Array.isArray(data.viewerVersions)) ||
+      (data.officialViewerVersions !== undefined &&
+        (!data.officialViewerVersions || typeof data.officialViewerVersions !== "object" ||
+          Array.isArray(data.officialViewerVersions) ||
+          Object.values(data.officialViewerVersions).some((versions) => !Array.isArray(versions))))) {
+    throw new Error("Incomplete workspace");
+  }
+
+  const defaults = createDefaultViewerState();
+  const settings = data.viewSettings;
+  const selectedDesign = data.selectedDesign ?? ItemDesigns.Coastal;
+  const savedPalettes = ensurePaletteVersions(data.savedPalettes ?? []);
+  const customPalette = (data.customPalette ?? []).map((c) => ({ ...c, id: c.id || nanoid() }));
+  const editingPaletteId = savedPalettes.some((p) => p.id === data.editingPaletteId)
+    ? data.editingPaletteId ?? null : null;
+  const shippingSpeed = data.shippingSpeed ?? "standard";
+  const officialViewerVersions = { ...data.officialViewerVersions };
+  if (selectedDesign !== ItemDesigns.Custom && data.viewerVersions?.length) {
+    officialViewerVersions[selectedDesign] ??= data.viewerVersions;
+  }
+  return {
+    ...defaults,
+    dimensions: data.dimensions,
+    selectedDesign,
+    shippingSpeed,
+    colorPattern: data.colorPattern ?? defaults.colorPattern,
+    orientation: data.orientation ?? defaults.orientation,
+    isReversed: data.isReversed ?? false,
+    customPalette,
+    pieceSize: { ...DEFAULT_PIECE_SIZE, ...data.pieceSize },
+    isRotated: data.isRotated ?? false,
+    style: data.style ?? defaults.style,
+    activeCustomMode: data.activeCustomMode ?? defaults.activeCustomMode,
+    scatterEase: data.scatterEase ?? DEFAULT_SCATTER_EASE,
+    scatterWidth: data.scatterWidth ?? DEFAULT_SCATTER_WIDTH,
+    scatterAmount: data.scatterAmount ?? DEFAULT_SCATTER_AMOUNT,
+    paletteBlend: normalizePaletteBlendPercent(data.paletteBlend),
+    ...cloneSharedPatternGrid(data.drawnPatternGrid, data.drawnPatternGridSize),
+    patternOverride: { ...data.patternOverride },
+    patternDirectionOverride: { ...data.patternDirectionOverride },
+    patternHiddenOverride: { ...data.patternHiddenOverride },
+    savedPalettes,
+    editingPaletteId,
+    officialPreviewDraft: null,
+    officialViewerVersions,
+    viewerVersions: officialViewerVersions[selectedDesign] ?? data.viewerVersions ?? [],
+    draftSet: (data.draftSet ?? []).map((item) => ({
+      ...item,
+      designData: {
+        ...item.designData,
+        customPalette: (item.designData.customPalette ?? []).map((c) => ({ ...c, id: c.id || nanoid() })),
+      },
+    })),
+    paletteFolders: data.paletteFolders ?? [],
+    useMini: data.useMini ?? defaults.useMini,
+    viewSettings: {
+      ...defaults.viewSettings,
+      ...settings,
+      ...resolveStoredPanelSettings(settings),
+      showRoom: resolveHydratedRoomView({
+        persistedShowRoom: settings?.showRoom ?? defaults.viewSettings.showRoom,
+        currentShowRoom: current.viewSettings.showRoom,
+        hasUserSelectedRoomView: current.hasUserSelectedRoomView,
+        viewportWidth: window.innerWidth,
+        pathname: window.location.pathname,
+      }),
+    },
+    currentColors: selectedDesign === ItemDesigns.Custom
+      ? createColorMap(customPalette) : DESIGN_COLORS[selectedDesign],
+    pricing: calculatePrice(data.dimensions, shippingSpeed),
+    dataSyncVersion: revision,
+    lastSaved: Date.now(),
+  };
+}
 
 // Create the store with the subscribeWithSelector middleware
 export const useCustomStore = create<CustomStore>()(
@@ -1745,9 +1998,11 @@ export const useCustomStore = create<CustomStore>()(
     selectedColors: [],
     savedPalettes: [],
     viewerVersions: [],
+    officialViewerVersions: {},
     folders: [],
     paletteFolders: [],
     activeTab: "create",
+    officialPreviewDraft: null,
     editingPaletteId: null,
     historyPaletteId: null,
     imageExtractor: {
@@ -1760,116 +2015,34 @@ export const useCustomStore = create<CustomStore>()(
     hasUserSelectedRoomView: false,
     lastSaved: 0,
     autoSaveEnabled: true,
-    dataSyncVersion: 1,
+    dataSyncVersion: 0,
     paletteHistory: [],
     paletteHistoryIndex: -1,
     draftSet: [],
+    // Older installations used an unscoped local key. Only a guest with
+    // no modern workspace may adopt that data, never a signed-in account.
     init: () => {
-      if (typeof window !== "undefined") {
-        const localState = localStorage.getItem("everwood-custom-design");
-        if (localState) {
-          try {
-            const parsedState = JSON.parse(localState);
-
-            // Migration: Ensure all colors have IDs
-            if (parsedState.customPalette) {
-              parsedState.customPalette = parsedState.customPalette.map(
-                (c: any) => ({
-                  ...c,
-                  id: c.id || nanoid(),
-                }),
-              );
-            }
-
-            if (parsedState.savedPalettes) {
-              parsedState.savedPalettes = ensurePaletteVersions(
-                parsedState.savedPalettes.map((p: any) => ({
-                  ...p,
-                  colors: (p.colors || []).map((c: any) => ({
-                    ...c,
-                    id: c.id || nanoid(),
-                  })),
-                })),
-              );
-            }
-
-            if (parsedState.draftSet) {
-              parsedState.draftSet = parsedState.draftSet.map((item: any) => ({
-                ...item,
-                designData: {
-                  ...item.designData,
-                  customPalette: item.designData.customPalette.map(
-                    (c: any) => ({
-                      ...c,
-                      id: c.id || nanoid(),
-                    }),
-                  ),
-                },
-              }));
-            }
-
-            parsedState.viewSettings = {
-              ...get().viewSettings,
-              ...(parsedState.viewSettings ?? {}),
-              ...resolveStoredPanelSettings(parsedState.viewSettings),
-            };
-            parsedState.paletteBlend = normalizePaletteBlendPercent(
-              parsedState.paletteBlend,
-            );
-
-            set(parsedState);
-
-            // Determine initial active tab based on conditions
-            const savedPalettes = parsedState.savedPalettes || [];
-            const customPalette = parsedState.customPalette || [];
-            let initialTab: "create" | "saved" | "official" | "extract" =
-              "official";
-
-            if (customPalette.length > 0) {
-              initialTab = "create";
-            } else if (savedPalettes.length > 0) {
-              initialTab = "saved";
-            }
-
-            set({ activeTab: initialTab });
-
-            // If the restored design is Custom but there's nothing to
-            // preview (no palette colors and no drawn pattern), fall
-            // back to the Coastal Dream design so the viewer never
-            // renders an empty / white screen.
-            const hasDrawn =
-              parsedState.drawnPatternGrid && parsedState.drawnPatternGridSize;
-            if (
-              parsedState.selectedDesign === ItemDesigns.Custom &&
-              customPalette.length === 0 &&
-              !hasDrawn
-            ) {
-              set({
-                selectedDesign: ItemDesigns.Coastal,
-                currentColors: DESIGN_COLORS[ItemDesigns.Coastal],
-              });
-            }
-
-            if (
-              parsedState.folders &&
-              parsedState.folders.length > 0 &&
-              (!parsedState.paletteFolders ||
-                parsedState.paletteFolders.length === 0)
-            ) {
-              set({
-                paletteFolders: parsedState.folders,
-              });
-
-              console.log(
-                `Migrated ${parsedState.folders.length} folders into paletteFolders.`,
-              );
-            }
-
-            console.log("Loaded state from local storage");
-          } catch (e) {
-            console.error("Failed to parse local storage state", e);
-          }
+      if (typeof window === "undefined" || isSharedVisit() || isSandboxMode() ||
+          (window as any).__authContext?.user) return false;
+      try {
+        const legacy = localStorage.getItem("everwood-custom-design");
+        if (legacy === null) return true;
+        const data = JSON.parse(legacy);
+        if (!data.paletteFolders?.length && data.folders) data.paletteFolders = data.folders;
+        const restored = restoreWorkspace({ ...data, dataSyncVersion: 0 }, get());
+        if (restored.selectedDesign === ItemDesigns.Custom && !restored.customPalette.length &&
+            !restored.drawnPatternGrid) {
+          restored.selectedDesign = ItemDesigns.Coastal;
+          restored.currentColors = DESIGN_COLORS[ItemDesigns.Coastal];
         }
+        set({
+          ...restored,
+          activeTab: restored.customPalette.length ? "create" :
+            restored.savedPalettes.length ? "saved" : "official",
+        });
+        return true;
+      } catch {
+        return false;
       }
     },
     setDimensions: (dimensions) => {
@@ -1880,13 +2053,33 @@ export const useCustomStore = create<CustomStore>()(
       }));
     },
     setUseMini: (value: boolean) => set({ useMini: value }),
+    previewOfficialPalette: (design) => {
+      const state = get();
+      const hasDraft = state.customPalette.length ||
+        (state.selectedDesign === ItemDesigns.Custom && state.drawnPatternGrid?.length);
+      if (design !== ItemDesigns.Custom && hasDraft &&
+          state.customPalette !== state.officialPreviewDraft?.customPalette) {
+        set({ officialPreviewDraft: capturePreviewDraft(state) });
+      }
+      get().setSelectedDesign(design);
+    },
+    resumePaletteEditor: () => {
+      const state = get();
+      if (state.officialPreviewDraft) {
+        set({ ...editorState(state), officialPreviewDraft: null });
+      }
+    },
     setSelectedDesign: (design: ItemDesigns) => {
+      if (design === ItemDesigns.Custom && get().officialPreviewDraft) {
+        get().resumePaletteEditor();
+      }
       set((state) => {
         const isDifferentPalette = design !== state.selectedDesign;
         return {
           ...(isDifferentPalette ? createDefaultViewerState() : {}),
           selectedDesign: design,
-          viewerVersions: isDifferentPalette ? [] : state.viewerVersions,
+          viewerVersions: isDifferentPalette
+            ? state.officialViewerVersions[design] ?? [] : state.viewerVersions,
           editingPaletteId:
             design === ItemDesigns.Custom ? state.editingPaletteId : null,
           currentColors:
@@ -1902,14 +2095,14 @@ export const useCustomStore = create<CustomStore>()(
       const currentIndex = designKeys.indexOf(currentDesign);
       const prevIndex =
         (currentIndex - 1 + designKeys.length) % designKeys.length;
-      get().setSelectedDesign(designKeys[prevIndex]);
+      get().previewOfficialPalette(designKeys[prevIndex]);
     },
     nextDesign: () => {
       const designKeys = Object.values(ItemDesigns);
       const currentDesign = get().selectedDesign;
       const currentIndex = designKeys.indexOf(currentDesign);
       const nextIndex = (currentIndex + 1) % designKeys.length;
-      get().setSelectedDesign(designKeys[nextIndex]);
+      get().previewOfficialPalette(designKeys[nextIndex]);
     },
     setShippingSpeed: (speed) =>
       set((state) => ({
@@ -2224,7 +2417,7 @@ export const useCustomStore = create<CustomStore>()(
       })),
     setInitialShowRoom: (value) =>
       set((state) =>
-        state.hasUserSelectedRoomView
+        state.hasUserSelectedRoomView || state.viewSettings.showRoom === value
           ? {}
           : {
               viewSettings: { ...state.viewSettings, showRoom: value },
@@ -2262,7 +2455,11 @@ export const useCustomStore = create<CustomStore>()(
       const patternHiddenOverrideSnapshot = {
         ...get().patternHiddenOverride,
       };
-      const editingId = get().editingPaletteId;
+      // A deleted or no-longer-synced palette cannot receive a version.
+      // Keep its open colors recoverable as a fresh saved palette.
+      const editingId = get().savedPalettes.find(
+        (palette) => palette.id === get().editingPaletteId,
+      )?.id;
 
       if (editingId) {
         // Saving an edited design appends a new version; the previous
@@ -2278,6 +2475,7 @@ export const useCustomStore = create<CustomStore>()(
                     {
                       id: seededId,
                       colors: palette.colors,
+                      pieceSize: palette.pieceSize,
                       createdAt: palette.createdAt,
                       label: "v1",
                     },
@@ -2294,6 +2492,7 @@ export const useCustomStore = create<CustomStore>()(
             const newVersion: PaletteVersion = {
               id: nanoid(),
               colors: colorsSnapshot,
+              pieceSize: pieceSizeSnapshot,
               createdAt: now,
               parentId: tip.id,
               label: freeVersionLabel(
@@ -2312,7 +2511,14 @@ export const useCustomStore = create<CustomStore>()(
               updatedAt: now,
               // Don't wipe an existing folder when saving without one.
               folderId: folderId ?? palette.folderId,
-              versions: [...existingVersions, newVersion],
+              // Preserve the previous estimate before replacing the palette's
+              // top-level value, including for versions saved by older builds.
+              versions: [
+                ...existingVersions.map((version) => version.pieceSize ? version : {
+                  ...version, pieceSize: palette.pieceSize ?? DEFAULT_PIECE_SIZE,
+                }),
+                newVersion,
+              ],
               currentVersionId: newVersion.id,
             };
           }),
@@ -2338,6 +2544,7 @@ export const useCustomStore = create<CustomStore>()(
             {
               id: firstVersionId,
               colors: colorsSnapshot,
+              pieceSize: pieceSizeSnapshot,
               createdAt: now,
               label: "v1",
             },
@@ -2364,38 +2571,13 @@ export const useCustomStore = create<CustomStore>()(
       })),
     deletePalette: (id) =>
       set((state) => ({
+        editingPaletteId: state.editingPaletteId === id ? null : state.editingPaletteId,
+        historyPaletteId: state.historyPaletteId === id ? null : state.historyPaletteId,
         savedPalettes: state.savedPalettes.filter(
           (palette) => palette.id !== id,
         ),
       })),
-    applyPalette: (paletteId) =>
-      set((state) => {
-        const palette = state.savedPalettes.find((p) => p.id === paletteId);
-        if (!palette) return state;
-        const openedAt = new Date().toISOString();
-
-        return {
-          ...createDefaultViewerState(),
-          customPalette: [...palette.colors],
-          selectedDesign: ItemDesigns.Custom,
-          currentColors: createColorMap(palette.colors),
-          editingPaletteId: paletteId,
-          savedPalettes: markPaletteOpened(
-            state.savedPalettes,
-            paletteId,
-            openedAt,
-          ),
-          patternOverride: { ...(palette.patternOverride ?? {}) },
-          patternDirectionOverride: {
-            ...(palette.patternDirectionOverride ?? {}),
-          },
-          patternHiddenOverride: {
-            ...(palette.patternHiddenOverride ?? {}),
-          },
-          patternUndoStack: [],
-          patternRedoStack: [],
-        };
-      }),
+    applyPalette: (paletteId) => get().loadPaletteForEditing(paletteId),
     // Preview a specific version in the viewer without changing history.
     applyPaletteVersion: (paletteId, versionId) =>
       set((state) => {
@@ -2403,12 +2585,16 @@ export const useCustomStore = create<CustomStore>()(
         const version = palette?.versions?.find((v) => v.id === versionId);
         if (!palette || !version) return state;
         const openedAt = new Date().toISOString();
+        const colors = version.colors.map((color) => ({ ...color, id: color.id || nanoid() }));
 
         return {
           ...createDefaultViewerState(),
-          customPalette: [...version.colors],
+          officialPreviewDraft: null,
+          customPalette: colors,
+          selectedColors: [],
+          pieceSize: { ...DEFAULT_PIECE_SIZE, ...(version.pieceSize ?? palette.pieceSize) },
           selectedDesign: ItemDesigns.Custom,
-          currentColors: createColorMap(version.colors),
+          currentColors: createColorMap(colors),
           savedPalettes: markPaletteOpened(
             state.savedPalettes,
             paletteId,
@@ -2424,7 +2610,7 @@ export const useCustomStore = create<CustomStore>()(
           patternUndoStack: [],
           patternRedoStack: [],
           editingPaletteId: paletteId,
-          paletteHistory: [[...version.colors]],
+          paletteHistory: [colors],
           paletteHistoryIndex: 0,
         };
       }),
@@ -2475,6 +2661,12 @@ export const useCustomStore = create<CustomStore>()(
             }
           : {
               viewerVersions: [...currentState.viewerVersions, viewerVersion],
+              ...(currentState.selectedDesign !== ItemDesigns.Custom && {
+                officialViewerVersions: {
+                  ...currentState.officialViewerVersions,
+                  [currentState.selectedDesign]: [...currentState.viewerVersions, viewerVersion],
+                },
+              }),
               lastSaved: Date.now(),
             },
       );
@@ -2495,11 +2687,16 @@ export const useCustomStore = create<CustomStore>()(
         if (!viewerVersion) return state;
 
         const colors = cloneCustomColors(viewerVersion.colors);
+        const keepPreview = !palette && state.selectedDesign !== ItemDesigns.Custom;
         const openedAt = new Date().toISOString();
         return {
-          customPalette: colors,
-          selectedDesign: ItemDesigns.Custom,
-          currentColors: createColorMap(colors),
+          ...(!keepPreview && {
+            customPalette: colors,
+            selectedDesign: ItemDesigns.Custom,
+            currentColors: createColorMap(colors),
+            paletteHistory: [colors],
+            paletteHistoryIndex: ARRAY_START_INDEX,
+          }),
           colorPattern: viewerVersion.colorPattern,
           orientation: viewerVersion.orientation,
           isReversed: viewerVersion.isReversed,
@@ -2536,8 +2733,6 @@ export const useCustomStore = create<CustomStore>()(
                 openedAt,
               )
             : state.savedPalettes,
-          paletteHistory: [colors],
-          paletteHistoryIndex: ARRAY_START_INDEX,
         };
       }),
     // Restore an older version by branching off it. Append-only and
@@ -2562,6 +2757,7 @@ export const useCustomStore = create<CustomStore>()(
         const restored: PaletteVersion = {
           id: nanoid(),
           colors,
+          pieceSize: source.pieceSize ?? palette.pieceSize,
           createdAt: new Date().toISOString(),
           parentId: source.id,
           branchedFrom: sourceLabel,
@@ -2574,6 +2770,7 @@ export const useCustomStore = create<CustomStore>()(
               ? {
                   ...p,
                   colors,
+                  pieceSize: restored.pieceSize,
                   updatedAt: new Date().toISOString(),
                   versions: [...versions, restored],
                   currentVersionId: restored.id,
@@ -2597,21 +2794,24 @@ export const useCustomStore = create<CustomStore>()(
         ),
         lastSaved: Date.now(),
       })),
-    // Explicit, user-initiated removal of a single version. Guarded so a
-    // design can never be left with zero versions.
+    // Keep the active snapshot, and bypass a removed parent in the graph.
     deletePaletteVersion: (paletteId, versionId) =>
-      set((state) => ({
-        savedPalettes: state.savedPalettes.map((p) => {
-          if (p.id !== paletteId) return p;
-          const versions = p.versions ?? [];
-          if (versions.length <= 1) return p;
-          return {
-            ...p,
-            versions: versions.filter((v) => v.id !== versionId),
-          };
-        }),
-        lastSaved: Date.now(),
-      })),
+      set((state) => {
+        const palette = state.savedPalettes.find((p) => p.id === paletteId);
+        const versions = palette?.versions ?? [];
+        const removed = versions.find((v) => v.id === versionId);
+        if (!palette || !removed || versions.length <= 1 ||
+            resolveCurrentVersion(palette)?.id === versionId) return state;
+        const remaining = versions.filter((v) => v.id !== versionId).map((v) =>
+          v.parentId === versionId ? { ...v, parentId: removed.parentId } : v,
+        );
+        return {
+          savedPalettes: state.savedPalettes.map((p) =>
+            p.id === paletteId ? { ...p, versions: remaining } : p,
+          ),
+          lastSaved: Date.now(),
+        };
+      }),
     loadPaletteForEditing: (paletteId) =>
       set((state) => {
         const palette = state.savedPalettes.find((p) => p.id === paletteId);
@@ -2629,6 +2829,7 @@ export const useCustomStore = create<CustomStore>()(
 
         return {
           ...createDefaultViewerState(),
+          officialPreviewDraft: null,
           customPalette: [...colorsWithIds],
           pieceSize: { ...DEFAULT_PIECE_SIZE, ...palette.pieceSize },
           selectedDesign: ItemDesigns.Custom,
@@ -2726,8 +2927,16 @@ export const useCustomStore = create<CustomStore>()(
           return state;
         }
 
+        const original = state.customPalette[index];
+        const hexChanged = hex !== undefined && hex.toLowerCase() !== original.hex.toLowerCase();
+        const sourceName = original.paintSourceHex !== undefined
+          ? original.paintSourceName
+          : original.name;
+        const nameChanged = name !== undefined && name !== (sourceName ?? "");
+        if (!hexChanged && !nameChanged) return state;
+
         const newPalette = [...state.customPalette];
-        if (hex !== undefined) {
+        if (hexChanged) {
           // Manual hex makes the color primary — sever its mix link and
           // every stale paint-match field (match %, recipe, the original
           // source it was grounded from, backup) so the edit fully
@@ -2737,12 +2946,15 @@ export const useCustomStore = create<CustomStore>()(
             hex,
           };
         }
-        if (name !== undefined) {
-          newPalette[index] = { ...newPalette[index], name };
+        if (nameChanged) {
+          // A matched swatch's displayed name is its purchase label.
+          newPalette[index] = !hexChanged && original.paintSourceHex !== undefined
+            ? { ...original, paintSourceName: name }
+            : { ...newPalette[index], name };
         }
 
         // Both edits land in a single history entry → one undo step.
-        const reblended = reblendMixedColors(newPalette);
+        const reblended = hexChanged ? reblendMixedColors(newPalette) : newPalette;
         const newHistory = state.paletteHistory.slice(
           0,
           state.paletteHistoryIndex + 1,
@@ -2758,31 +2970,6 @@ export const useCustomStore = create<CustomStore>()(
           currentColors: createColorMap(reblended),
           paletteHistory: newHistory,
           paletteHistoryIndex: newHistory.length - 1,
-        };
-      }),
-    updateColorLive: (index, changes) =>
-      set((state) => {
-        if (index < 0 || index >= state.customPalette.length) return state;
-        const { hex, name } = changes;
-        if (hex !== undefined && !/^#[0-9A-Fa-f]{6}$/.test(hex)) {
-          return state;
-        }
-
-        const newPalette = [...state.customPalette];
-        if (hex !== undefined) {
-          newPalette[index] = {
-            ...detachColorMetadata(newPalette[index]),
-            hex,
-          };
-        }
-        if (name !== undefined) {
-          newPalette[index] = { ...newPalette[index], name };
-        }
-
-        const reblended = reblendMixedColors(newPalette);
-        return {
-          customPalette: reblended,
-          currentColors: createColorMap(reblended),
         };
       }),
     updateColorExtraPercent: (index, extraPercent) =>
@@ -2830,12 +3017,14 @@ export const useCustomStore = create<CustomStore>()(
     setImageExtractorResult: (
       extractedFrom: string,
       dominantColors: string[],
+      stripDesign?: ItemDesigns,
     ) =>
       set((state) => ({
         imageExtractor: {
           ...state.imageExtractor,
           extractedFrom,
           dominantColors,
+          stripDesign,
         },
       })),
     setImageExtractorPickedColors: (colors: string[]) =>
@@ -2857,6 +3046,8 @@ export const useCustomStore = create<CustomStore>()(
     resetPaletteEditor: () =>
       set({
         ...createDefaultViewerState(),
+        officialPreviewDraft: null,
+        viewerVersions: [],
         customPalette: [],
         pieceSize: DEFAULT_PIECE_SIZE,
         selectedColors: [],
@@ -2869,37 +3060,34 @@ export const useCustomStore = create<CustomStore>()(
         paletteHistory: [],
         paletteHistoryIndex: -1,
       }),
-    loadOfficialPalette: (design: ItemDesigns) =>
-      set((state) => {
-        const designColors = DESIGN_COLORS[design];
-        const customColors: CustomColor[] = Object.values(designColors).map(
-          (color) => ({
-            id: nanoid(),
-            hex: color.hex,
-            name: color.name,
-          }),
-        );
-
-        // Initialize history with the new palette
-        const newHistory = [...state.paletteHistory, customColors];
-
-        return {
-          ...createDefaultViewerState(),
-          customPalette: customColors,
-          selectedDesign: ItemDesigns.Custom,
-          currentColors: createColorMap(customColors),
-          selectedColors: [],
-          editingPaletteId: null,
-          patternOverride: {},
-          patternDirectionOverride: {},
-          patternHiddenOverride: {},
-          patternUndoStack: [],
-          patternRedoStack: [],
-          activeTab: "create",
-          paletteHistory: newHistory,
-          paletteHistoryIndex: newHistory.length - 1,
-        };
-      }),
+    importPalette: (colors, pieceSize) => {
+      if (!colors.length) return;
+      colors = refreshHandMixMetadata(colors);
+      // Imports and built-ins are new drafts, never versions of the
+      // previously open palette. Seed Undo only with the incoming colors.
+      set({
+        ...createDefaultViewerState(),
+        officialPreviewDraft: null,
+        viewerVersions: [],
+        customPalette: colors,
+        pieceSize: { ...DEFAULT_PIECE_SIZE, ...pieceSize },
+        selectedDesign: ItemDesigns.Custom,
+        currentColors: createColorMap(colors),
+        selectedColors: [],
+        editingPaletteId: null,
+        historyPaletteId: null,
+        activeTab: "create",
+        paletteHistory: [colors],
+        paletteHistoryIndex: 0,
+      });
+    },
+    loadOfficialPalette: (design) => {
+      get().importPalette(
+        Object.values(DESIGN_COLORS[design]).map(({ hex, name }) => ({
+          id: nanoid(), hex, name,
+        })),
+      );
+    },
     setCustomPalette: (palette: CustomColor[]) =>
       set((state) => {
         const paletteWithIds = refreshHandMixMetadata(
@@ -2913,9 +3101,11 @@ export const useCustomStore = create<CustomStore>()(
           0,
           state.paletteHistoryIndex + 1,
         );
+        if (newHistory.length === 0) newHistory.push(state.customPalette);
         newHistory.push(paletteWithIds);
 
         return {
+          selectedDesign: ItemDesigns.Custom,
           customPalette: paletteWithIds,
           currentColors: createColorMap(paletteWithIds),
           ...getPatternPaletteRemap(state, paletteWithIds),
@@ -3286,7 +3476,7 @@ export const useCustomStore = create<CustomStore>()(
         colorPattern: state.colorPattern,
         orientation: state.orientation,
         isReversed: state.isReversed,
-        customPalette: state.customPalette,
+        customPalette: visiblePalette(state),
         isRotated: state.isRotated,
         style: state.style,
         useMini: state.useMini,
@@ -3313,6 +3503,8 @@ export const useCustomStore = create<CustomStore>()(
         ),
         backboardColor: state.viewSettings.backboardColor,
         wallColor: state.viewSettings.wallColor,
+        showWoodGrain: state.viewSettings.showWoodGrain,
+        metallic: state.viewSettings.metallic,
       };
     },
     getShareableDesignData: () => {
@@ -3323,7 +3515,7 @@ export const useCustomStore = create<CustomStore>()(
         colorPattern: state.colorPattern,
         orientation: state.orientation,
         isReversed: state.isReversed,
-        customPalette: state.customPalette.map((c) => ({
+        customPalette: visiblePalette(state).map((c) => ({
           hex: c.hex,
           name: c.name,
           ...(c.extraPercent != null && c.extraPercent !== 0
@@ -3347,6 +3539,8 @@ export const useCustomStore = create<CustomStore>()(
         ),
         backboardColor: state.viewSettings.backboardColor,
         wallColor: state.viewSettings.wallColor,
+        showWoodGrain: state.viewSettings.showWoodGrain,
+        metallic: state.viewSettings.metallic,
       };
     },
     createSharedDesign: async (userId?: string, email?: string) => {
@@ -3435,7 +3629,14 @@ export const useCustomStore = create<CustomStore>()(
 
       const designs = palettes.map((palette) => ({
         label: palette.name,
-        designData: buildShareableStateForPalette(baseDesign, palette),
+        // An official preview would otherwise override every selected palette.
+        designData: buildShareableStateForPalette(baseDesign, palette, {
+          selectedDesign: ItemDesigns.Custom,
+          // Drawn cells contain absolute colors from a different draft.
+          activeCustomMode: "palette",
+          drawnPatternGrid: null,
+          drawnPatternGridSize: null,
+        }),
       }));
 
       return get().createSharedDesignSet(designs, userId, email);
@@ -3479,7 +3680,7 @@ export const useCustomStore = create<CustomStore>()(
           shareableState.drawnPatternGrid,
           shareableState.drawnPatternGridSize,
         );
-        const sharedPanelSettings = resolveSharedPanelSettings(shareableState);
+        const sharedSettings = resolveSharedArtworkSettings(shareableState);
 
         set((state) => ({
           dimensions: shareableState.dimensions,
@@ -3509,7 +3710,7 @@ export const useCustomStore = create<CustomStore>()(
           },
           viewSettings: {
             ...state.viewSettings,
-            ...sharedPanelSettings,
+            ...sharedSettings,
             wallColor: shareableState.wallColor ?? DEFAULT_WALL_COLOR,
           },
           patternUndoStack: [],
@@ -3562,7 +3763,7 @@ export const useCustomStore = create<CustomStore>()(
           designData.drawnPatternGrid,
           designData.drawnPatternGridSize,
         );
-        const sharedPanelSettings = resolveSharedPanelSettings(designData);
+        const sharedSettings = resolveSharedArtworkSettings(designData);
 
         set((state) => ({
           dimensions: designData.dimensions,
@@ -3590,7 +3791,7 @@ export const useCustomStore = create<CustomStore>()(
           },
           viewSettings: {
             ...state.viewSettings,
-            ...sharedPanelSettings,
+            ...sharedSettings,
           },
           patternUndoStack: [],
           patternRedoStack: [],
@@ -3615,282 +3816,156 @@ export const useCustomStore = create<CustomStore>()(
         return false;
       }
     },
-    syncWithDatabase: (autoSave = true): (() => void) | void => {
-      if (typeof window === "undefined") return;
-
-      // Sandbox previews (?sandbox / ?capture / ?spec) never read or write saved data.
-      if (isSandboxMode()) return;
-
-      const authContext = (window as any).__authContext;
-      const isAuthenticated = authContext?.user !== null;
-      const isGuest = authContext?.isGuest === true;
-
-      if (isAuthenticated) {
-        get().loadFromDatabase();
-      } else if (isGuest) {
+    syncWithDatabase: (autoSave = true, onRestored) => {
+      if (typeof window === "undefined" || isSharedVisit()) return;
+      if (isSandboxMode()) {
+        onRestored?.(true);
+        return;
+      }
+      const key = workspaceKey();
+      if (!key) return;
+      activeWorkspace?.controller.abort();
+      const resumed = suspendedWorkspace?.key === key ? suspendedWorkspace : undefined;
+      suspendedWorkspace = undefined;
+      const sync: WorkspaceSync = resumed ?? {
+        key, controller: new AbortController(), ready: false, autoSave,
+        revision: 0, edits: 0, saved: 0, conflict: false,
+        guestSource: null, pending: Promise.resolve(false),
+      };
+      sync.autoSave = autoSave;
+      activeWorkspace = sync;
+      if (editorOwner && editorOwner !== key) {
+        set(useCustomStore.getInitialState(), true);
+        clearConflictNotice();
+      }
+      editorOwner = key;
+      const complete = (ready: boolean) => {
+        if (sync !== activeWorkspace || sync.controller.signal.aborted ||
+            workspaceKey() !== key || isSharedVisit()) return;
+        sync.ready = ready;
+        sync.revision = get().dataSyncVersion;
+        onRestored?.(ready);
+      };
+      if (resumed) {
+        // A pre-navigation request may have finished while the shared
+        // artwork occupied the viewer. Keep its committed revision.
+        set({ dataSyncVersion: sync.revision });
+        complete(true);
+      } else if (key === "guest") {
+        let ready = false;
         try {
-          const savedState = localStorage.getItem("everwood_guest_data");
-          if (savedState) {
-            const data = JSON.parse(savedState) as PersistentState & {
-              dataSyncVersion?: number;
-            };
-            const storedPanelSettings = resolveStoredPanelSettings(
-              data.viewSettings,
-            );
-            const currentState = get();
-
-            const viewSettings = {
-              showRuler: data.viewSettings?.showRuler ?? DEFAULT_SHOW_RULER,
-              showWoodGrain: data.viewSettings?.showWoodGrain ?? true,
-              showColorInfo: data.viewSettings?.showColorInfo ?? false,
-              showHanger: data.viewSettings?.showHanger ?? DEFAULT_SHOW_HANGER,
-              ...storedPanelSettings,
-              showFPS: data.viewSettings?.showFPS ?? false,
-              showUIControls: data.viewSettings?.showUIControls ?? true,
-              showRoom: resolveHydratedRoomView({
-                persistedShowRoom: data.viewSettings?.showRoom ?? true,
-                currentShowRoom: currentState.viewSettings.showRoom,
-                hasUserSelectedRoomView:
-                  currentState.hasUserSelectedRoomView,
-                viewportWidth: window.innerWidth,
-                pathname: window.location.pathname,
-              }),
-              wallColor: data.viewSettings?.wallColor ?? DEFAULT_WALL_COLOR,
-              woodStyle: data.viewSettings?.woodStyle ?? DEFAULT_WOOD_STYLE_ID,
-              metallic: data.viewSettings?.metallic ?? false,
-            };
-
-            const localVersion = get().dataSyncVersion;
-            const storedVersion = data.dataSyncVersion || 0;
-
-            if (storedVersion >= localVersion || get().lastSaved === 0) {
-              // Drop the editing link if its saved palette is gone, so
-              // a refresh never leaves "Save Version" pointing nowhere.
-              const guestSavedPalettes = data.savedPalettes || [];
-              const guestEditingId = data.editingPaletteId ?? null;
-              const guestEditingExists =
-                guestEditingId != null &&
-                guestSavedPalettes.some((p) => p.id === guestEditingId);
-
-              set({
-                ...data,
-                editingPaletteId: guestEditingExists ? guestEditingId : null,
-                viewSettings,
-                paletteFolders: data.paletteFolders || [],
-                currentColors:
-                  data.customPalette && data.customPalette.length > 0
-                    ? createColorMap(data.customPalette)
-                    : DESIGN_COLORS[data.selectedDesign as ItemDesigns] ||
-                      get().currentColors,
-                pricing: calculatePrice(
-                  data.dimensions || get().dimensions,
-                  data.shippingSpeed || get().shippingSpeed,
-                ),
-                dataSyncVersion: Math.max(storedVersion, localVersion),
-                lastSaved: Date.now(),
-                hasUserSelectedRoomView:
-                  currentState.hasUserSelectedRoomView,
-              });
-
-              console.log(
-                `Loaded data from localStorage (version ${storedVersion})`,
-              );
-            } else {
-              console.log(
-                `Local data (v${localVersion}) is newer than stored data (v${storedVersion}). Keeping local data.`,
-              );
-            }
+          sync.guestSource = localStorage.getItem(GUEST_STORAGE_KEY);
+          if (sync.guestSource === null) {
+            ready = get().init();
+          } else {
+            set(restoreWorkspace(JSON.parse(sync.guestSource), get()));
+            ready = true;
           }
-        } catch (error) {
-          console.error("Error loading from localStorage:", error);
+        } catch {
+          // Keep damaged data in place. The restore UI offers a retry.
         }
+        complete(ready);
+      } else {
+        void get().loadFromDatabase(sync.controller.signal).then(complete);
       }
 
-      if (autoSave) {
-        const saveInterval = setInterval(() => {
-          if (!get().autoSaveEnabled) return;
-
-          const authContext = (window as any).__authContext;
-          const isAuthenticated = authContext?.user !== null;
-          const isGuest = authContext?.isGuest === true;
-
-          if (isAuthenticated) {
-            get().saveToDatabase();
-          } else if (isGuest) {
-            get().saveToLocalStorage();
-          }
-        }, STORE_PERSISTENCE_INTERVAL_MS);
-
-        return () => clearInterval(saveInterval);
-      }
+      // Retry transient failures without periodically writing idle tabs.
+      const interval = autoSave ? setInterval(() => {
+        if (sync === activeWorkspace && sync.ready && !sync.conflict &&
+            sync.edits !== sync.saved && get().autoSaveEnabled) {
+          void get().saveToDatabase(true);
+        }
+      }, STORE_PERSISTENCE_INTERVAL_MS) : undefined;
+      return () => {
+        clearInterval(interval);
+        if (activeWorkspace !== sync) return;
+        activeWorkspace = undefined;
+        if (isSharedVisit() && sync.ready) suspendedWorkspace = sync;
+        else sync.controller.abort();
+      };
     },
-    saveToLocalStorage: (): boolean => {
+    saveToLocalStorage: () => {
+      if (isSharedVisit()) return false;
       if (isSandboxMode()) return true;
+      const sync = activeWorkspace;
+      if (typeof window !== "undefined" && (!sync?.ready || sync.key !== "guest" ||
+          workspaceKey() !== sync.key)) return false;
       try {
-        const currentVersion = get().dataSyncVersion;
-        const newVersion = currentVersion + 1;
-
-        const stateToSave: PersistentState & { dataSyncVersion: number } = {
-          dimensions: get().dimensions,
-          selectedDesign: get().selectedDesign,
-          shippingSpeed: get().shippingSpeed,
-          colorPattern: get().colorPattern,
-          orientation: get().orientation,
-          isReversed: get().isReversed,
-          customPalette: get().customPalette,
-          pieceSize: get().pieceSize,
-          isRotated: get().isRotated,
-          style: get().style,
-          savedPalettes: get().savedPalettes,
-          viewerVersions: get().viewerVersions,
-          paletteFolders: get().paletteFolders,
-          useMini: get().useMini,
-          viewSettings: get().viewSettings,
-          activeCustomMode: get().activeCustomMode,
-          scatterEase: get().scatterEase,
-          scatterWidth: get().scatterWidth,
-          scatterAmount: get().scatterAmount,
-          paletteBlend: get().paletteBlend,
-          ...cloneSharedPatternGrid(
-            get().drawnPatternGrid,
-            get().drawnPatternGridSize,
-          ),
-          patternOverride: get().patternOverride,
-          patternDirectionOverride: get().patternDirectionOverride,
-          patternHiddenOverride: get().patternHiddenOverride,
-          draftSet: get().draftSet,
-          editingPaletteId: get().editingPaletteId,
-          dataSyncVersion: newVersion,
-        };
-
-        localStorage.setItem(
-          "everwood_guest_data",
-          JSON.stringify(stateToSave),
-        );
-
-        set({
-          lastSaved: Date.now(),
-          dataSyncVersion: newVersion,
-        });
-
-        console.log(
-          `Store data saved to local storage (version ${newVersion})`,
-        );
+        const snapshot = workspaceSnapshot(get());
+        const serialized = JSON.stringify(snapshot);
+        // Compare the exact original bytes, including unversioned guest
+        // snapshots and corrupt or removed data from another tab.
+        if (sync && localStorage.getItem(GUEST_STORAGE_KEY) !== sync.guestSource) {
+          return reportConflict(sync);
+        }
+        localStorage.setItem(GUEST_STORAGE_KEY, serialized);
+        if (sync) {
+          sync.guestSource = serialized;
+          sync.saved = sync.edits;
+          sync.revision = snapshot.dataSyncVersion;
+          if (sync.conflict) clearConflictNotice();
+          sync.conflict = false;
+        }
+        set({ lastSaved: Date.now(), dataSyncVersion: snapshot.dataSyncVersion });
         return true;
-      } catch (error) {
-        console.error("Error saving data to local storage:", error);
+      } catch {
         return false;
       }
     },
-    saveToDatabase: async (): Promise<boolean> => {
+    saveToDatabase: async (onlyIfDirty = false) => {
+      if (typeof window === "undefined" || isSharedVisit()) return false;
       if (isSandboxMode()) return true;
-      if (typeof window !== "undefined") {
-        const authContext = (window as any).__authContext;
-        const isAuthenticated = authContext?.user !== null;
-        const isGuest = authContext?.isGuest === true;
-
-        if (isGuest) {
-          return get().saveToLocalStorage();
-        }
-
-        if (isAuthenticated) {
-          try {
-            const currentVersion = get().dataSyncVersion;
-            const newVersion = currentVersion + 1;
-
-            const stateToSave: PersistentState & { dataSyncVersion: number } = {
-              dimensions: get().dimensions,
-              selectedDesign: get().selectedDesign,
-              shippingSpeed: get().shippingSpeed,
-              colorPattern: get().colorPattern,
-              orientation: get().orientation,
-              isReversed: get().isReversed,
-              customPalette: get().customPalette,
-              pieceSize: get().pieceSize,
-              isRotated: get().isRotated,
-              style: get().style,
-              savedPalettes: get().savedPalettes,
-              viewerVersions: get().viewerVersions,
-              paletteFolders: get().paletteFolders,
-              useMini: get().useMini,
-              viewSettings: get().viewSettings,
-              activeCustomMode: get().activeCustomMode,
-              scatterEase: get().scatterEase,
-              scatterWidth: get().scatterWidth,
-              scatterAmount: get().scatterAmount,
-              paletteBlend: get().paletteBlend,
-              ...cloneSharedPatternGrid(
-                get().drawnPatternGrid,
-                get().drawnPatternGridSize,
-              ),
-              patternOverride: get().patternOverride,
-              patternDirectionOverride: get().patternDirectionOverride,
-              patternHiddenOverride: get().patternHiddenOverride,
-              editingPaletteId: get().editingPaletteId,
-              dataSyncVersion: newVersion,
-            };
-
-            const hasNoLocalData =
-              stateToSave.savedPalettes.length === 0 &&
-              stateToSave.paletteFolders.length === 0;
-            const isKnownFreshStart = get().lastSaved === 0;
-
-            if (hasNoLocalData && !isKnownFreshStart) {
-              try {
-                const currentData = await authContext.loadUserData();
-
-                if (currentData) {
-                  if (
-                    currentData.dataSyncVersion &&
-                    currentData.dataSyncVersion > currentVersion
-                  ) {
-                    console.warn(
-                      "Server has newer data (version mismatch). Aborting save to prevent data loss.",
-                    );
-                    const loadSuccess = await get().loadFromDatabase();
-                    return loadSuccess;
-                  }
-
-                  if (
-                    currentData.savedPalettes?.length > 0 ||
-                    currentData.paletteFolders?.length > 0
-                  ) {
-                    stateToSave.savedPalettes = currentData.savedPalettes || [];
-                    stateToSave.paletteFolders =
-                      currentData.paletteFolders || [];
-                    console.log(
-                      "Preserved existing palettes and folders during save",
-                    );
-                  }
-                }
-              } catch (fetchError) {
-                console.error(
-                  "Failed to fetch current data during save:",
-                  fetchError,
-                );
-                return false;
-              }
-            }
-
-            const success = await authContext.saveUserData(stateToSave);
-
-            if (success) {
-              set({
-                lastSaved: Date.now(),
-                dataSyncVersion: newVersion,
-              });
-              return true;
-            }
-          } catch (error) {
-            console.error("Error saving data to database:", error);
+      const sync = activeWorkspace;
+      if (!sync?.ready || workspaceKey() !== sync.key) return false;
+      const canSave = () => sync === activeWorkspace && !isSharedVisit() &&
+        !isSandboxMode() && workspaceKey() === sync.key;
+      const write = async (): Promise<boolean> => {
+        if (!canSave()) return false;
+        if (onlyIfDirty && sync.conflict) return false;
+        if (onlyIfDirty && sync.edits === sync.saved) return true;
+        try {
+          if (sync.key === "guest") {
+            const save = () => canSave() && get().saveToLocalStorage();
+            // Hold the browser's same-origin lock across read/compare/write.
+            // Older browsers still check for stale data immediately before saving.
+            return window.navigator?.locks
+              ? await window.navigator.locks.request(GUEST_STORAGE_KEY, save)
+              : save();
           }
+          const auth = (window as any).__authContext;
+          const generation = sync.edits;
+          const expected = sync.revision;
+          const snapshot = workspaceSnapshot(get());
+          // Double check a final deletion for clients with older endpoints.
+          // The database also checks every write atomically against expected.
+          if (!snapshot.savedPalettes.length && !snapshot.paletteFolders.length && get().lastSaved > 0) {
+            const current = await auth.loadUserData();
+            if (!canSave()) return false;
+            if ((current?.dataSyncVersion ?? 0) !== expected) return reportConflict(sync);
+          }
+          const result = await auth.saveUserData(snapshot, expected);
+          if (result === "conflict") return reportConflict(sync);
+          if (result !== true) return false;
+          sync.revision = snapshot.dataSyncVersion;
+          sync.saved = generation;
+          if (sync.conflict && activeWorkspace === sync) clearConflictNotice();
+          sync.conflict = false;
+          if (!canSave()) return false;
+          set({ lastSaved: Date.now(), dataSyncVersion: sync.revision });
+          return true;
+        } catch (error) {
+          console.error("Error saving data to database:", error);
+          return false;
         }
-      }
-      return false;
+      };
+      // Manual and debounced writes share a per-workspace queue. Snapshot
+      // only when each write begins so it sees the previous write's revision.
+      sync.pending = sync.pending.then(write, write);
+      return sync.pending;
     },
-    loadFromDatabase: async (): Promise<boolean> => {
+    loadFromDatabase: async (signal): Promise<boolean> => {
       try {
-        if (typeof window === "undefined") return false;
+        if (typeof window === "undefined" || isSharedVisit() || signal?.aborted) return false;
 
         const authContext = (window as any).__authContext;
         if (!authContext || !authContext.user || !authContext.loadUserData) {
@@ -3903,6 +3978,7 @@ export const useCustomStore = create<CustomStore>()(
         let data = null;
 
         while (loadAttempts < maxAttempts && !data) {
+          if (signal?.aborted || isSharedVisit()) return false;
           try {
             data = await authContext.loadUserData();
             break;
@@ -3918,162 +3994,16 @@ export const useCustomStore = create<CustomStore>()(
           }
         }
 
-        if (!data) {
-          console.error("Failed to load user data after multiple attempts");
-          return false;
+        if (signal?.aborted || isSharedVisit() ||
+            (window as any).__authContext?.user?.id !== authContext.user.id) return false;
+        // The auth provider returns null only for a confirmed new account.
+        // A failed request throws and must keep account writes paused.
+        if (data === null && loadAttempts < maxAttempts) {
+          set({ dataSyncVersion: 0 });
+          return true;
         }
-
-        if (!data.dimensions) {
-          console.error("Loaded data is missing key properties");
-          return false;
-        }
-
-        const localVersion = get().dataSyncVersion;
-        const serverVersion = data.dataSyncVersion || 0;
-
-        if (localVersion > serverVersion && get().lastSaved > 0) {
-          console.log(
-            `Local data (v${localVersion}) is newer than server data (v${serverVersion}). Keeping local data.`,
-          );
-          return false;
-        }
-
-        const isFirstLoad = get().lastSaved === 0;
-
-        let mergedState: Partial<PersistentState> = { ...data };
-
-        if (
-          !isFirstLoad &&
-          get().lastSaved > 0 &&
-          localVersion >= serverVersion
-        ) {
-          const currentState = get();
-
-          if (
-            currentState.savedPalettes.length >
-            (data.savedPalettes?.length || 0)
-          ) {
-            console.log("Using local palettes which appear more complete");
-            mergedState.savedPalettes = currentState.savedPalettes;
-          }
-
-          if (
-            currentState.paletteFolders.length >
-            (data.paletteFolders?.length || 0)
-          ) {
-            console.log(
-              "Using local palette folders which appear more complete",
-            );
-            mergedState.paletteFolders = currentState.paletteFolders;
-          }
-        }
-
-        const storedPanelSettings = resolveStoredPanelSettings(
-          mergedState.viewSettings,
-        );
-        const currentRoomViewState = get();
-        const finalState = {
-          dimensions: mergedState.dimensions || get().dimensions,
-          selectedDesign: mergedState.selectedDesign || get().selectedDesign,
-          shippingSpeed: mergedState.shippingSpeed || get().shippingSpeed,
-          colorPattern: mergedState.colorPattern || get().colorPattern,
-          orientation: mergedState.orientation || get().orientation,
-          isReversed: mergedState.isReversed ?? get().isReversed,
-          customPalette: mergedState.customPalette || get().customPalette,
-          pieceSize: mergedState.pieceSize
-            ? { ...DEFAULT_PIECE_SIZE, ...mergedState.pieceSize }
-            : get().pieceSize,
-          isRotated: mergedState.isRotated ?? get().isRotated,
-          style: mergedState.style || get().style,
-          activeCustomMode:
-            mergedState.activeCustomMode || get().activeCustomMode,
-          scatterEase: mergedState.scatterEase ?? DEFAULT_SCATTER_EASE,
-          scatterWidth: mergedState.scatterWidth ?? DEFAULT_SCATTER_WIDTH,
-          scatterAmount: mergedState.scatterAmount ?? DEFAULT_SCATTER_AMOUNT,
-          paletteBlend: normalizePaletteBlendPercent(mergedState.paletteBlend),
-          ...cloneSharedPatternGrid(
-            mergedState.drawnPatternGrid,
-            mergedState.drawnPatternGridSize,
-          ),
-          patternOverride: { ...(mergedState.patternOverride ?? {}) },
-          patternDirectionOverride: {
-            ...(mergedState.patternDirectionOverride ?? {}),
-          },
-          patternHiddenOverride: {
-            ...(mergedState.patternHiddenOverride ?? {}),
-          },
-          patternUndoStack: [],
-          patternRedoStack: [],
-          savedPalettes: ensurePaletteVersions(mergedState.savedPalettes || []),
-          viewerVersions: mergedState.viewerVersions || [],
-          paletteFolders: mergedState.paletteFolders || [],
-          useMini: mergedState.useMini ?? get().useMini,
-          viewSettings: {
-            showRuler:
-              mergedState.viewSettings?.showRuler ?? DEFAULT_SHOW_RULER,
-            showWoodGrain:
-              mergedState.viewSettings?.showWoodGrain ??
-              get().viewSettings.showWoodGrain,
-            showColorInfo:
-              mergedState.viewSettings?.showColorInfo ??
-              get().viewSettings.showColorInfo,
-            showHanger:
-              mergedState.viewSettings?.showHanger ?? DEFAULT_SHOW_HANGER,
-            ...storedPanelSettings,
-            showFPS:
-              mergedState.viewSettings?.showFPS ?? get().viewSettings.showFPS,
-            showUIControls:
-              mergedState.viewSettings?.showUIControls ??
-              get().viewSettings.showUIControls,
-            showRoom: resolveHydratedRoomView({
-              persistedShowRoom:
-                mergedState.viewSettings?.showRoom ??
-                currentRoomViewState.viewSettings.showRoom,
-              currentShowRoom: currentRoomViewState.viewSettings.showRoom,
-              hasUserSelectedRoomView:
-                currentRoomViewState.hasUserSelectedRoomView,
-              viewportWidth: window.innerWidth,
-              pathname: window.location.pathname,
-            }),
-            wallColor:
-              mergedState.viewSettings?.wallColor ??
-              get().viewSettings.wallColor,
-            woodStyle:
-              mergedState.viewSettings?.woodStyle ??
-              get().viewSettings.woodStyle,
-            metallic:
-              mergedState.viewSettings?.metallic ?? get().viewSettings.metallic,
-          },
-          currentColors:
-            mergedState.selectedDesign === ItemDesigns.Custom &&
-            mergedState.customPalette?.length! > 0
-              ? createColorMap(mergedState.customPalette!)
-              : DESIGN_COLORS[mergedState.selectedDesign as ItemDesigns] ||
-                get().currentColors,
-          pricing: calculatePrice(
-            mergedState.dimensions || get().dimensions,
-            mergedState.shippingSpeed || get().shippingSpeed,
-          ),
-          dataSyncVersion: Math.max(serverVersion, localVersion),
-        };
-
-        // Keep an in-progress palette connected to the saved palette it
-        // was opened from, but only if that palette still exists — a
-        // dangling id would make "Save Version" target nothing.
-        const restoredEditingId = mergedState.editingPaletteId ?? null;
-        const editingStillExists =
-          restoredEditingId != null &&
-          finalState.savedPalettes.some((p) => p.id === restoredEditingId);
-
-        set({
-          ...finalState,
-          editingPaletteId: editingStillExists ? restoredEditingId : null,
-          lastSaved: Date.now(),
-        });
-
-        console.log(
-          `Successfully loaded and merged user data from database (version ${serverVersion})`,
-        );
+        if (!data) return false;
+        set(restoreWorkspace(data, get()));
         return true;
       } catch (error) {
         console.error("Unexpected error loading from database:", error);
@@ -4193,9 +4123,9 @@ export const useCustomStore = create<CustomStore>()(
     setDrawnPattern: (
       grid: PatternCell[][],
       size: { width: number; height: number },
-      keepCustomPalette?: boolean,
+      _keepCustomPalette?: boolean,
     ) => {
-      set((state) => ({
+      set({
         drawnPatternGrid: grid,
         drawnPatternGridSize: size,
         selectedDesign: ItemDesigns.Custom, // Ensure design type is Custom
@@ -4204,9 +4134,9 @@ export const useCustomStore = create<CustomStore>()(
         currentColors: null, // Clear currentColors as the pattern has embedded colors
         patternUndoStack: [],
         patternRedoStack: [],
-      }));
+      });
     },
-    clearDrawnPattern: (keepCustomPalette?: boolean) => {
+    clearDrawnPattern: (_keepCustomPalette?: boolean) => {
       set((state) => ({
         drawnPatternGrid: null,
         drawnPatternGridSize: null,
@@ -4215,8 +4145,7 @@ export const useCustomStore = create<CustomStore>()(
           state.customPalette.length > 0
             ? ItemDesigns.Custom
             : ItemDesigns.Coastal,
-        activeCustomMode:
-          state.customPalette.length > 0 ? "palette" : "palette",
+        activeCustomMode: "palette",
         currentColors:
           state.customPalette.length > 0
             ? createColorMap(state.customPalette)
@@ -4781,36 +4710,20 @@ export const useCustomStore = create<CustomStore>()(
   })),
 );
 
-const debouncedSave = debounce(() => {
+const debouncedSave = debounce((sync: WorkspaceSync) => {
   const state = useCustomStore.getState();
-  if (!state.autoSaveEnabled) return;
-  void state.saveToDatabase();
+  if (activeWorkspace !== sync || !state.autoSaveEnabled || sync.conflict ||
+      sync.edits === sync.saved) return;
+  void state.saveToDatabase(true);
 }, STORE_PERSISTENCE_DEBOUNCE_MS);
 
-useCustomStore.subscribe(
-  (state) => {
-    return AUTO_SAVE_TRACKED_PROPERTIES.reduce((acc, key) => {
-      acc[key] = state[key] as any;
-      return acc;
-    }, {} as Partial<CustomState>);
-  },
-  (newState, prevState) => {
-    if (!useCustomStore.getState().autoSaveEnabled) return;
-
-    const hasChanged = !shallow(newState, prevState);
-
-    if (hasChanged) {
-      debouncedSave();
-    }
-  },
-);
-
-// After the store is created, call the init function to migrate data
-const isStore = "everwood-init";
-if (!(globalThis as any)[isStore]) {
-  useCustomStore.getState().init();
-  (globalThis as any)[isStore] = true;
-}
+useCustomStore.subscribe((state, previous) => {
+  const sync = activeWorkspace;
+  if (!sync?.ready || isSharedVisit()) return;
+  if (!hasWorkspaceChange(state, previous)) return;
+  sync.edits++;
+  if (sync.autoSave && state.autoSaveEnabled) debouncedSave(sync);
+});
 
 // For direct access to the hover store
 export const useHoverStore = createWithEqualityFn<HoverState>(

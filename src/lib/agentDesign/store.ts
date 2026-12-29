@@ -24,7 +24,7 @@ export const AGENT_STORE_CONFIG = {
   userDataCollection: "userData",
   agentDesignIdLength: 16,
   savedPaletteIdLength: 21,
-  setViewerBaseUrl: "http://viewer.everwoodus.com",
+  setViewerBaseUrl: "https://viewer.everwoodus.com",
 } as const;
 
 export interface AgentDesignRecord {

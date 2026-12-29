@@ -8,7 +8,7 @@ import {
 
 // Collection name for shared design sets
 const SHARED_DESIGN_SETS_COLLECTION = "sharedDesignSets";
-const VIEWER_BASE_URL = "http://viewer.everwoodus.com";
+const VIEWER_BASE_URL = "https://viewer.everwoodus.com";
 const SHARED_DESIGN_SET_ID_LENGTH = 12;
 
 type SharedDesignSetItem = {

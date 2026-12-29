@@ -348,6 +348,9 @@ function InstancedSquaresComponent({
   onPatternUnhover,
 }: InstancedSquaresProps) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
+  // A viewer without square interactions only needs the visible mesh.
+  // Mount the per-square picking buffer when a tool starts using it.
+  const needsPickMesh = showColorInfo || enablePatternEditing || enablePatternColorPicking;
   // Flat picking proxy — see PICK_PLANE_Z_OFFSET. Pointer events are bound to
   // this, not the protruding wedges.
   const pickMeshRef = useRef<THREE.InstancedMesh>(null);
@@ -464,7 +467,6 @@ function InstancedSquaresComponent({
       new THREE.InstancedBufferAttribute(new Float32Array(count), 1)
     );
     return g;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [instances.length]);
   // Geometry is rebuilt when the square count changes; dispose the previous
   // one (and its GPU buffers) so resizes don't leak.
@@ -521,7 +523,6 @@ function InstancedSquaresComponent({
       };
 
     return mat;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [grainAtlas, sideGrain, showWoodGrain, metallic, envMap]);
   // The material (and its compiled shader program) is recreated on grain /
   // style / metallic toggles; dispose the previous one to avoid a GPU leak.
@@ -718,6 +719,7 @@ function InstancedSquaresComponent({
     instances,
     geometry,
     material,
+    needsPickMesh,
     revealNonce,
     bloomOnResize,
     driftAmount,
@@ -948,45 +950,39 @@ function InstancedSquaresComponent({
         raycast={() => null}
       />
       {/* Invisible flat pick proxy — the only pointer-interactive surface. */}
-      <instancedMesh
-        ref={pickMeshRef}
-        args={[pickGeometry, pickMaterial, instances.length]}
-        frustumCulled={false}
-        onPointerMove={
-          showColorInfo || enablePatternEditing ? handleMove : undefined
-        }
-        onPointerOut={
-          showColorInfo || enablePatternEditing ? handleOut : undefined
-        }
-        onPointerDown={
-          enablePatternEditing ? handlePointerDown : undefined
-        }
-        onPointerUp={enablePatternEditing ? handlePointerEnd : undefined}
-        onPointerCancel={
-          enablePatternEditing ? handlePointerEnd : undefined
-        }
-        onClick={
-          showColorInfo || enablePatternEditing || enablePatternColorPicking
-            ? handleClick
-            : undefined
-        }
-      />
-      <mesh
-        ref={highlightRef}
-        geometry={highlightGeometry}
-        material={highlightMaterial}
-        renderOrder={HIGHLIGHT_RENDER_ORDER}
-        visible={false}
-        raycast={() => undefined}
-      />
-      <instancedMesh
-        ref={selectionHighlightRef}
-        args={[highlightGeometry, highlightMaterial, instances.length]}
-        count={EMPTY_HIGHLIGHT_COUNT}
-        renderOrder={HIGHLIGHT_RENDER_ORDER}
-        frustumCulled={false}
-        raycast={() => undefined}
-      />
+      {needsPickMesh && (
+        <instancedMesh
+          ref={pickMeshRef}
+          args={[pickGeometry, pickMaterial, instances.length]}
+          frustumCulled={false}
+          onPointerMove={showColorInfo || enablePatternEditing ? handleMove : undefined}
+          onPointerOut={showColorInfo || enablePatternEditing ? handleOut : undefined}
+          onPointerDown={enablePatternEditing ? handlePointerDown : undefined}
+          onPointerUp={enablePatternEditing ? handlePointerEnd : undefined}
+          onPointerCancel={enablePatternEditing ? handlePointerEnd : undefined}
+          onClick={handleClick}
+        />
+      )}
+      {showColorInfo && (
+        <mesh
+          ref={highlightRef}
+          geometry={highlightGeometry}
+          material={highlightMaterial}
+          renderOrder={HIGHLIGHT_RENDER_ORDER}
+          visible={false}
+          raycast={() => undefined}
+        />
+      )}
+      {enablePatternEditing && (
+        <instancedMesh
+          ref={selectionHighlightRef}
+          args={[highlightGeometry, highlightMaterial, instances.length]}
+          count={EMPTY_HIGHLIGHT_COUNT}
+          renderOrder={HIGHLIGHT_RENDER_ORDER}
+          frustumCulled={false}
+          raycast={() => undefined}
+        />
+      )}
     </>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { ItemSizes } from "@/typings/types";
 import { SIZE_STRING } from "@/typings/constants";
 import { sizeToDimensions } from "@/lib/utils";
@@ -20,7 +20,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useId } from "react";
 import { Columns3 } from "lucide-react";
 import {
   PILL_INTERACTIVE,
@@ -33,6 +33,7 @@ import {
   sizeToInchLabel,
 } from "@/lib/size-pills";
 import { SQUARE_SIZE } from "@/lib/utils";
+import { customSizeHint, parseCustomSize, supportsCustomSize } from "./customSize";
 
 const sizeOptions = [...Object.values(ItemSizes), "custom"];
 
@@ -56,7 +57,16 @@ export function SizeCard({
   bare = false,
   labelMode = "squares",
 }: SizeCardProps) {
-  const { dimensions, setDimensions } = useCustomStore();
+  return compact ? (
+    <CompactSizeCard bare={bare} labelMode={labelMode} />
+  ) : (
+    <FullSizeCard />
+  );
+}
+
+function FullSizeCard() {
+  const dimensions = useCustomStore((state) => state.dimensions);
+  const setDimensions = useCustomStore((state) => state.setDimensions);
   const [customWidth, setCustomWidth] = useState(dimensions.width.toString());
   const [customHeight, setCustomHeight] = useState(
     dimensions.height.toString()
@@ -136,15 +146,11 @@ export function SizeCard({
     if (width && height) {
       const numWidth = convertToSquares(width, unit);
       const numHeight = convertToSquares(height, unit);
-      if (numWidth > 0 && numHeight > 0) {
+      if (supportsCustomSize(numWidth, numHeight)) {
         setDimensions({ width: numWidth, height: numHeight });
       }
     }
   };
-
-  if (compact) {
-    return <CompactSizeCard bare={bare} labelMode={labelMode} />;
-  }
 
   return (
     <Card className="h-1/3 glass-surface rounded-[0.7rem]">
@@ -158,6 +164,7 @@ export function SizeCard({
         <Select
           value={currentSize}
           onValueChange={(value) => {
+            if (value === "custom") return;
             setDimensions(sizeToDimensions(value as ItemSizes));
           }}
         >
@@ -269,6 +276,9 @@ export function SizeCard({
               />
             </div>
           </div>
+          {!supportsCustomSize(convertToSquares(customWidth, unit), convertToSquares(customHeight, unit)) && (
+            <p role="alert" className="text-xs text-amber-200">{customSizeHint(unit === "inches")}</p>
+          )}
         </motion.div>
       </CardContent>
     </Card>
@@ -302,9 +312,12 @@ function CompactSizeCard({
   bare?: boolean;
   labelMode?: SizeLabelMode;
 }) {
-  const { dimensions, setDimensions } = useCustomStore();
+  const dimensions = useCustomStore((state) => state.dimensions);
+  const setDimensions = useCustomStore((state) => state.setDimensions);
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const hintId = useId();
+  const vertical = useCustomStore((state) => state.orientation === "vertical");
 
   const currentSize: ItemSizes | "custom" =
     (Object.values(ItemSizes).find((size) => {
@@ -325,7 +338,7 @@ function CompactSizeCard({
     if (labelMode === "inches") return sizeToInchLabel(size);
     if (labelMode === "feet-wide") return sizeToFeetWideLabel(size);
     if (labelMode === "physical") {
-      return sizeToHeightInchesWidthFeetLabel(size);
+      return sizeToHeightInchesWidthFeetLabel(size, vertical);
     }
     return size;
   };
@@ -334,24 +347,12 @@ function CompactSizeCard({
   const grouped = groupSizesByHeight(Object.values(ItemSizes));
 
   const trimmed = query.trim();
-  const parsedCustom = parseSizeWh(trimmed);
-  // In inch mode the typed numbers are inches; convert to the square counts
-  // the model actually uses (SQUARE_SIZE″ per square).
-  const customSquares = parsedCustom
-    ? labelMode === "inches"
-      ? {
-          w: Math.max(1, Math.round(parsedCustom.w / SQUARE_SIZE)),
-          h: Math.max(1, Math.round(parsedCustom.h / SQUARE_SIZE)),
-        }
-      : parsedCustom
-    : null;
+  const inches = labelMode === "inches";
+  const customSquares = parseCustomSize(trimmed, inches);
+  const invalidQuery = trimmed !== "" && !customSquares;
   const customSquareKey = customSquares
     ? `${customSquares.w} x ${customSquares.h}`
     : "";
-  const isKnownSize = (Object.values(ItemSizes) as string[]).includes(
-    customSquareKey
-  );
-  const showCustomOption = customSquares !== null && !isKnownSize;
 
   const applyCustom = () => {
     if (!customSquares) return;
@@ -365,7 +366,7 @@ function CompactSizeCard({
           <PopoverTrigger asChild>
             <button
               type="button"
-              className={`${sizePillFullClass(triggerSize)} ${PILL_INTERACTIVE} w-auto !h-7 leading-none`}
+              className={`${sizePillFullClass(triggerSize)} ${PILL_INTERACTIVE} w-auto !h-10 leading-none`}
             >
               <SizeTilePrefix size={triggerSize} />
               <span className="truncate leading-none">{triggerLabel}</span>
@@ -374,29 +375,37 @@ function CompactSizeCard({
           <PopoverContent
             align="start"
             sideOffset={8}
-            className="w-72 p-3 bg-gray-900 border border-white/10 space-y-2"
+            className="max-h-[var(--radix-popover-content-available-height)] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain p-3 bg-gray-900 border border-white/10 space-y-2"
             // Don't steal focus into the custom-size input on open — that pops the
             // mobile keyboard. The keyboard should only appear when the user taps it.
             onOpenAutoFocus={(e) => e.preventDefault()}
           >
             <input
               size={1}
+              aria-label={inches ? "Custom width and height in inches" : "Custom width and height in squares"}
+              aria-describedby={invalidQuery ? hintId : undefined}
+              aria-invalid={invalidQuery}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   applyCustom();
                 }
               }}
               placeholder={
                 labelMode === "inches"
-                  ? `Custom size in inches (e.g. 30" x 48")`
-                  : "Custom size in squares (e.g. 30 x 14)"
+                  ? 'Inches, e.g. 30" × 48"'
+                  : "Squares, e.g. 30 × 14"
               }
-              className="box-border block w-full min-w-0 px-3 h-8 rounded-md text-sm bg-gray-800 text-gray-100 placeholder:text-gray-400 border border-white/10 focus:outline-none focus:ring-2 focus:ring-blue-400"
+              className="box-border block w-full min-w-0 px-3 h-10 rounded-md text-base sm:text-sm bg-gray-800 text-gray-100 placeholder:text-gray-400 border border-white/10 focus:outline-none focus:ring-2 focus:ring-blue-400"
             />
-            {showCustomOption && (
+            {invalidQuery && (
+              <p id={hintId} role="status" className="text-xs text-slate-300">
+                {customSizeHint(inches)}
+              </p>
+            )}
+            {customSquares && (
               <button
                 type="button"
                 onClick={applyCustom}
@@ -413,7 +422,7 @@ function CompactSizeCard({
                 <div className="text-[0.625rem] font-semibold uppercase tracking-wider text-slate-400 mb-1.5 px-0.5">
                   {labelMode === "squares"
                     ? `${height} Tall`
-                    : `${height * SQUARE_SIZE}" Tall`}
+                    : `${height * SQUARE_SIZE}" ${vertical && labelMode === "physical" ? "Wide" : "Tall"}`}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {sizes.map((size) => {
@@ -424,6 +433,7 @@ function CompactSizeCard({
                         type="button"
                         onClick={() => {
                           setDimensions(sizeToDimensions(size));
+                          setQuery("");
                           setIsOpen(false);
                         }}
                         className={`${sizePillFullClass(size)} ${PILL_INTERACTIVE} ${

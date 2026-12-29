@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "crypto";
+import { createHash } from "crypto";
 import { v4 as uuidv4 } from "uuid";
 import { getMongoDb } from "./mongodb";
 import { appUrl } from "./appPaths.ts";
@@ -181,6 +181,18 @@ export async function generateToken(
   return token;
 }
 
+// Checking and removing the link in a single Mongo operation prevents two
+// simultaneous callbacks from establishing sessions with the same link.
+export async function consumeEmailVerification(id: string, email: string): Promise<Token | null> {
+  const db = await getMongoDb();
+  return db.collection<Token>(TOKENS_COLLECTION).findOneAndDelete({
+    id,
+    email,
+    type: "VERIFICATION",
+    expiresAt: { $gt: new Date() },
+  });
+}
+
 /**
  * Validate a token
  */
@@ -245,18 +257,10 @@ export function hashToken(token: string): string {
  * Generates the magic link URL for email authentication
  */
 export function generateMagicLink(token: string, email: string): string {
-  const url = appUrl(
+  return appUrl(
     `/api/auth/email/callback?token=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}`,
-    DEFAULT_MAGIC_LINK_ORIGIN,
+    process.env.NODE_ENV === "production" ? undefined : DEFAULT_MAGIC_LINK_ORIGIN,
   );
-
-  logDebug("info", "Magic link generated", {
-    token: { value: token },
-    email,
-    url,
-  });
-
-  return url;
 }
 
 /**

@@ -41,6 +41,10 @@ export const WALL_POSE_CONFIG = {
   focalSearchSteps: 400,
   // Accept that searched focal only if it reproduces the real aspect this well.
   focalAspectTolerance: 0.03,
+  // A very short edge makes one pixel of pointer rounding dominate scale.
+  minEdgeFraction: 0.01,
+  maxAspectMismatch: 0.08,
+  maxCornerErrorFraction: 0.12,
 } as const;
 
 export interface WallPose {
@@ -231,6 +235,80 @@ export function wallToPixel(pose: WallPose, X: number, Y: number, Z = 0): Vec2 {
     x: (pose.focal * p[0]) / p[2] + pose.imageWidth / 2,
     y: (pose.focal * p[1]) / p[2] + pose.imageHeight / 2,
   };
+}
+
+type ReferenceCheck = {
+  pose: WallPose | null;
+  message: string | null;
+};
+
+// UI dots are ordered around the perimeter. Reject a folded or collapsed
+// reference before attempting the homography, even though the low-level
+// solver also accepts unordered points from camera calibration tools.
+export function checkWallReference(
+  quad: readonly Vec2[],
+  imageWidth: number,
+  imageHeight: number,
+  known: { heightIn?: number; widthIn?: number },
+): ReferenceCheck {
+  const { heightIn, widthIn } = known;
+  const invalid = (message: string): ReferenceCheck => ({ pose: null, message });
+  if (heightIn === undefined && widthIn === undefined) {
+    return invalid("Enter the real height or width of the marked area in inches.");
+  }
+  if ([heightIn, widthIn].some((n) => n !== undefined && (!Number.isFinite(n) || n <= 0))) {
+    return invalid("Use positive measurements in inches. Leave an unknown side blank.");
+  }
+  const corners = "Move the dots to four separate corners without crossing the lines.";
+  if (quad.length !== 4 || !(imageWidth > 0 && imageHeight > 0) ||
+      quad.some(({ x, y }) => !Number.isFinite(x) || !Number.isFinite(y))) {
+    return invalid(corners);
+  }
+  const minEdge = Math.max(2, Math.max(imageWidth, imageHeight) * WALL_POSE_CONFIG.minEdgeFraction);
+  let longest = 0;
+  for (let i = 0; i < quad.length; i++) {
+    const a = quad[i], b = quad[(i + 1) % 4], c = quad[(i + 2) % 4];
+    const edge = Math.hypot(b.x - a.x, b.y - a.y);
+    const turn = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    if (edge < minEdge || turn < edge * minEdge) return invalid(corners);
+    longest = Math.max(longest, edge);
+  }
+
+  const pose = solveWallPose(quad, imageWidth, imageHeight, known);
+  const { rectWidthIn: w, rectHeightIn: h, t, r1, r2, r3 } = pose;
+  const skew = "Align the dots with a rectangle on the wall, or try a straighter photo.";
+  if (![w, h, pose.focal, ...t, ...r1, ...r2, ...r3].every(Number.isFinite) ||
+      w <= 0 || h <= 0 || dot(t, r3) <= 0) return invalid(skew);
+
+  // Orthogonalizing the recovered axes can move corners of a non-rectangle.
+  // Check the projected result instead of accepting a finite but unusable pose.
+  const ordered = orderQuad(quad);
+  const reference = [[0, 0], [w, 0], [w, h], [0, h]];
+  for (const [i, [x, y]] of reference.entries()) {
+    if (r1[2] * x + r2[2] * y + t[2] <= 0) return invalid(skew);
+    const px = wallToPixel(pose, x, y);
+    const error = Math.hypot(px.x - ordered[i].x, px.y - ordered[i].y);
+    if (!Number.isFinite(error) || error > longest * WALL_POSE_CONFIG.maxCornerErrorFraction) {
+      return invalid(skew);
+    }
+  }
+
+  // Height determines scale when both measurements are provided. Never
+  // silently substitute a substantially different width for a typed value.
+  if (heightIn && widthIn) {
+    const mismatch = Math.abs(w / widthIn - 1);
+    if (mismatch > WALL_POSE_CONFIG.maxAspectMismatch) {
+      return invalid(
+        "At this height the dots imply a width of about " + Number(w.toFixed(1)) +
+        " in. Check the corners and measurements, or clear the less certain side.",
+      );
+    }
+    if (mismatch > WALL_POSE_CONFIG.focalAspectTolerance) {
+      return { pose, message: "Scale uses your height. The marked width is about " +
+        Number(w.toFixed(1)) + " in. Adjust the dots for a closer fit." };
+    }
+  }
+  return { pose, message: null };
 }
 
 /** Image pixel → wall point (inches) by intersecting its ray with the wall. */

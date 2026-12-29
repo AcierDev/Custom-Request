@@ -67,6 +67,16 @@ function ViewOptionRow({
   );
 }
 
+export function RoomViewSwitch() {
+  const showRoom = useCustomStore((state) => state.viewSettings.showRoom);
+  const setShowRoom = useCustomStore((state) => state.setShowRoom);
+  return (
+    <div className="p-2">
+      <ViewOptionRow label="Room view" Icon={Image} checked={showRoom} onCheckedChange={setShowRoom} />
+    </div>
+  );
+}
+
 export function ViewControls({ className = "" }: ViewControlsProps) {
   const showRuler = useCustomStore((state) => state.viewSettings.showRuler);
   const showWoodGrain = useCustomStore(
@@ -77,13 +87,11 @@ export function ViewControls({ className = "" }: ViewControlsProps) {
     (state) => state.viewSettings.showColorInfo,
   );
   const showHanger = useCustomStore((state) => state.viewSettings.showHanger);
-  const showRoom = useCustomStore((state) => state.viewSettings.showRoom);
   const setShowRuler = useCustomStore((state) => state.setShowRuler);
   const setShowWoodGrain = useCustomStore((state) => state.setShowWoodGrain);
   const setMetallic = useCustomStore((state) => state.setMetallic);
   const setShowColorInfo = useCustomStore((state) => state.setShowColorInfo);
   const setShowHanger = useCustomStore((state) => state.setShowHanger);
-  const setShowRoom = useCustomStore((state) => state.setShowRoom);
   const [isExpanded, setIsExpanded] = useState(false);
 
   return (
@@ -107,7 +115,7 @@ export function ViewControls({ className = "" }: ViewControlsProps) {
               View options
             </span>
             <span className="mt-0.5 block text-[0.65rem] text-slate-500">
-              Room, material, and guides
+              Materials, ruler and color info
             </span>
           </span>
         </span>
@@ -136,7 +144,6 @@ export function ViewControls({ className = "" }: ViewControlsProps) {
               <ViewOptionRow label="Metallic finish" Icon={Sparkles} checked={metallic} onCheckedChange={setMetallic} />
               <ViewOptionRow label="Show hanger" Icon={Paperclip} checked={showHanger} onCheckedChange={setShowHanger} />
               <ViewOptionRow label="Color information" Icon={Info} checked={showColorInfo} onCheckedChange={setShowColorInfo} />
-              <ViewOptionRow label="Room view" Icon={Image} checked={showRoom} onCheckedChange={setShowRoom} />
             </div>
           </motion.div>
         )}

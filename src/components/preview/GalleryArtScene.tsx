@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { ArtworkFraming } from "@/components/preview/ArtworkFraming";
 import { GeometricPattern } from "./GeometricPattern";
 import { RotatableLighting, type TimeOfDay } from "./RotatableLighting";
 import {
@@ -34,11 +35,7 @@ import {
   FourAngleImageCapture,
   type CaptureFourAngleImage,
 } from "./FourAngleImageCapture";
-import {
-  PANEL_LAYOUT_CONFIG,
-  getInstalledArtWidthSceneUnits,
-} from "@/lib/panelLayout";
-import { getSquareGapExpansionSceneUnits } from "@/lib/squareGap";
+import { useInstalledArtwork } from "@/components/preview/useInstalledArtwork";
 import { DEFAULT_LAMP_ON } from "./lampInteraction";
 import { captureInitialDistance } from "@/lib/captureMode";
 import { CaptureFraming, type ArtBounds } from "./CaptureFrame";
@@ -224,11 +221,13 @@ function ArtCameraFollow({
 function RoomCollision({
   bounds,
   fallbackMax,
+  minimumRange,
   fitWidth,
   fitMargin,
 }: {
   bounds: { wallHalfX: number; floorY: number; ceilingY: number };
   fallbackMax: number;
+  minimumRange: { current: number };
   fitWidth: number;
   fitMargin: number;
 }) {
@@ -262,6 +261,7 @@ function RoomCollision({
     const fov = persp.isPerspectiveCamera ? persp.fov : CAMERA_FOV;
     const effectiveMax = Math.max(
       fallbackMax,
+      minimumRange.current,
       fitWidthDistance(fitWidth, fov, aspect, fitMargin)
     );
     const t = controls.target;
@@ -413,6 +413,10 @@ function ResizeInvalidator({
 //╚═══╝ ════════════════════════════════════════════════════════════════ ╚═══╝
 
 interface GalleryArtSceneProps {
+  controlsVisible?: boolean;
+  sheetOpen?: boolean;
+  detailsOpen?: boolean;
+  resetView?: number;
   timeOfDay: TimeOfDay;
   /** Whether the floor lamp is switched on while night lighting is active. */
   lampOn?: boolean;
@@ -449,6 +453,10 @@ interface GalleryArtSceneProps {
  * autosave of — the recipient's own persisted view settings.
  */
 export function GalleryArtScene({
+  controlsVisible = true,
+  sheetOpen = false,
+  detailsOpen = false,
+  resetView = 0,
   timeOfDay,
   lampOn = DEFAULT_LAMP_ON,
   onLampToggle,
@@ -463,38 +471,15 @@ export function GalleryArtScene({
   tightFit = false,
   onCaptureFramed,
 }: GalleryArtSceneProps) {
-  const dimensions = useCustomStore((s) => s.dimensions);
+  const installed = useInstalledArtwork();
+  const { width: installedArtWidth, height: installedArtHeight, grid: dimensions } = installed;
   const style = useCustomStore((s) => s.style);
   // Wood grain follows the loaded design's setting (the art surface is
   // store-driven). Grain off → each square renders its flat color, no grain.
   const showWoodGrain = useCustomStore((s) => s.viewSettings.showWoodGrain);
-  const showSplitPanel = useCustomStore(
-    (s) => s.viewSettings.showSplitPanel
-  );
-  const panelCount = useCustomStore((s) => s.viewSettings.panelCount);
-  const panelSpacingInches = useCustomStore(
-    (s) => s.viewSettings.panelSpacingInches
-  );
-  const squareGapInches = useCustomStore(
-    (s) => s.viewSettings.squareGapInches
-  );
-
   const currentWallColor = wallColor || WALL_COLOR;
   const sceneW = ROOM_REF_WIDTH;
   const sceneH = ROOM_REF_HEIGHT;
-  const activePanelCount = showSplitPanel
-    ? panelCount
-    : PANEL_LAYOUT_CONFIG.singleCount;
-  const installedArtWidth = getInstalledArtWidthSceneUnits(
-    dimensions.width * ART_SCENE_UNITS_PER_SQUARE +
-      getSquareGapExpansionSceneUnits(dimensions.width, squareGapInches),
-    activePanelCount,
-    panelSpacingInches
-  );
-  const installedArtHeight =
-    dimensions.height * ART_SCENE_UNITS_PER_SQUARE +
-    getSquareGapExpansionSceneUnits(dimensions.height, squareGapInches);
-
   const { artCenterX, displayArtCenterX, bookcaseFill } = useMemo(
     () => computeArtLayout(dimensions.width, showRoom),
     [dimensions.width, showRoom]
@@ -570,6 +555,7 @@ export function GalleryArtScene({
   // The orbit target/camera start centered on the art, fully zoomed out.
   const initialCameraTarget = useRef<[number, number, number]>(artCenter);
   const orbitPivotRatio = useRef(0);
+  const minimumRange = useRef(0);
   const captureFallbackBounds = useMemo<ArtBounds>(
     () => ({
       centerX: displayArtCenterX,
@@ -699,12 +685,28 @@ export function GalleryArtScene({
         target={initialCameraTarget.current}
         makeDefault
       />
+      {!tightFit && (
+        <ArtworkFraming
+          surface="shared"
+          controlsVisible={controlsVisible}
+          sheetOpen={sheetOpen}
+          editorOpen={detailsOpen}
+          center={artCenter}
+          pivot={orbitPivotRatio}
+          minimumRange={minimumRange}
+          roomLimit={maxCamDistance}
+          room={showRoom}
+          artWidth={installedArtWidth}
+          artHeight={installedArtHeight}
+          reset={resetView}
+        />
+      )}
       <OrbitPivotDrag
         artCenter={artCenter}
         artWidth={installedArtWidth}
         pivotRatioRef={orbitPivotRatio}
       />
-      <SmoothWheelZoom
+      <SmoothWheelZoom resetView={resetView}
         minimumDistanceEpsilon={ROOM_COLLISION_MIN_OFFSET}
       />
       {/* Clean capture frames the measured art itself (CaptureFraming below);
@@ -722,6 +724,7 @@ export function GalleryArtScene({
         <RoomCollision
           bounds={camBounds}
           fallbackMax={maxCamDistance}
+          minimumRange={minimumRange}
           fitWidth={Math.max(ROOM_REF_WIDTH, installedArtWidth)}
           fitMargin={ZOOM_FIT_WIDTH_MARGIN}
         />

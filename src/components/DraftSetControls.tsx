@@ -43,11 +43,11 @@ export function DraftSetControls({ compact = false }: DraftSetControlsProps) {
         <Button
           variant="outline"
           size={compact ? "icon" : "default"}
-          className="glass-surface relative"
+          className="glass-surface relative lg:max-[1140px]:px-2"
           onClick={() => setIsSheetOpen(true)}
           title="View Design Set"
         >
-          <Layers className={`w-4 h-4 ${compact ? "" : "mr-2"}`} />
+          <Layers className={`w-4 h-4 ${compact ? "" : "xl:mr-1"}`} />
           {!compact && <span>View Set</span>}
           {draftSet.length > 0 && (
             <Badge
@@ -62,11 +62,11 @@ export function DraftSetControls({ compact = false }: DraftSetControlsProps) {
         <Button
           variant="secondary"
           size={compact ? "icon" : "default"}
-          className="glass-surface border border-input shadow-sm hover:bg-accent hover:text-accent-foreground"
+          className="glass-surface border border-input shadow-sm lg:max-[1140px]:px-2 hover:bg-accent hover:text-accent-foreground"
           onClick={handleAddToSet}
           title="Add current design to set"
         >
-          <Plus className={`w-4 h-4 ${compact ? "" : "mr-2"}`} />
+          <Plus className={`w-4 h-4 ${compact ? "" : "xl:mr-1"}`} />
           {!compact && <span>Add to Set</span>}
         </Button>
       </div>

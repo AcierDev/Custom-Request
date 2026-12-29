@@ -25,12 +25,13 @@ export function DominantColorsPicker({
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
       <AnimatePresence>
         {colors.map((color) => {
-          const added = addedColors.includes(color);
+          const added = addedColors.some(hex => hex.toLowerCase() === color.toLowerCase());
           const selected = !added && selectedColors.includes(color);
           return (
             <motion.button
               key={color}
               type="button"
+              aria-pressed={selected}
               disabled={added}
               onClick={() => onToggle(color)}
               initial={{ opacity: 0, y: 8 }}

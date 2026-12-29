@@ -25,14 +25,15 @@ export function SortableColorSwatch({ id, ...props }: SortableColorSwatchProps) 
   };
 
   return (
-    <div 
-      ref={setNodeRef} 
-      style={style} 
+    <div
+      id={"palette-swatch-" + id}
+      ref={setNodeRef}
+      style={style}
       {...attributes}
       {...listeners}
       // touch-manipulation (not touch-none) so swipes still scroll the
       // page on mobile; the TouchSensor's long-press starts a drag.
-      className="flex-1 min-w-0 touch-manipulation select-none"
+      className="min-w-0 flex-1 touch-manipulation select-none rounded-lg focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-sky-200"
     >
       <ColorSwatch 
         id={id} 
