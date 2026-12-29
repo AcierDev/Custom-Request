@@ -10,7 +10,7 @@ import {
   findClosestPaintMatches,
   findGroundedPaintMatches,
   formatPaintMatchPercent,
-  getGroundablePaintColors,
+  preparePaintLabs,
   getLowesFallbackPaintColors,
   paintSourceHexOf,
   paintSourceNameOf,
@@ -49,7 +49,7 @@ export function preparePaintMatches(
   palette: SourceSwatch[],
 ) {
   const toLab = (paintColor: PaintColor) => ({ paintColor, lab: hexToLab(paintColor.hex) });
-  const paintLabs = getGroundablePaintColors(catalog, brand).map(toLab);
+  const paintLabs = preparePaintLabs(catalog, brand);
   return {
     paintLabs,
     fallbackPaintLabs: brand === LOWES_WITH_FALLBACK

@@ -76,7 +76,7 @@ test("Nevada matches include the orderable archive and keep the Lowe’s list se
   const rank = (brand) => buildPaintList(catalog, palette, brand, "independent").flat();
   for (const brand of [ANY_PAINT_BRAND, VERIFIED_PAINT_COLORS]) {
     const matches = rank(brand);
-    assert.deepEqual(matches.map(r => r.primary.paintColor.code), ["2011-6", "SW 6048", "SW 2924", "SW 2927"]);
+    assert.deepEqual(matches.map(r => r.primary.paintColor.code), ["2011-6", "HGSW6048", "SW 2924", "SW 2927"]);
     assert.deepEqual(matches.slice(2).map(r => r.primary.distance.toFixed(1)), ["1.8", "1.9"]);
     assert.match(paintListText(buildPaintList(catalog, palette, brand, "independent"), options), /archive.*SW 2927.*Weathervane/);
   }
@@ -84,4 +84,34 @@ test("Nevada matches include the orderable archive and keep the Lowe’s list se
   assert.deepEqual(lowes.slice(2).map(r => r.backup.paintColor.code), ["SW 2924", "SW 2927"]);
   assert.ok(lowes.slice(2).every(r => r.outside && r.backup.distance < r.primary.distance));
   assert.ok(rank(LOWES_MATCHES).every(r => isLowesMatchColor(r.primary.paintColor) && isLowesMatchColor(r.backup.paintColor)));
+});
+
+test("optional recipes use the actual Valspar cans and improve on the displayed single paint", async () => {
+  const { configuredPaintMixAnchors } = await import("./paint.ts");
+  const { findCloserPaintMix } = await import("./paintMixOptimizer.ts");
+  const { deltaE2000, hexToLab } = await import("./paintMixSimulator.ts");
+  const anchors = configuredPaintMixAnchors(catalog);
+  // Sapphire 4 has a numerical improvement that still displays as 98.8%.
+  const targetHex = "#76C893";
+  const single = color("460B-4");
+  const primary = { paintColor: single, distance: deltaE2000(hexToLab(targetHex), hexToLab(single.hex)) };
+  const candidates = [single, color("MQ4-46"), color("V071-5")];
+  assert.equal(findCloserPaintMix(targetHex, primary, candidates, anchors), undefined);
+  for (const [hex, code, adjustment] of [
+    ["#34a0a4", "741", "7006-24"],
+    ["#000000", "SW 2927", "8006-8G"],
+  ]) {
+    const paintColor = color(code);
+    const target = hexToLab(hex);
+    const primary = { paintColor, distance: deltaE2000(target, hexToLab(paintColor.hex)) };
+    const recipe = findCloserPaintMix(hex, primary, [paintColor], anchors);
+    assert.ok(recipe?.components.some(c => c.paintColor.code === adjustment));
+    assert.ok(recipe.components.every(c => Number.isInteger(c.parts) && c.parts > 0));
+    assert.equal(recipe.deltaE, deltaE2000(target, hexToLab(recipe.predictedHex)));
+    assert.ok(recipe.deltaE < primary.distance);
+    if (hex === "#000000") {
+      // A much closer original paint was excluded from this candidate pool.
+      assert.equal(findCloserPaintMix(hex, { ...primary, distance: 2 }, [paintColor], anchors), undefined);
+    }
+  }
 });

@@ -99,38 +99,17 @@ export const VERIFIED_BRANDS: ReadonlySet<string> = new Set([
   "HGTV Home by Sherwin-Williams",
 ]);
 
-// Physical black/white paints used by the studio's mix recipes. Catalog
-// pool extremes previously changed with the selected matching filter and
-// did not represent the paints actually being mixed.
-export const MIX_BLACK_PAINT_BRAND = "Sherwin-Williams";
-export const MIX_BLACK_PAINT_CODE = "SW 6258";
-export const UNTINTED_WHITE_PAINT: PaintColor = Object.freeze({
-  name: "Plain Untinted White",
-  hex: "#FFFFFF",
-  brand: "Untinted base",
-  available: true,
-});
-const FALLBACK_DARK_ANCHOR_INDEX = 0;
+// The same two shop paints adjust mixes regardless of the base paint filter.
+// Always use the actual catalog entries (including the published color), and
+// never substitute unrelated dark colors or a synthetic white.
+export const MIX_BLACK_PAINT_CODE = "8006-8G";
+export const MIX_WHITE_PAINT_CODE = "7006-24";
 
-export function configuredPaintMixAnchors(
-  allPaintColors: PaintColor[],
-  fallbackAnchors: PaintColor[],
-  pool?: BrandOption,
-): PaintColor[] {
-  const lowes = pool === LOWES_MATCHES || pool === LOWES_WITH_FALLBACK || pool === HGTV_HOME;
-  const tricornBlack = allPaintColors.find(
-    (color) =>
-      color.available !== false &&
-      (lowes
-        ? isLowesMatchColor(color) && color.code === "HGSW6258"
-        : color.brand === MIX_BLACK_PAINT_BRAND && color.code === MIX_BLACK_PAINT_CODE),
-  );
-  const darkAnchor =
-    tricornBlack ?? fallbackAnchors[FALLBACK_DARK_ANCHOR_INDEX];
-
-  return darkAnchor
-    ? [darkAnchor, UNTINTED_WHITE_PAINT]
-    : [UNTINTED_WHITE_PAINT];
+export function configuredPaintMixAnchors(catalog: PaintColor[]): PaintColor[] {
+  return [MIX_BLACK_PAINT_CODE, MIX_WHITE_PAINT_CODE].flatMap((code) => {
+    const paint = catalog.find((c) => c.code === code && c.brand === "Valspar" && isLowesMatchColor(c));
+    return paint ? [paint] : [];
+  });
 }
 
 /** Resolve a color's retailer, falling back to the brand map. */

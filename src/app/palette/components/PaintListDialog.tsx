@@ -1,14 +1,18 @@
 "use client";
 
-import { useMemo, useRef, useState, type ReactElement } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { Check, ChevronDown, Clipboard, Download, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import { usePaintCatalog } from "@/hooks/usePaintCatalog";
-import { LOWES_MATCHES, VERIFIED_PAINT_COLORS, brandDisplayName, isLowesMatchColor, purchaseLabel, type BrandOption } from "@/lib/paint";
-import { formatPaintMatchPercent, paintPoolLabel } from "@/lib/paintMatch";
+import {
+  LOWES_MATCHES, VERIFIED_PAINT_COLORS, brandDisplayName, configuredPaintMixAnchors,
+  isLowesMatchColor, purchaseLabel, type BrandOption, type PaintColor,
+} from "@/lib/paint";
+import { findCloserPaintMix } from "@/lib/paintMixOptimizer";
+import { DEFAULT_PAINT_MATCH_BRAND, formatPaintMatchPercent, paintPoolLabel } from "@/lib/paintMatch";
 import {
   buildPaintList, paintListHtml, paintListText,
   type PaintLightnessMode, type PaintListRow, type SourceSwatch,
@@ -35,14 +39,25 @@ function printLabels(html: string) {
   document.body.appendChild(frame);
 }
 
-function MatchRow({ row }: { row: PaintListRow }) {
+type PaletteMix = { paints: PaintColor[]; anchors: PaintColor[] };
+
+function MatchRow({ row, mix }: { row: PaintListRow; mix?: PaletteMix }) {
   const { primary, sourceHex, backup } = row;
+  const [expanded, setExpanded] = useState(false);
+  const details = useRef<HTMLDetailsElement>(null);
+  const recipe = useMemo(() => expanded && mix
+    ? findCloserPaintMix(sourceHex, primary, mix.paints, mix.anchors)
+    : undefined, [expanded, mix, sourceHex, primary]);
+  useEffect(() => {
+    if (expanded) details.current?.scrollIntoView({ block: "nearest" });
+  }, [expanded]);
   const paint = primary.paintColor;
   const same = sourceHex.toLowerCase() === paint.hex.toLowerCase();
   const label = same ? "Same RGB" : row.checkSample ? "Check sample" : "Close";
   const brand = brandDisplayName(paint.brand);
   return (
-    <details className="group border-b border-white/10 last:border-0">
+    <details ref={details} onToggle={(event) => setExpanded(event.currentTarget.open)}
+      className="group scroll-mt-9 border-b border-white/10 last:border-0">
       <summary className="flex min-h-16 cursor-pointer list-none items-center gap-2 px-1 py-2.5 text-sm hover:bg-white/[.035] sm:gap-3 sm:px-3 [&::-webkit-details-marker]:hidden">
         <span className="w-5 shrink-0 text-center text-xs tabular-nums text-slate-400">{row.position}</span>
         <span className="flex h-10 w-12 shrink-0 overflow-hidden rounded-lg ring-1 ring-white/20 sm:w-20"
@@ -72,6 +87,19 @@ function MatchRow({ row }: { row: PaintListRow }) {
           </span>
           {" · "}{purchaseLabel(backup.paintColor)} · {formatPaintMatchPercent(backup.distance)}
         </p>}
+        {recipe && (
+          <div className="space-y-1 rounded-lg bg-violet-400/10 p-2">
+            <p className="font-medium text-violet-200">
+              Optional mix · {formatPaintMatchPercent(recipe.deltaE)}
+            </p>
+            {recipe.components.map(({ parts, paintColor }) => (
+              <p key={purchaseLabel(paintColor)}>
+                <b>{parts} {parts === 1 ? "part" : "parts"}</b> · {purchaseLabel(paintColor)}
+              </p>
+            ))}
+            <p className="text-slate-400">Digital estimate. Test a small batch first.</p>
+          </div>
+        )}
       </div>
     </details>
   );
@@ -91,8 +119,8 @@ export function PaintListDialog({
   const [open, setOpen] = useState(false);
   // The editor already has a brand selector. Official palette cards open
   // this dialog directly, so expose the full catalog there as well.
-  const [allBrands, setAllBrands] = useState(false);
-  const brand = selectedBrand ?? (allBrands ? VERIFIED_PAINT_COLORS : LOWES_MATCHES);
+  const [listBrand, setListBrand] = useState<BrandOption>(DEFAULT_PAINT_MATCH_BRAND);
+  const brand = selectedBrand ?? listBrand;
   const [sheen, setSheen] = useState("Semi-Gloss");
   const [size, setSize] = useState("Sample (8 oz)");
   const [copied, setCopied] = useState(false);
@@ -102,6 +130,12 @@ export function PaintListDialog({
   const list = useMemo(() =>
     open && loaded ? buildPaintList(colors, palette, brand, mode) : [],
     [open, loaded, colors, palette, brand, mode]);
+  // The editor has its own mix controls. For official palettes, only
+  // calculate an optional recipe when that specific row is opened.
+  const mix = useMemo(() => selectedBrand || !list.length ? undefined : {
+    paints: list.map(([row]) => row.primary.paintColor),
+    anchors: configuredPaintMixAnchors(colors),
+  }, [selectedBrand, list, colors]);
   const rows = list.flat().sort((a, b) => a.position - b.position);
   const checks = rows.filter((row) => row.checkSample);
   const options = { title, sheen, size };
@@ -137,19 +171,19 @@ export function PaintListDialog({
           </DialogDescription>
           {!selectedBrand && (
             <div role="group" aria-label="Paint selection" className="flex rounded-lg bg-white/5 p-1 text-xs">
-              {[LOWES_MATCHES, VERIFIED_PAINT_COLORS].map(option => (
+              {([VERIFIED_PAINT_COLORS, LOWES_MATCHES] as const).map(option => (
                 <button
                   key={option}
                   type="button"
                   aria-pressed={option === brand}
                   className="min-h-9 flex-1 rounded-md px-2 font-medium text-slate-300 hover:text-white aria-pressed:bg-blue-600 aria-pressed:text-white"
                   onClick={() => {
-                    setAllBrands(option === VERIFIED_PAINT_COLORS);
+                    setListBrand(option);
                     setChecksOnly(false);
                     setCopied(false);
                   }}
                 >
-                  {option === LOWES_MATCHES ? "Lowe’s only" : "All verified colors"}
+                  {option === LOWES_MATCHES ? "Lowe’s only" : "Best matches"}
                 </button>
               ))}
             </div>
@@ -172,14 +206,16 @@ export function PaintListDialog({
             </div>
             <div className="min-h-0 overflow-y-auto overscroll-contain px-3 sm:px-4" key={String(checksOnly)}>
               <div className="sticky top-0 flex justify-between gap-1 bg-slate-950 py-2 text-[11px] text-slate-400">
-                <span>Original → Paint</span><span>Estimated digital match</span>
+                <span>Original → Paint</span>
+                <span>{brand === VERIFIED_PAINT_COLORS && "All brands · "}Estimated match</span>
               </div>
-              {(checksOnly ? checks : rows).map((row) => <MatchRow key={row.position} row={row} />)}
+              {(checksOnly ? checks : rows).map((row) => <MatchRow key={row.position} row={row} mix={mix} />)}
             </div>
             <div className="shrink-0 space-y-3 border-t border-white/10 bg-slate-900 p-4 sm:px-5">
               <p className="text-xs text-slate-300">
                 {checks.length > 0 && "Bring a physical sample for amber matches. "}
-                Lists include all {list.length} distinct {list.length === 1 ? "paint" : "paints"}.
+                {mix ? "Expand a color for alternatives. Shopping lists use single paints."
+                  : <>Lists include all {list.length} distinct {list.length === 1 ? "paint" : "paints"}.</>}
               </p>
               <div className="grid grid-cols-2 gap-3">
                 {[

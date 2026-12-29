@@ -164,7 +164,7 @@ test("Any brand returns imported SW 2704 Merlot", () => {
   assert.equal(match.paintColor.name, MERLOT_NAME);
 });
 
-test("default matching limits candidates to Lowe's colors", () => {
+test("default matching finds the closest verified color across brands", () => {
   const lowesPaint = {
     name: "Lowe's candidate",
     code: "LOWES 1",
@@ -180,9 +180,10 @@ test("default matching limits candidates to Lowe's colors", () => {
     retailer: "The Home Depot",
   };
 
-  const pool = getGroundablePaintColors([otherPaint, lowesPaint]);
+  const pool = getGroundablePaintColors([otherPaint, lowesPaint, { ...otherPaint, available: false }]);
 
-  assert.deepEqual(pool, [lowesPaint]);
+  assert.equal(paintMatchModule.DEFAULT_PAINT_MATCH_BRAND, VERIFIED_COLORS_OPTION);
+  assert.deepEqual(pool, [otherPaint, lowesPaint]);
 });
 
 test("Lowe's + fallback keeps the primary pool at Lowe's", () => {
@@ -303,7 +304,7 @@ test("Lowe's fallback chooses the closest color without a lightness constraint",
   assert.equal(matches?.[PRIMARY_MATCH_INDEX]?.paintColor, closerDarkerPaint);
 });
 
-test("default mode offers another brand when the Lowe's Delta E reaches 3", () => {
+test("Lowe's + fallback offers another brand when the Lowe's Delta E reaches 3", () => {
   const lowesPrimary = {
     paintColor: {
       name: "Lowe's primary",
@@ -335,7 +336,7 @@ test("default mode offers another brand when the Lowe's Delta E reaches 3", () =
   const selection = paintMatchModule.selectPaintMatchResults?.(
     [lowesPrimary, lowesSecondary],
     [otherBrand],
-    paintMatchModule.DEFAULT_PAINT_MATCH_BRAND,
+    LOWES_FALLBACK_OPTION,
   );
 
   assert.equal(selection?.primaryMatch, lowesPrimary);

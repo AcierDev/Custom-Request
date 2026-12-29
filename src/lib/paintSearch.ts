@@ -3,8 +3,7 @@ import {
   brandDisplayName, isLowesMatchColor, isVerifiedPaint,
   type PaintColor,
 } from "./paint.ts";
-import { findClosestPaintMatches, type PaintLab } from "./paintMatch.ts";
-import { hexToLab } from "./paintMixSimulator.ts";
+import { findClosestPaintMatches, preparePaintLabs } from "./paintMatch.ts";
 
 export const MAX_PAINT_RESULTS = 48;
 
@@ -61,17 +60,7 @@ export function rankPaintSearch(colors: PaintColor[], brand: string, query: stri
   const targetHex = identifier ? undefined : parsePaintQuery(query);
   if (!targetHex) return { targetHex, results: searchByNameOrCode(colors, brand, query) };
 
-  const direct: PaintLab[] = [];
-  const verified: PaintLab[] = [];
-  const remaining: PaintLab[] = [];
-  for (const paintColor of colors) {
-    if (!inPaintPool(paintColor, brand)) continue;
-    const group = isLowesMatchColor(paintColor)
-      ? direct
-      : isVerifiedPaint(paintColor) ? verified : remaining;
-    group.push({ paintColor, lab: hexToLab(paintColor.hex) });
-  }
-  const labs = direct.concat(verified, remaining);
+  const labs = preparePaintLabs(colors, brand);
   return { targetHex, results: findClosestPaintMatches(targetHex, labs, labs.length) };
 }
 

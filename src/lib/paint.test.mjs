@@ -9,10 +9,6 @@ import {
 const HISTORIC_INTERIOR_COLLECTION = "Historic Interior Color Wall";
 const HISTORIC_EXTERIOR_COLLECTION = "Historic Exterior Color Wall";
 const DESIGNER_COLLECTION = "Designer Color Collection";
-const TRICORN_BLACK_CODE = "SW 6258";
-const TRICORN_BLACK_NAME = "Tricorn Black";
-const UNTINTED_WHITE_NAME = "Plain Untinted White";
-const UNTINTED_WHITE_HEX = "#FFFFFF";
 
 test("historic collections do not prove Lowe’s counter availability", () => {
   const historicInterior = {
@@ -80,32 +76,15 @@ test("does not mutate paint metadata", () => {
   assert.deepEqual(color, before);
 });
 
-test("black-white recipes use Tricorn Black and plain untinted white", () => {
-  const fallbackBlack = {
-    name: "Catalog black",
-    code: "BLACK 1",
-    hex: "#101010",
-    brand: "Valspar",
-  };
-  const fallbackWhite = {
-    name: "Catalog white",
-    code: "WHITE 1",
-    hex: "#f8f8f8",
-    brand: "Valspar",
-  };
-  const tricornBlack = {
-    name: TRICORN_BLACK_NAME,
-    code: TRICORN_BLACK_CODE,
-    hex: "#2f2f30",
-    brand: "Sherwin-Williams",
-  };
-
-  const anchors = configuredPaintMixAnchors?.(
-    [fallbackBlack, tricornBlack, fallbackWhite],
-    [fallbackBlack, fallbackWhite],
-  );
-
-  assert.equal(anchors?.[0], tricornBlack);
-  assert.equal(anchors?.[1]?.name, UNTINTED_WHITE_NAME);
-  assert.equal(anchors?.[1]?.hex, UNTINTED_WHITE_HEX);
+test("recipe anchors are the two specified Valspar cans, independent of pool extremes", () => {
+  const black = { brand: "Valspar", code: "8006-8G", hex: "#22262b", name: "Tuxedo" };
+  const white = { brand: "Valspar", code: "7006-24", hex: "#f8f8f3", name: "Ultra White" };
+  const unrelated = { ...black, code: "OTHER", hex: "#000000" };
+  const dealer = { ...white, retailer: "Independent retailer" };
+  const inactive = { ...black, available: false };
+  const anchors = configuredPaintMixAnchors([unrelated, inactive, dealer, white, black]);
+  assert.equal(anchors.length, 2);
+  assert.equal(anchors[0], black);
+  assert.equal(anchors[1], white);
+  assert.deepEqual(configuredPaintMixAnchors([inactive, dealer, unrelated]), []);
 });

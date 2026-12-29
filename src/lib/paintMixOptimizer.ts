@@ -1,11 +1,12 @@
 import { Color, mix as spectralMix } from "spectral.js";
-import { PaintColor } from "@/lib/paint";
+import type { PaintColor } from "./paint.ts";
+import { formatPaintMatchPercent, type PaintMatch } from "./paintMatch.ts";
 import {
   deltaE2000,
   handMixMatchPercent,
   hexToLab,
   type Lab,
-} from "@/lib/paintMixSimulator";
+} from "./paintMixSimulator.ts";
 
 //╔═══╗ ════════════════════════════════════════════════════════════════ ╔═══╗
 //║ 🧪 PAINT MIX OPTIMIZER                                                ║
@@ -35,7 +36,7 @@ export interface PaintMixRecipe {
   predictedHex: string;
   deltaE: number;
   matchPercent: number;
-  /** Human instruction, e.g. "3 parts Tuxedo + 1 part Tricorn Black". */
+  /** Human instruction, e.g. "3 parts Tuxedo + 1 part Ultra White". */
   instructions: string;
 }
 
@@ -43,8 +44,8 @@ export interface PaintMixIngredients {
   /** Closest single paints to the target, best match first. */
   candidates: PaintColor[];
   /**
-   * Always-included pool extremes (e.g. darkest + lightest purchasable
-   * paint). These act as lightness levers the nearest-match candidates
+   * Always-included mixing paints (Tuxedo and Ultra White).
+   * These act as lightness levers the nearest-match candidates
    * usually lack.
    */
   anchors?: PaintColor[];
@@ -88,7 +89,6 @@ const MAX_TOTAL_PARTS = 10;
 
 const WEIGHT_TOTAL = 1;
 const PERCENT_SCALE = 100;
-const DELTA_E_DECIMALS = 1;
 const SPECTRAL_HEX_FORMAT = { format: "hex", method: "map" } as const;
 
 interface Ingredient {
@@ -348,7 +348,7 @@ function buildRecipe(
       percent: Math.round((quantized.parts[i] / totalParts) * PERCENT_SCALE),
     }))
     .sort((a, b) => b.parts - a.parts);
-  const deltaE = Number(quantized.deltaE.toFixed(DELTA_E_DECIMALS));
+  const deltaE = quantized.deltaE;
   return {
     components,
     totalParts,
@@ -447,4 +447,26 @@ export function findBestPaintMix(
     return buildRecipe(single, quantizeToParts(targetLab, single));
   }
   return buildRecipe(trimmed, quantized);
+}
+
+// A restricted recipe pool may omit the closest can. Always compare the
+// final whole-parts recipe with the paint actually shown on the swatch.
+export function findCloserPaintMix(
+  targetHex: string,
+  primary: PaintMatch,
+  candidates: PaintColor[],
+  anchors: PaintColor[],
+): PaintMixRecipe | undefined {
+  if (primary.distance <= SINGLE_PAINT_GOOD_ENOUGH_DELTA_E) return;
+  const lab = hexToLab(targetHex);
+  const ranked = candidates
+    .map((paint) => ({ paint, distance: deltaE2000(lab, hexToLab(paint.hex)) }))
+    .sort((a, b) => a.distance - b.distance)
+    .map(({ paint }) => paint);
+  const recipe = findBestPaintMix(targetHex, { candidates: ranked, anchors });
+  // A tiny numerical gain can still read as a tie on both badges.
+  if (recipe && recipe.components.length > 1 && recipe.deltaE < primary.distance &&
+      formatPaintMatchPercent(recipe.deltaE) !== formatPaintMatchPercent(primary.distance)) {
+    return recipe;
+  }
 }

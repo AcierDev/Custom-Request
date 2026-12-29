@@ -212,19 +212,20 @@ test("labels black-white recipes as digital estimates", () => {
         components: [
           {
             paintColor: {
-              brand: "Sherwin-Williams",
-              code: "SW 6258",
-              name: "Tricorn Black",
-              hex: "#2f2f30",
+              brand: "Valspar",
+              code: "8006-8G",
+              name: "Tuxedo",
+              hex: "#22262b",
             },
             parts: 1,
             percent: 25,
           },
           {
             paintColor: {
-              brand: "Untinted base",
-              name: "Plain Untinted White",
-              hex: "#FFFFFF",
+              brand: "Valspar",
+              code: "7006-24",
+              name: "Ultra White",
+              hex: "#f8f8f3",
             },
             parts: 3,
             percent: 75,
@@ -235,7 +236,7 @@ test("labels black-white recipes as digital estimates", () => {
         deltaE: MIX_MODEL_DELTA_E,
         matchPercent: 96,
         instructions:
-          "1 part SW 6258 Tricorn Black + 3 parts Plain Untinted White",
+          "1 part 8006-8G Tuxedo + 3 parts 7006-24 Ultra White",
       },
       onSelect: DO_NOTHING,
       onRemove: DO_NOTHING,
@@ -249,6 +250,6 @@ test("labels black-white recipes as digital estimates", () => {
   assert.match(markup, /95[.]8% match/);
   assert.doesNotMatch(markup, /ΔE/);
   assert.match(markup, /Digital estimate only/);
-  assert.match(markup, /Tricorn Black/);
-  assert.match(markup, /Plain Untinted White/);
+  assert.match(markup, /Tuxedo/);
+  assert.match(markup, /Ultra White/);
 });

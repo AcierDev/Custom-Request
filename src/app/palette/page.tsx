@@ -77,11 +77,12 @@ import {
   VERIFIED_PAINT_COLORS,
   LOWES_MATCHES,
   configuredPaintMixAnchors,
+  MIX_BLACK_PAINT_CODE,
+  MIX_WHITE_PAINT_CODE,
   purchaseLabel,
 } from "@/lib/paint";
 import {
   DEFAULT_PAINT_MATCH_BRAND,
-  LAB_LIGHTNESS_INDEX,
   findClosestPaintMatches,
   findGroundedPaintMatches,
   paintPoolLabel,
@@ -90,8 +91,7 @@ import {
   paintSourceNameOf,
   type PaintMatch,
 } from "@/lib/paintMatch";
-import { deltaE2000, hexToLab } from "@/lib/paintMixSimulator";
-import { findBestPaintMix, type PaintMixRecipe } from "@/lib/paintMixOptimizer";
+import { findCloserPaintMix, type PaintMixRecipe } from "@/lib/paintMixOptimizer";
 
 //╔═══╗ ════════════════════════════════════════════════════════════════ ╔═══╗
 //║ 🎨 BUTTON THEME                                                       ║
@@ -119,7 +119,6 @@ const STUDIO_MAX_WIDTH_PX = 2400;
 //║ 🎯 PAINT MATCH                                                        ║
 //╚═══╝ ════════════════════════════════════════════════════════════════ ╚═══╝
 
-const MATCH_LIST_START_INDEX = 0;
 const PRIMARY_PAINT_MATCH_INDEX = 0;
 const PAINT_MATCH_COUNT_WITH_BACKUP = 2;
 const PAINT_MATCH_CANDIDATE_COUNT = 12;
@@ -131,13 +130,11 @@ const PALETTE_TABS = ["create", "saved", "official", "extract"] as const;
 type PaletteTab = (typeof PALETTE_TABS)[number];
 const isPaletteTab = (v: unknown): v is PaletteTab =>
   typeof v === "string" && (PALETTE_TABS as readonly string[]).includes(v);
-// A recipe of one paint is just "buy the can" — no mixing to show.
-const SINGLE_COMPONENT_COUNT = 1;
 // When mixing to get closer, which paints the recipe may draw from:
 //  - "palette": only paints the palette itself resolves to, plus the
-//    configured Tricorn Black and untinted-white anchors.
+//    Valspar Tuxedo and Ultra White.
 //  - "black-white": the nearest paint for this swatch, adjusted only with
-//    configured Tricorn Black and untinted white.
+//    those same two Valspar paints.
 //  - "purchase": any nearby purchasable paint, even ones not in the
 //    palette — buys the closest possible match at the cost of extra cans.
 // Independent keeps today's nearest-match behavior. The other modes keep
@@ -162,7 +159,7 @@ type GroundSelection = {
 const YIELD_DELAY_MS = 0;
 const VERIFIED_BRAND_BADGE_LABEL = "Verified";
 const PAINT_MATCH_HELP_TEXT =
-  "Percentages estimate how closely the digital colors match. Bring a sample for amber scores. Lowe’s matches use current Valspar and HGTV Home codes.";
+  "We match across verified brands and favor Lowe’s on ties. Percentages are digital estimates. Check amber matches with a sample.";
 
 const paintMatchKey = (match: PaintMatch) => purchaseLabel(match.paintColor);
 const paintBrandPickerLabel = (brand: BrandOption) => paintPoolLabel(brand);
@@ -258,8 +255,7 @@ export default function PalettePage() {
 
   // Paint color grounding
   const { colors: allPaintColors, loaded: paintColorsLoaded, error: paintError, retry: retryPaint } = usePaintCatalog();
-  // Start with Lowe's-orderable matches and surface another brand when
-  // Lowe's scores poorly. Choosing "Any brand" broadens the primary pool.
+  // Match every swatch across verified brands unless the user narrows the search.
   const [groundBrand, setGroundBrand] = useState<BrandOption>(
     DEFAULT_PAINT_MATCH_BRAND
   );
@@ -349,26 +345,12 @@ export default function PalettePage() {
     groundingInFlightRef.current = true;
     setIsGrounding(true);
     try {
-      // Keep pool extremes as a fallback only. Normal recipes use the
-      // physical anchors configured for this studio: SW 6258 Tricorn Black
-      // and plain untinted white.
-      const sortedByLightness = [...paintLabs].sort(
-        (a, b) => a.lab[LAB_LIGHTNESS_INDEX] - b.lab[LAB_LIGHTNESS_INDEX]
-      );
-      const poolExtremeAnchors = [
-        sortedByLightness[MATCH_LIST_START_INDEX].paintColor,
-        sortedByLightness[sortedByLightness.length - 1].paintColor,
-      ];
-      const mixAnchors = configuredPaintMixAnchors(
-        allPaintColors,
-        poolExtremeAnchors,
-        brand,
-      );
+      const mixAnchors = mix ? configuredPaintMixAnchors(allPaintColors) : [];
 
       // "Palette only" mix mode: the real paints the whole palette resolves
       // to (each color's single nearest can), deduped. These are the only
       // ingredients a recipe may draw from — so mixing never asks the user
-      // to buy another color — plus the configured Tricorn/white anchors,
+      // to buy another color — plus the two Valspar mixing paints,
       // which stay available no matter what.
       //
       // Skip digitally-mixed colors (a `mix` blend of two other swatches)
@@ -423,33 +405,16 @@ export default function PalettePage() {
         if (mix) {
           // "palette" mode mixes only from paints the palette already uses;
           // "black-white" starts with this swatch's nearest paint and may
-          // adjust it only with Tricorn Black/untinted white; "purchase" mode
+          // adjust it only with Tuxedo or Ultra White; "purchase" mode
           // is free to buy any nearby paint.
-          const sourceLab = hexToLab(sourceHex);
-          let mixCandidates: PaintColor[];
-          if (mixSrc === "palette") {
-            mixCandidates = [...palettePaintPool].sort(
-              (a, b) =>
-                deltaE2000(sourceLab, hexToLab(a.hex)) -
-                deltaE2000(sourceLab, hexToLab(b.hex))
-            );
-          } else if (mixSrc === "black-white") {
-            mixCandidates = [primaryMatch.paintColor];
-          } else {
-            mixCandidates = matches.map((match) => match.paintColor);
-          }
-          const mixRecipe = findBestPaintMix(sourceHex, {
-            candidates: mixCandidates,
-            anchors: mixAnchors,
-          });
-          paintMixRecipe =
-            mixRecipe && mixRecipe.components.length > SINGLE_COMPONENT_COUNT
-              ? mixRecipe
-              : undefined;
+          const mixCandidates = mixSrc === "palette" ? palettePaintPool
+            : mixSrc === "black-white" ? [primaryMatch.paintColor]
+            : matches.map((match) => match.paintColor);
+          paintMixRecipe = findCloserPaintMix(sourceHex, primaryMatch, mixCandidates, mixAnchors);
         }
 
         // Name carries the real purchase identifier — the manufacturer
-        // code ("SW 6258 — Tricorn Black") when we have it, so it can be
+        // code ("8006-8G — Tuxedo") when we have it, so it can be
         // searched/ordered at the counter, not just an ambiguous name.
         groundedColors.push({
           ...customColor,
@@ -1518,6 +1483,8 @@ export default function PalettePage() {
                           <button type="button" className="text-amber-200" onClick={retryPaint}>
                             Couldn’t load the paint catalog. Retry
                           </button>
+                        ) : mixToMatch ? (
+                          <>Mixing paints are Valspar Tuxedo {MIX_BLACK_PAINT_CODE} and Ultra White {MIX_WHITE_PAINT_CODE}. Test a small batch before painting.</>
                         ) : PAINT_MATCH_HELP_TEXT}
                       </p>
                     </div>
@@ -1534,7 +1501,7 @@ export default function PalettePage() {
                       <SelectTrigger
                         aria-label="Ground to which paint brand"
                         className="h-9 w-full sm:w-auto sm:min-w-56 rounded-[10px] border-white/10 bg-gray-900/80 text-slate-200 focus:ring-blue-500 [&>span]:flex [&>span]:items-center [&>span]:gap-2 [&>span]:line-clamp-none"
-                        title="Lowe's choices translate source colors into the Lowe's paint pool"
+                        title="Choose which paints to compare with the original colors"
                       >
                         <SelectValue
                           placeholder={paintPoolLabel(ANY_PAINT_BRAND)}

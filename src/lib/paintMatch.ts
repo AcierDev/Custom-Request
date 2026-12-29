@@ -42,7 +42,7 @@ type PaintSourceColor = PaintSourceNamedColor & {
   hex: string;
 };
 
-export const DEFAULT_PAINT_MATCH_BRAND: BrandOption = LOWES_WITH_FALLBACK;
+export const DEFAULT_PAINT_MATCH_BRAND: BrandOption = VERIFIED_PAINT_COLORS;
 export const LAB_LIGHTNESS_INDEX = 0;
 /** @deprecated Match quality is now evaluated directly from Delta E. */
 export const LOWES_FALLBACK_MAX_MATCH_PERCENT = 97;
@@ -152,6 +152,23 @@ export function getGroundablePaintColors(
   return allPaintColors.filter((color) =>
     inPaintPool(color, brand) && (!verified || isVerifiedPaint(color))
   );
+}
+
+// Use the same stable ordering for HEX searches, paint lists and recipes.
+// An explicitly selected paint still wins a tie, then a Lowe’s code, then
+// another verified code. Distance always comes first.
+export function preparePaintLabs(colors: PaintColor[], brand: string): PaintLab[] {
+  const direct: PaintLab[] = [];
+  const verified: PaintLab[] = [];
+  const remaining: PaintLab[] = [];
+  for (const paintColor of colors) {
+    if (!inPaintPool(paintColor, brand)) continue;
+    const group = isLowesMatchColor(paintColor)
+      ? direct
+      : isVerifiedPaint(paintColor) ? verified : remaining;
+    group.push({ paintColor, lab: hexToLab(paintColor.hex) });
+  }
+  return direct.concat(verified, remaining);
 }
 
 export function getLowesFallbackPaintColors(

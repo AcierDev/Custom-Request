@@ -22,7 +22,7 @@ const wall = getGroundablePaintColors(paints, LOWES_MATCHES);
 const search = (query, brand = ANY_PAINT_BRAND) => searchPaints(paints, brand, query);
 const dealer = paints.find((c) => c.code === "V138-4");
 
-test("Lowe’s catalog matches only current retail codes, including the recipe black", () => {
+test("Lowe’s catalog matches only current retail codes, including both mixing paints", () => {
   assert.equal(wall.filter((c) => c.brand === "Valspar").length, 1596);
   assert.equal(wall.filter((c) => c.brand === HGTV_HOME).length, 900);
   assert.ok(wall.every(c => c.retailer === "Lowe's" && c.code && c.available));
@@ -30,11 +30,12 @@ test("Lowe’s catalog matches only current retail codes, including the recipe b
   for (const c of [dealer, {brand:"Valspar"}, {brand:"PPG", code:"X", retailer:"Lowe's"}]) {
     assert.equal(isLowesMatchColor(c), false);
   }
-  for (const brand of [LOWES_MATCHES, LOWES_WITH_FALLBACK]) {
-    const [black, white] = configuredPaintMixAnchors(paints, [], brand);
-    assert.equal(black.code, "HGSW6258");
-    assert.equal(white.hex, "#FFFFFF");
-  }
+  const anchors = configuredPaintMixAnchors(paints);
+  assert.deepEqual(anchors.map(c => [c.brand, c.code, c.name, c.hex]), [
+    ["Valspar", "8006-8G", "Tuxedo", "#22262b"],
+    ["Valspar", "7006-24", "Ultra White", "#f8f8f3"],
+  ]);
+  assert.ok(anchors.every(c => wall.includes(c)));
 });
 
 test("all current Lowe’s and previous HGTV numbers paste as their active codes in order", () => {

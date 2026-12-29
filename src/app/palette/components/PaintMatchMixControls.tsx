@@ -77,17 +77,17 @@ export function PaintMatchMixControls({
         <SelectContent className="border-white/10 bg-gray-950 text-slate-100">
           <SelectItem
             value="palette"
-            textValue="Palette + Tricorn/untinted white"
+            textValue="Palette + black and white"
             className="focus:bg-violet-500/15 focus:text-white"
           >
-            Palette + Tricorn/untinted white
+            Palette + black and white
           </SelectItem>
           <SelectItem
             value="black-white"
-            textValue="Adding Tricorn/untinted white"
+            textValue="One paint + black and white"
             className="focus:bg-violet-500/15 focus:text-white"
           >
-            Adding Tricorn/untinted white
+            One paint + black and white
           </SelectItem>
           <SelectItem
             value="purchase"
