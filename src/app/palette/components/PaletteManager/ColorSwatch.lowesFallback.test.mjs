@@ -258,3 +258,21 @@ test("black-white recipes keep their ratio, component weights and separate palet
   assert.match(markup, /Total · 0 g/);
   assert.doesNotMatch(markup, /∞|0[.]02 pt/);
 });
+
+test("saved recipes with retired paint prompt a rematch instead of displaying mixing instructions", () => {
+  const markup = renderToStaticMarkup(
+    React.createElement(ColorSwatch, {
+      color: "#708090", name: "Target", index: 0, layout: "card", isSelected: false,
+      paintMixRecipe: {
+        components: [
+          { paintColor: { brand: "Valspar", code: "CI196", name: "Peaceful Slumber", hex: "#7c9dac" }, parts: 1, percent: 25 },
+          { paintColor: { brand: "Valspar", code: "7006-24", name: "Ultra White", hex: "#f8f8f3" }, parts: 3, percent: 75 },
+        ],
+        totalParts: 4, predictedHex: "#71818F", deltaE: MIX_MODEL_DELTA_E, matchPercent: 96,
+      },
+      onSelect: DO_NOTHING, onRemove: DO_NOTHING, onEdit: DO_NOTHING, onDuplicate: DO_NOTHING,
+    }),
+  );
+  assert.match(markup, /Rematch this color before mixing/);
+  assert.doesNotMatch(markup, /CI196|Peaceful Slumber|Mix 1 : 3|7006-24/);
+});

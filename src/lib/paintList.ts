@@ -4,6 +4,7 @@ import {
   SHERWIN,
   VERIFIED_PAINT_COLORS,
   isLowesMatchColor,
+  isRetiredPaint,
   isSherwinColor,
   lowesAlternateName,
   lowesLookupCode,
@@ -179,7 +180,7 @@ export function buildPaintList(
   const checkCounterparts = brand === VERIFIED_PAINT_COLORS && unmatched.length > 0;
   if (hasSelections || checkCounterparts) {
     for (const paint of catalog) {
-      if (hasSelections && paint.available !== false) byLabel.set(purchaseLabel(paint), paint);
+      if (hasSelections && !isRetiredPaint(paint)) byLabel.set(purchaseLabel(paint), paint);
       if (checkCounterparts && paint.brand === HGTV_HOME && !paint.archived && isLowesMatchColor(paint)) {
         hgtvByCode.set(lowesLookupCode(paint)!, paint);
       }

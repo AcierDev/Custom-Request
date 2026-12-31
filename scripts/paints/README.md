@@ -69,6 +69,12 @@ name. Recheck the exceptions for different retailer names and older chips
 each refresh. Color listing does not establish local inventory or guarantee
 a tint in any given base.
 
+After refreshing either native Lowe’s catalog, run
+`node scripts/paints/build-lowes-availability.mjs` and `npm run test:paint`.
+Retain removed colors as unavailable references so old saved recipes can
+be flagged. The generated code sets protect against stale retailer flags.
+Recheck local pickup separately from paint matching.
+
 Use manufacturer sRGB for CIEDE2000 so one formula has one score regardless
 of the retailer preview. Favor a listed code for ties. For Lowe’s plus
 fallback, a closer outside alternative is shown starting at a distance of 3.

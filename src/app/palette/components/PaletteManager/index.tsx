@@ -819,7 +819,9 @@ export function PaletteManager() {
               <PaintBucket className="h-4 w-4 shrink-0 text-amber-300" />
               <span className="font-medium">{paintTotals ? "Paint estimate & mix totals" : "Paint estimate"}</span>
               <span className="ml-auto text-xs text-slate-400">
-                {paintTotals ? `${paintTotals.size} ingredients` : paintAmount ? `≈ ${paintAmount.label} per color` : "Optional"}
+                {paintTotals === null ? "Rematch needed"
+                  : paintTotals ? `${paintTotals.size} ingredients`
+                  : paintAmount ? `≈ ${paintAmount.label} per color` : "Optional"}
               </span>
               <ChevronDown className="h-4 w-4 shrink-0 text-slate-500 transition-transform group-open:rotate-180" />
             </summary>
@@ -943,6 +945,11 @@ export function PaletteManager() {
                   )}
                 </p>
               </div>
+              {paintTotals === null && (
+                <p className="mt-3 text-xs text-amber-200">
+                  A saved mix uses an unavailable paint. Rematch the palette to update ingredient totals.
+                </p>
+              )}
               {paintTotals && (
                 <div className="mt-3 border-t border-amber-400/15 pt-3 text-xs">
                   <p className="mb-2 text-slate-300">
@@ -1007,7 +1014,7 @@ export function PaletteManager() {
                         paintBackupDeltaE={color.paintBackupDeltaE}
                         paintLowesWarning={color.paintLowesWarning}
                         paintMixRecipe={color.paintMixRecipe}
-                        paintTotalLabel={paintTotals && totalLabel(paintTotals.get(swatchPaintLabel(color, index)) ?? 0)}
+                        paintTotalLabel={paintTotals ? totalLabel(paintTotals.get(swatchPaintLabel(color, index)) ?? 0) : undefined}
                         paintAmount={paintAmount ?? undefined}
                         handMix={color.handMix}
                         index={index}

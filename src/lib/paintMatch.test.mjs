@@ -164,7 +164,7 @@ test("Any brand returns imported SW 2704 Merlot", () => {
 test("default matching selects SW codes and the verified filter preserves all manufacturers", () => {
   const lowesPaint = {
     name: "Lowe's candidate",
-    code: "LOWES 1",
+    code: "4007-6A",
     hex: "#22394a",
     brand: "Valspar",
     retailer: "Lowe's",
@@ -190,7 +190,7 @@ test("default matching selects SW codes and the verified filter preserves all ma
 test("Lowe's + fallback keeps the primary pool at Lowe's", () => {
   const lowesPaint = {
     name: "Lowe's candidate",
-    code: "LOWES 1",
+    code: "4007-6A",
     hex: "#22394a",
     brand: "Valspar",
     retailer: "Lowe's",
@@ -260,7 +260,7 @@ test("paint-pool labels distinguish all verified colors from Lowe's-only transla
 test("Lowe's fallback candidates exclude Lowe's paints", () => {
   const lowesPaint = {
     name: "Lowe's candidate",
-    code: "LOWES 1",
+    code: "4007-6A",
     hex: "#22394a",
     brand: "Valspar",
     retailer: "Lowe's",

@@ -29,7 +29,7 @@ import {
 } from "@/lib/paintMatch";
 import type { ColorSwatchProps } from "./types";
 import { purchaseLabel } from "@/lib/paint";
-import { formatParts } from "./mixTotals";
+import { formatParts, needsRecipeRematch } from "./mixTotals";
 import { formatGrams, splitMixGrams } from "./paintEstimate";
 
 // Short display labels preserve the manufacturer codes used for ordering.
@@ -160,7 +160,8 @@ export function ColorSwatch({
       : typeof paintMatch === "number" &&
         paintMatch >= MIX_OPTIONAL_MATCH_PERCENT;
 
-  const mixWeights = paintAmount && paintMixRecipe
+  const rematchRecipe = needsRecipeRematch(paintMixRecipe);
+  const mixWeights = paintAmount && paintMixRecipe && !rematchRecipe
     ? splitMixGrams(paintAmount.grams, paintMixRecipe.components.map((item) => item.parts))
     : undefined;
   const amountLabel = paintTotalLabel ? `Total · ${paintTotalLabel}` : paintAmount?.shortLabel;
@@ -416,7 +417,11 @@ export function ColorSwatch({
             </div>
           )}
 
-          {paintMixRecipe && (
+          {rematchRecipe ? (
+            <p className="mt-2 rounded-md bg-black/70 p-2 text-xs text-amber-100">
+              Unavailable ingredient. Rematch this color before mixing.
+            </p>
+          ) : paintMixRecipe && (
             <details className="mt-3" onClick={(event) => event.stopPropagation()}>
                 <summary
                     className={cn(

@@ -1,5 +1,5 @@
 import type { CustomColor } from "@/store/customStore";
-import { purchaseLabel } from "../../../../lib/paint.ts";
+import { isRetiredPaint, purchaseLabel } from "../../../../lib/paint.ts";
 import { splitMixGrams } from "./paintEstimate.ts";
 
 // Keep matching paint codes together even when they recur on several cards.
@@ -11,10 +11,20 @@ export function swatchPaintLabel(color: CustomColor, index: number): string {
   return `#${index + 1} · ${color.name || color.hex} (unmatched)`;
 }
 
+// Older palette files can predate the availability flag. Check the original
+// manufacturer and code without rewriting the saved swatch or recipe.
+export function needsRecipeRematch(recipe: CustomColor["paintMixRecipe"]): boolean {
+  return recipe?.components.some(({ paintColor }) =>
+    isRetiredPaint(paintColor)
+  ) ?? false;
+}
+
 // One part is the amount needed for one finished swatch. A recipe replaces
 // its single-paint alternative completely. The integer ratio is authoritative,
 // since printed percentages can round to more or less than 100% in total.
-export function computePaintTotals(palette: CustomColor[], gramsPerSwatch?: number): Map<string, number> {
+export function computePaintTotals(palette: CustomColor[], gramsPerSwatch?: number): Map<string, number> | null {
+  // Partial totals would understate even valid ingredients in the same mix.
+  if (palette.some(color => needsRecipeRematch(color.paintMixRecipe))) return null;
   const totals = new Map<string, number>();
   const add = (label: string, parts: number) => {
     totals.set(label, (totals.get(label) ?? 0) + parts);

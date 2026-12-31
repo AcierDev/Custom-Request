@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { purchaseLabel } from "../../../../lib/paint.ts";
-import { computePaintTotals, formatParts, swatchPaintLabel } from "./mixTotals.ts";
+import { computePaintTotals, formatParts, needsRecipeRematch, swatchPaintLabel } from "./mixTotals.ts";
 import { formatGrams, paintAmountForColorGrams, paintAmountForSquares, splitMixGrams } from "./paintEstimate.ts";
 
 const tuxedo = { brand: "Valspar", code: "8006-8G", name: "Tuxedo", hex: "#22262b" };
@@ -94,5 +94,17 @@ test("every two- and three-paint ratio through ten parts preserves the measured 
         }
       }
     }
+  }
+});
+
+test("one retired ingredient invalidates the entire saved batch without altering the original", () => {
+  const slumber = { brand: "Valspar", code: "CI196", name: "Peaceful Slumber", hex: "#7c9dac" };
+  for (const paint of [slumber, { ...slumber, available: true }, { ...french, available: false }]) {
+    const palette = [converted(white), converted(bean, [tuxedo, 2], [paint, 1])];
+    const before = structuredClone(palette);
+    assert.equal(needsRecipeRematch(palette[1].paintMixRecipe), true);
+    assert.equal(computePaintTotals(palette), null);
+    assert.equal(computePaintTotals(palette, 50), null);
+    assert.deepEqual(palette, before);
   }
 });

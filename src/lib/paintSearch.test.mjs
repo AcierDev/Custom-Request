@@ -13,7 +13,7 @@ import {
 import { hexToLab } from "./paintMixSimulator.ts";
 import {
   MAX_PAINT_RESULTS, paintSearchLabel, parsePaintCodes, parsePaintQuery, previousPaintLabel,
-  paintDeskCandidates, rankPaintSearch, searchPaints,
+  paintDeskCandidates, pickerPaintSearch, rankPaintSearch, searchPaints,
 } from "./paintSearch.ts";
 import { PAINT_BRAND_KEYS, createPaintLookup } from "./agentDesign/paintLookup.ts";
 
@@ -250,4 +250,32 @@ test("all PRO+ order references paste back as the exact manufacturer and code", 
   for (const wrong of ["Valspar 280D-4", "Behr 280D-4 Pumpkin Pie", "HGTV Home SW 2927"]) {
     assert.deepEqual(parsePaintCodes(wrong, paints), [{ code: wrong, color: undefined }]);
   }
+});
+
+test("retired exact searches offer listed alternatives only in the picker", () => {
+  for (const q of ["Peaceful Slumber", "CI196", "Valspar CI 196", "CI196 Peaceful Slumber"]) {
+    const { reference, results, targetHex } = pickerPaintSearch(paints, LOWES_MATCHES, q);
+    assert.equal(reference.code, "CI196");
+    assert.equal(targetHex, "#7C9DAC");
+    assert.equal(results[0].paintColor.code, "4007-6A");
+    assert.ok(results.every(r => isLowesMatchColor(r.paintColor)));
+    assert.deepEqual(search(q, LOWES_MATCHES), []);
+  }
+  for (const q of ["CI93", "HGSW9179"]) {
+    assert.equal(pickerPaintSearch(paints, LOWES_MATCHES, q).reference.code, q);
+  }
+  for (const q of ["CI", "SW 2927", "HGSW2093", "Nostalgia", ""]) {
+    assert.equal(pickerPaintSearch(paints, LOWES_MATCHES, q).reference, undefined);
+  }
+});
+
+test("old saved metadata cannot resurrect a retired or dealer-only Lowe's code", () => {
+  const native = paints.filter(p => ["Valspar", HGTV_HOME].includes(p.brand));
+  for (const p of native) {
+    const stale = { ...p, available: true, retailer: "Lowe's" };
+    assert.equal(isLowesMatchColor(stale), p.available === true && p.retailer === "Lowe's", p.code);
+    if (p.available === false) assert.equal(getGroundablePaintColors([stale], VERIFIED_PAINT_COLORS).length, 0);
+  }
+  assert.equal(isLowesMatchColor({brand:"Valspar",code:"CI99999"}), false);
+  assert.equal(isLowesMatchColor({brand:"Valspar",code:"4007_6a"}), true);
 });

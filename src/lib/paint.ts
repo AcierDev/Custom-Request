@@ -1,3 +1,4 @@
+import { VALSPAR_LISTED, VALSPAR_RETIRED, HGTV_LISTED, HGTV_RETIRED } from "./lowesAvailability.ts";
 import { isLowesSherwinCode, LOWES_NAME_BY_CODE, VERIFY_CHIP_CODES } from "./lowesPaintCodes.ts";
 
 // Shared paint-color schema + brand/retailer mapping.
@@ -172,16 +173,29 @@ export function retailerFor(c: RetailPaint): string {
   return BRAND_RETAILER[c.brand as Brand] ?? "";
 }
 
+function nativeCode(code: string) {
+  return code.toUpperCase().replace(/\s+/g, "").replace("_", "-").replace(/^HGSW-/, "HGSW");
+}
+
+export function isRetiredPaint(paint: { brand: string; code?: string; available?: boolean }): boolean {
+  if (paint.available === false) return true;
+  if (!paint.code) return false;
+  if (paint.brand === "Valspar") return VALSPAR_RETIRED.has(nativeCode(paint.code));
+  return paint.brand === HGTV_HOME && HGTV_RETIRED.has(nativeCode(paint.code));
+}
+
 export function isVerifiedPaint(color: PaintColor): boolean {
-  return color.available !== false && !!color.code?.trim() && VERIFIED_BRANDS.has(color.brand);
+  return !isRetiredPaint(color) && !!color.code?.trim() && VERIFIED_BRANDS.has(color.brand);
 }
 
 /** A desk may match a physical sample even when its code isn't listed.
  * Preserve that distinction instead of assuming all SW numbers are offered. */
 export function isLowesMatchColor(color: RetailPaint): boolean {
-  return color.available !== false && !!color.code?.trim() && (listedSherwin(color) ||
-    ((color.brand === "Valspar" || color.brand === HGTV_HOME) &&
-      retailerFor(color) === LOWES_RETAILER));
+  if (color.available === false || !color.code) return false;
+  if (listedSherwin(color)) return true;
+  if (retailerFor(color) !== LOWES_RETAILER) return false;
+  if (color.brand === "Valspar") return VALSPAR_LISTED.has(nativeCode(color.code));
+  return color.brand === HGTV_HOME && HGTV_LISTED.has(nativeCode(color.code));
 }
 
 /** Exact search text. The configurator rejects spaces in SW numbers. */
@@ -200,7 +214,7 @@ export function verifyLowesChip(paint: RetailPaint) {
 }
 
 export function inPaintPool(color: PaintColor, brand: string): boolean {
-  if (color.available === false) return false;
+  if (isRetiredPaint(color)) return false;
   if (brand === SHERWIN) return isSherwinColor(color);
   if (brand === LOWES_MATCHES || brand === LOWES_WITH_FALLBACK) return isLowesMatchColor(color);
   if (brand === VERIFIED_PAINT_COLORS) return isVerifiedPaint(color);
@@ -224,7 +238,7 @@ export function brandDisplayName(brand: string): string {
  * swatch can stack the brand/code above the name.
  */
 export function purchaseLabel(c: PaintColor): string {
-  const suffix = c.available === false ? " (reference only)"
+  const suffix = isRetiredPaint(c) ? " (reference only)"
     : c.archived ? " (archive)"
     : c.brand === "Valspar" && !isLowesMatchColor(c) ? " (dealer)" : "";
   const brand = brandDisplayName(c.brand) + suffix;

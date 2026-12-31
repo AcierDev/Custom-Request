@@ -1,6 +1,6 @@
 import {
   ANY_PAINT_BRAND, BRAND_RETAILER, HGTV_HOME, SHERWIN, inPaintPool,
-  brandDisplayName, isLowesMatchColor, isSherwinColor, isVerifiedPaint, lowesAlternateName, LOWES_MATCHES,
+  brandDisplayName, isLowesMatchColor, isRetiredPaint, isSherwinColor, isVerifiedPaint, lowesAlternateName, LOWES_MATCHES,
   type PaintColor,
 } from "./paint.ts";
 import { findClosestPaintMatches, preparePaintLabs } from "./paintMatch.ts";
@@ -16,7 +16,7 @@ export const normalizePaintCode = (code: string) =>
 
 export function paintSearchLabel(color: PaintColor): string {
   const display = [brandDisplayName(color.brand), color.code];
-  if (color.available === false) display.push("Reference only");
+  if (isRetiredPaint(color)) display.push("Reference only");
   else if (color.archived) display.push("Archive · Check paint line");
   else if (isLowesMatchColor(color)) display.push(isSherwinColor(color) ? "Also at Lowe’s" : "Lowe’s");
   else if (color.brand === "Valspar") display.push("Independent retailer");
@@ -104,6 +104,23 @@ export function rankPaintSearch(colors: PaintColor[], brand: string, query: stri
   return { targetHex, results: findClosestPaintMatches(targetHex, labs, labs.length) };
 }
 
+// Only the interactive picker offers alternatives. Code imports and exact
+// lookups must never silently replace a requested formula.
+export function pickerPaintSearch(colors: PaintColor[], brand: string, query: string) {
+  const normal = rankPaintSearch(colors, brand, query);
+  const unchanged = { ...normal, reference: undefined as PaintColor | undefined };
+  if (brand !== LOWES_MATCHES || normal.targetHex || !query.trim()) return unchanged;
+  const { q, code, manufacturer } = searchTerms(query);
+  const exact = (c: PaintColor) => (!manufacturer || manufacturer === c.brand) &&
+    (normalizePaintCode(c.code ?? "") === code || c.name.toLowerCase() === q || matchesCodeAndName(c, code));
+  if (normal.results.some(({ paintColor: c }) => exact(c) || c.previousCode === code ||
+      c.previousName?.toLowerCase() === q || lowesAlternateName(c)?.toLowerCase() === q)) return unchanged;
+  const matches = colors.filter(exact);
+  if (matches.length !== 1 || !isRetiredPaint(matches[0])) return unchanged;
+  const reference = matches[0];
+  return { ...rankPaintSearch(colors, brand, reference.hex), reference };
+}
+
 /** Compact first-page lookup for consumers that need only the swatches. */
 export function searchPaints(colors: PaintColor[], brand: string, query: string): PaintColor[] {
   return rankPaintSearch(colors, brand, query).results
@@ -123,7 +140,7 @@ function searchByNameOrCode(colors: PaintColor[], brand: string, query: string):
   const hits: { paintColor: PaintColor; rank: number }[] = [];
   for (const color of colors) {
     if (manufacturer && manufacturer !== color.brand) continue;
-    const allowReference = color.available === false && !!q &&
+    const allowReference = isRetiredPaint(color) && !!q &&
       (brand === ANY_PAINT_BRAND || brand === color.brand);
     if (!allowReference && !inPaintPool(color, brand)) continue;
     const lowes = isLowesMatchColor(color);
@@ -134,7 +151,7 @@ function searchByNameOrCode(colors: PaintColor[], brand: string, query: string):
     const exactCode = !!code && (current === code || matchesCodeAndName(color, code, current));
     const exactName = !!q && name === q;
     // Discontinued chips can be used as a visual source only by exact search.
-    if (color.available === false && !(exactCode || exactName)) continue;
+    if (isRetiredPaint(color) && !(exactCode || exactName)) continue;
     let rank = 4;
     if (!q) {
       const year = color.collections?.find((s) => s.endsWith(" Color of the Year"));
@@ -152,7 +169,7 @@ function searchByNameOrCode(colors: PaintColor[], brand: string, query: string):
     // Native SW first only within a relevance tier. For instance, an exact
     // Valspar code always beats a partial SW name or collection match.
     const priority = brand !== LOWES_MATCHES && isSherwinColor(color)
-      ? 0 : lowes ? 1 : color.available === false ? 3 : 2;
+      ? 0 : lowes ? 1 : isRetiredPaint(color) ? 3 : 2;
     hits.push({ paintColor: color, rank: rank * 4 + priority });
   }
   return hits.sort((a, b) => a.rank - b.rank);

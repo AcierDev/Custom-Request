@@ -13,7 +13,7 @@ import {
   paintDeskCandidates,
   paintSearchLabel,
   previousPaintLabel,
-  rankPaintSearch,
+  pickerPaintSearch,
 } from "@/lib/paintSearch";
 import { formatPaintMatchPercent, LOWES_FALLBACK_MIN_DELTA_E } from "@/lib/paintMatch";
 
@@ -164,15 +164,20 @@ export function PaintSearchResults({
   compact = false,
 }: PaintSearchResultsProps) {
   const [page, setPage] = useState(0);
-  const { results, targetHex } = useMemo(
-    () => rankPaintSearch(colors, brand, query),
+  const { results, targetHex, reference } = useMemo(
+    () => pickerPaintSearch(colors, brand, query),
     [colors, brand, query],
   );
   const start = page * MAX_PAINT_RESULTS;
   const end = Math.min(start + MAX_PAINT_RESULTS, results.length);
   const desk = useMemo(() => brand === LOWES_MATCHES && !targetHex
     ? paintDeskCandidates(colors, query, results) : [], [brand, targetHex, colors, query, results]);
-  const guidance = desk.length > 0 && (
+  const guidance = reference ? (
+    <p role="status" className="rounded-lg bg-amber-200/10 p-2 text-xs leading-relaxed text-amber-100">
+      <b>{reference.name} · {reference.code}</b> is no longer listed at Lowe’s.
+      {results.length ? " Closest listed colors below. Confirm the tint and finish before ordering." : " No listed alternatives found."}
+    </p>
+  ) : desk.length > 0 && (
     <p role="status" className="rounded-lg bg-amber-200/10 p-2 text-xs leading-relaxed text-amber-100">
       {desk.length > 1 ? "Multiple formulas share this name or code." : "This formula isn’t listed at Lowe’s."}
       {desk.map(paint => <b key={purchaseLabel(paint)} className="block py-0.5">{purchaseLabel(paint)}</b>)}
